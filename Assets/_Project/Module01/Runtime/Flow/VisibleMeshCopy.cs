@@ -22,12 +22,13 @@ namespace RideSafe.Module01
         /// La copia bajo <paramref name="parent"/>, o null si no hay nada que copiar o si una pieza
         /// está fundida por el static batching (entonces hay que ir al prefab).
         /// </summary>
-        public static GameObject Of(IEnumerable<MeshRenderer> renderers, string rootName, Transform parent)
+        public static GameObject Of(IEnumerable<MeshRenderer> renderers, string rootName, Transform parent, Transform within = null)
         {
             GameObject root = null;
             foreach (MeshRenderer renderer in renderers)
             {
-                if (renderer == null || !renderer.enabled)
+                // Sin «within» (las piezas sueltas del vehículo), solo la pieza misma.
+                if (!Shows(renderer, within != null ? within : renderer.transform.parent))
                     continue;
                 // El verde de «ya seleccionado» y el contorno del vehículo son avisos del
                 // mundo, no el objeto: copiarlos pondría el aviso girando en el pedestal.
@@ -73,6 +74,26 @@ namespace RideSafe.Module01
             }
 
             return root;
+        }
+
+        /// <summary>
+        /// ¿Es parte de lo que se ve de <paramref name="within"/>? El renderer encendido <b>y</b> los
+        /// objetos entre él y <paramref name="within"/> activos. Con solo <c>enabled</c>, el segundo
+        /// par de «Calzado cerrado», apagado en la escena, salía en el pedestal y en el verde de
+        /// elegido (cliente, 2026-11-19, 24:10).
+        /// <para>
+        /// <paramref name="within"/> mismo no cuenta: el EPP de la mesa se esconde justo antes de
+        /// copiarlo al pedestal (<c>WornItemVisibility</c>), y sus piezas siguen siendo lo que se ve.
+        /// </para>
+        /// </summary>
+        public static bool Shows(Renderer renderer, Transform within)
+        {
+            if (renderer == null || !renderer.enabled)
+                return false;
+            for (Transform t = renderer.transform; t != null && t != within; t = t.parent)
+                if (!t.gameObject.activeSelf)
+                    return false;
+            return true;
         }
     }
 }

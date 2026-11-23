@@ -79,6 +79,39 @@ namespace RideSafe.Module01
         private bool _highlighted;
         private bool _resolved;
         private bool _obscured;
+        private bool _focused;
+        private WorldObjectTaskEntity _entity;
+
+        /// <summary>
+        /// El rayo del control está sobre el punto o sobre su pieza. Solo entonces se delinea el
+        /// punto en revisión: con todo delineado de entrada no se distingue lo que se apunta
+        /// (cliente, 2026-11-19, 34:27-38:59). Lo resuelto sigue en verde sin apuntar.
+        /// </summary>
+        public void SetFocused(bool value)
+        {
+            if (_focused == value)
+                return;
+            _focused = value;
+            Repaint();
+        }
+
+        public bool IsFocused => _focused;
+
+        // También desde BindParts: en modo edición (tests, montador) no hay OnEnable.
+        private void HookEntity()
+        {
+            if (_entity != null)
+                return;
+            _entity = GetComponent<WorldObjectTaskEntity>();
+            if (_entity != null)
+                _entity.FocusChanged += HandleFocus;
+        }
+
+        private void OnEnable() => HookEntity();
+
+        private void OnDisable() => SetFocused(false);
+
+        private void HandleFocus(RideSafe.TaskSequence.ITaskEntity _, bool focused) => SetFocused(focused);
 
         /// <summary>
         /// Lo que va al podio en vez de la copia de las piezas, si el vehículo lo declara (los frenos
@@ -133,6 +166,7 @@ namespace RideSafe.Module01
         public bool BindParts(IEnumerable<Transform> parts)
         {
             Release();
+            HookEntity();
 
             if (parts != null)
                 foreach (Transform part in parts)
@@ -332,8 +366,8 @@ namespace RideSafe.Module01
         }
 
         /// <summary>
-        /// Solo se delinea el punto de la zona en curso y los ya resueltos. Delinear las cinco
-        /// piezas a la vez es no señalar ninguna.
+        /// Se delinean los ya resueltos, en verde, y el punto de la zona en curso solo mientras se
+        /// le apunta (cliente, 2026-11-19). Delinear las cinco piezas a la vez es no señalar ninguna.
         /// </summary>
         private void Repaint()
         {
@@ -342,7 +376,7 @@ namespace RideSafe.Module01
             {
                 if (outline == null)
                     continue;
-                outline.enabled = !_obscured && (_highlighted || _resolved);
+                outline.enabled = !_obscured && (_resolved || (_highlighted && _focused));
                 Color glow = _resolved ? new Color(_resolvedColor.r, _resolvedColor.g, _resolvedColor.b, _resolvedColor.a * .45f) : ActiveGlow;
                 Paint(outline, _resolved ? _resolvedColor : _activeColor, glow);
             }
@@ -357,7 +391,12 @@ namespace RideSafe.Module01
             outline.SetPropertyBlock(block);
         }
 
-        private void OnDestroy() => Release();
+        private void OnDestroy()
+        {
+            if (_entity != null)
+                _entity.FocusChanged -= HandleFocus;
+            Release();
+        }
 
         /// <summary>
         /// En modo edición <c>Destroy</c> no se aplica hasta el siguiente ciclo, así que el

@@ -139,11 +139,7 @@ namespace RideSafe.Module01.Editor
                     ? new (string, GameObject)[0]
                     : definition.PodiumModels.Select(m =>
                     {
-                        // «archivo.fbx#ruta/hijo»: solo esa parte del modelo, con lo que cuelga de ella.
-                        string[] file = m.ModelFile.Split('#');
-                        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(Module01Library.Models + file[0]);
-                        if (model != null && file.Length > 1)
-                            model = model.transform.Find(file[1])?.gameObject;
+                        GameObject model = VehicleProfiles.LoadPodiumModel(m.ModelFile);
                         if (model == null)
                             Debug.LogError($"[Module01] {profile.name}: no carga el modelo del podio {m.ModelFile} de {m.Item}.");
                         return (m.Item, model);
@@ -316,6 +312,38 @@ namespace RideSafe.Module01.Editor
                 mount.localRotation = Quaternion.identity;
                 Undo.RegisterCreatedObjectUndo(mount.gameObject, "Mount del vehiculo");
             }
+        }
+
+        /// <summary>
+        /// Lleva un mount al centro de la pieza que delinea su punto, en todos los vehículos de la
+        /// escena abierta. No sale de <see cref="VehicleProfiles.Mounts"/>: los mounts guardados ya
+        /// no cuadran con la caja de hoy (se ajustaron a mano), y recalcular uno solo lo descuadraría.
+        /// </summary>
+        public static void MountOnPartCenter(string pointId)
+        {
+            foreach (VehicleProfileSO profile in VehicleProfiles.LoadAll())
+            {
+                GameObject model = profile.Model == null ? null : Find(profile.Model.name);
+                Transform mount = model == null ? null : model.transform.Find("mount_" + pointId);
+                string partName = profile.PartNameFor(pointId);
+                Transform part = mount == null || string.IsNullOrEmpty(partName) ? null
+                    : model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == partName);
+                if (part == null)
+                    throw new System.InvalidOperationException($"{profile.name}: sin mount_{pointId} o sin la pieza '{partName}'.");
+                // Un renderer apagado no da caja: el vehículo que no se enseña se enciende un momento.
+                bool wasActive = model.activeSelf;
+                model.SetActive(true);
+                Renderer[] renderers = part.GetComponentsInChildren<Renderer>(true);
+                Bounds b = renderers[0].bounds;
+                foreach (Renderer r in renderers)
+                    b.Encapsulate(r.bounds);
+                model.SetActive(wasActive);
+                Vector3 before = mount.position;
+                mount.position = b.center;
+                EditorUtility.SetDirty(mount);
+                Debug.Log($"[Module01] mount_{pointId} de {model.name}: {before:F3} -> {mount.position:F3} (centro de '{partName}', {b.size:F3})");
+            }
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         }
 
         /// <summary>

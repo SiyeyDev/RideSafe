@@ -92,7 +92,7 @@ namespace RideSafe.Module01
 
             foreach (MeshRenderer source in GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (source == null || !source.enabled)
+                if (!VisibleMeshCopy.Shows(source, transform))
                     continue;
                 // Ni la propia marca ni el contorno del vehículo: son avisos, no el objeto.
                 if (source.gameObject.name == MarkName ||

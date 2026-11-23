@@ -464,10 +464,10 @@ namespace RideSafe.Module01.Editor
                       model: Essentials + "audifonos ipod.fbx", hazardGroup: "auditory_occlusion",
                       targetWidth: 0.11f),
             new Entry("H04", "sandals", Bad, 15f, Mesa1,
-                      model: Essentials + "Crocs.fbx", hazardGroup: "footwear_control",
+                      model: Models + "Slippers.fbx", hazardGroup: "footwear_control",
                       targetWidth: 0.34f),
-                      // Las Crocs que entregó el artista el 2026-10-28: la referencia de la hoja es
-                      // una Crocs Mellow Slide. Las `Slippers` de antes son P30, en el mismo grupo.
+                      // Chanclas, no Crocs (cliente, 2026-11-19, 24:51): las `Slippers` azules del
+                      // artista. Las colocó Daniel (f7a995dc) y Module01Meeting1122.AdoptDanielSlippers las hace EPP; `Crocs.fbx` sobra.
             new Entry("H06", "poncho", Bad, 20f, Mesa3,
                       model: ArtMaterials + "poncho h.fbx", hazardGroup: "loose_rainwear",
                       targetWidth: 1.00f),

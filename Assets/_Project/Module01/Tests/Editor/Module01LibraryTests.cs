@@ -261,7 +261,6 @@ namespace RideSafe.Module01.Tests
         // Los del 2026-10-28 («listo»).
         [TestCase("O13", "herramienta.fbx")]
         [TestCase("O19", "alforja.fbx")]
-        [TestCase("H04", "Crocs.fbx")]
         [TestCase("H08", "guante voluminoso.fbx")]
         [TestCase("H13", "audifonos ipod.fbx")]
         public void Los_EPP_nuevos_de_esenciales_usan_su_modelo(string libraryId, string file)
@@ -269,6 +268,14 @@ namespace RideSafe.Module01.Tests
             Module01Library.Entry e = Module01Library.All.First(x => x.LibraryId == libraryId);
 
             Assert.AreEqual(Module01Library.Essentials + file, e.Model);
+        }
+
+        /// <summary>Chanclas y no Crocs (cliente, 2026-11-19, 24:51): las `Slippers` azules del artista.</summary>
+        [Test]
+        public void Las_sandalias_son_las_chanclas_del_artista()
+        {
+            Assert.AreEqual(Module01Library.Models + "Slippers.fbx",
+                Module01Library.All.First(x => x.LibraryId == "H04").Model);
         }
 
         /// <summary>

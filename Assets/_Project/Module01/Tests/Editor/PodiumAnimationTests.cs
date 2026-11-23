@@ -178,7 +178,7 @@ namespace RideSafe.Module01.Tests
         public void La_transmision_pedalea()
         {
             GameObject podium = Podium(EbikePath, "point_drivetrain");
-            Transform ring = podium.GetComponentsInChildren<Transform>().First(t => t.name.StartsWith("piñon"));
+            Transform ring = podium.GetComponentsInChildren<Transform>().First(t => t.name.StartsWith("plato"));
             Transform cog = podium.GetComponentsInChildren<Transform>().First(t => t.name == "anilli_de_cadena");
             PodiumAnimation anim = PodiumAnimation.Attach(podium, "point_drivetrain", null);
             Assert.IsNotNull(anim);

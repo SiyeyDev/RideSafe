@@ -31,6 +31,28 @@ namespace RideSafe.Module01.Editor
         private const float k_KitScale = 0.002f;
         private static UIBuilderKit _kit;
         private static UIElements _ui;
+
+        /// <summary>
+        /// La caja del título de la estación y su texto. En la escena eran 653×111 y 592×80 (se habían
+        /// ajustado a mano después del builder); crecen en alto para dar aire (cliente, 2026-11-19).
+        /// </summary>
+        public static readonly Vector2 StationInstructionSize = new Vector2(653.3333f, 128f), StationInstructionTextSize = new Vector2(612f, 108f);
+
+        /// <summary>Solo agranda la caja del título de la estación en la escena abierta, sin reconstruir el HUD.</summary>
+        public static void ApplyStationInstructionSize()
+        {
+            RectTransform box = Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(r => r.name == "StationInstruction");
+            RectTransform text = box == null ? null : box.Find("Instruction") as RectTransform;
+            if (text == null)
+                throw new System.InvalidOperationException("La escena no tiene StationInstruction/Instruction.");
+            box.sizeDelta = StationInstructionSize;
+            text.sizeDelta = StationInstructionTextSize;
+            EditorUtility.SetDirty(box);
+            EditorUtility.SetDirty(text);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(box.gameObject.scene);
+        }
+
         [MenuItem("RideSafe/Módulo 1/Conectar presentacion en escena actual")]
         public static void Build()
         {
@@ -184,9 +206,10 @@ namespace RideSafe.Module01.Editor
             Button("PreviousZoneButton",nav,new Vector2(-105,0),new Vector2(200,48),"M1/Previous",false,16f);
             Button("NextZoneButton",nav,new Vector2(105,0),new Vector2(200,48),"M1/Next",true,16f);
             Set(exp,"_navigation",nav.gameObject);
-            var instructions=Panel("StationInstruction",hud.transform,new Vector2(-230,220),new Vector2(610,85),"Panel_Modal_Dark",2.4f);
+            // Más alta: el título y la instrucción iban apretados (cliente, 2026-11-19).
+            var instructions=Panel("StationInstruction",hud.transform,new Vector2(-230,220),StationInstructionSize,"Panel_Modal_Dark",2.4f);
             Set(exp,"_instruction",instructions.gameObject);
-            Set(exp,"_instructionText",Text("Instruction",instructions,Vector2.zero,new Vector2(585,80),"",_kit.BodyOnDark.With(18f)));
+            Set(exp,"_instructionText",Text("Instruction",instructions,Vector2.zero,StationInstructionTextSize,"",_kit.BodyOnDark.With(18f)));
             var decision=Panel("ReadinessDecision",hud.transform,Vector2.zero,new Vector2(760,290),"Panel_Modal_Light",2.4f);
             Text("Title",decision,new Vector2(0,85),new Vector2(720,70),"M1/Decision_Question",_kit.H1.With(27f));
             // Verde / ambar / rojo, como pidio la reunion.

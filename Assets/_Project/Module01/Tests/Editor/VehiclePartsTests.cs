@@ -144,7 +144,7 @@ namespace RideSafe.Module01.Tests
 
         /// <summary>
         /// En la bici la transmisión se delinea en 'pedales', que es lo que trae su FBX, y al podio va
-        /// la transmisión separada de Daniel (ef550e3): cadena, plato y piñones.
+        /// la transmisión separada de Daniel (ef550e3, platos renombrados en dd507b51): cadena, platos y piñón.
         /// </summary>
         [Test]
         public void La_bici_delinea_su_transmision()
@@ -153,7 +153,24 @@ namespace RideSafe.Module01.Tests
             GameObject podium = Profile(EbikePath).PodiumModelFor("point_drivetrain");
             Assert.IsNotNull(podium, "La transmisión no lleva su modelo al podio.");
             string[] names = podium.GetComponentsInChildren<MeshFilter>(true).Select(f => f.name).ToArray();
-            CollectionAssert.IsSubsetOf(new[] { "cadena", "anilli_de_cadena" }, names);
+            // El kit de arrastre entero: pedales y bielas, corona, cadena y piñón; sin el disco de
+            // freno, que no es de la transmisión (cliente, 2026-11-19, 50:10-50:56).
+            CollectionAssert.IsSubsetOf(new[] { "pedales", "cadena", "anilli_de_cadena", "plato_grande", "plato_pequeño" }, names);
+            CollectionAssert.DoesNotContain(names, "freno_de_disco");
+        }
+
+        /// <summary>
+        /// Los frenos de la patineta van al podio con el manubrio de arriba, como los de la bici
+        /// (cliente, 2026-11-19): sin ruedas, y con las manetas que se delinean.
+        /// </summary>
+        [Test]
+        public void Los_frenos_de_la_patineta_van_al_podio_con_el_manubrio()
+        {
+            GameObject podium = Profile(ScooterPath).PodiumModelFor("point_brakes");
+            Assert.IsNotNull(podium, "La patineta no declara modelo del podio para los frenos.");
+            string[] names = podium.GetComponentsInChildren<MeshFilter>(true).Select(f => f.name).ToArray();
+            CollectionAssert.IsSubsetOf(new[] { "manubrio", "freno_de", "freno_iz" }, names);
+            CollectionAssert.DoesNotContain(names, "neumatico", "Al podio de los frenos no van las ruedas.");
         }
 
         /// <summary>
@@ -240,23 +257,16 @@ namespace RideSafe.Module01.Tests
         }
 
         /// <summary>
-        /// El invariante que caza el espejo: en la zona del manubrio, la pieza de la dirección
-        /// tiene que acabar <b>entre el centro del vehículo y el aprendiz</b>: de espaldas, el
-        /// aprendiz revisaría la dirección mirando la parte de atrás.
+        /// El vehículo arranca de costado, no de frente: de frente no se ve bien (cliente,
+        /// 2026-11-19, 33:34). Es el mismo giro de las llantas, así que el vehículo ya no gira
+        /// entre zonas.
         /// </summary>
-        [Test]
-        public void El_giro_de_la_zona_de_manubrio_pone_la_direccion_de_cara_al_aprendiz()
+        [TestCase(EbikePath)]
+        [TestCase(ScooterPath)]
+        public void El_manubrio_se_revisa_de_costado_como_las_llantas(string path)
         {
-            foreach (string path in new[] { EbikePath, ScooterPath })
-            {
-                VehicleProfileSO profile = Profile(path);
-                float yaw = profile.YawFor(Zone(profile, "cockpit"));
-                Vector3 offset = OffsetAfterYaw(profile, profile.PartNameFor("point_steering"), yaw);
-
-                Assert.Greater(offset.z * TowardLearner, 0f,
-                    $"'{profile.name}' gira {yaw:F0}° en la zona de manubrio y deja la direccion a " +
-                    $"z={offset.z:F2}: el aprendiz la ve de espaldas.");
-            }
+            VehicleProfileSO profile = Profile(path);
+            Assert.AreEqual(profile.YawFor(Zone(profile, "wheels")), profile.YawFor(Zone(profile, "cockpit")));
         }
 
         /// <summary>

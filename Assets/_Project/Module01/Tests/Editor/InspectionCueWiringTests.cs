@@ -61,8 +61,31 @@ namespace RideSafe.Module01.Tests
 
             foreach (IInspectionCue cue in _point.GetComponents<IInspectionCue>())
                 cue.SetHighlighted(true);
+            highlight.SetFocused(true);
 
             Assert.IsTrue(highlight.Outline.enabled);
+        }
+
+        /// <summary>
+        /// El foco llega del puntero a través de la entidad del punto: el rayo sobre el punto o
+        /// su pieza dispara <c>OnPointerEnter</c> y eso delinea (cliente, 2026-11-19).
+        /// </summary>
+        [Test]
+        public void Apuntar_a_la_entidad_del_punto_lo_delinea()
+        {
+            _point.AddComponent<SphereCollider>();
+            WorldObjectTaskEntity entity = _point.AddComponent<WorldObjectTaskEntity>();
+            InspectionHighlight highlight = _point.AddComponent<InspectionHighlight>();
+            highlight.ConfigureForTests(_material, Color.red, Color.green);
+            highlight.Bind(_part.transform);
+            highlight.SetHighlighted(true);
+
+            var pointer = new UnityEngine.EventSystems.PointerEventData(null);
+            entity.OnPointerEnter(pointer);
+            Assert.IsTrue(highlight.Outline.enabled, "Apuntar delinea.");
+
+            entity.OnPointerExit(pointer);
+            Assert.IsFalse(highlight.Outline.enabled, "Dejar de apuntar apaga.");
         }
     }
 
@@ -273,7 +296,8 @@ namespace RideSafe.Module01.Tests
             _stage.Show(_ebike);
 
             Assert.Greater(Vector3.Distance(mount, _steering.transform.position), .5f, "la esfera fue a la pieza");
-            Assert.Less(Vector3.Distance(_steering.transform.position, _steeringMarker.SignPosition), .001f,
+            // El punto va a DotLift sobre su esfera, pegado a la pieza (cliente, 2026-11-19).
+            Assert.Less(Vector3.Distance(_steering.transform.position + Vector3.up * InspectionMarker.DotLift, _steeringMarker.SignPosition), .001f,
                         "y el signo con ella");
         }
 
@@ -286,7 +310,7 @@ namespace RideSafe.Module01.Tests
 
             _stage.Show(_escooter);
 
-            Assert.Less(Vector3.Distance(new Vector3(0f, 0f, 2f), _steeringMarker.SignPosition), .001f,
+            Assert.Less(Vector3.Distance(new Vector3(0f, InspectionMarker.DotLift, 2f), _steeringMarker.SignPosition), .001f,
                 "sin pieza, el signo vuelve a ir con su punto: si no, se quedaba donde lo dejó la bici");
         }
 

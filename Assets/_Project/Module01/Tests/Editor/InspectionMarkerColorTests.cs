@@ -45,6 +45,28 @@ namespace RideSafe.Module01.Tests
             AssertColor(Orange, _marker.CurrentColor, "pendiente");
         }
 
+        /// <summary>Cliente, 2026-11-19: fuera la «!», un punto naranja que late.</summary>
+        [Test]
+        public void El_signo_es_un_punto_y_no_una_exclamacion()
+        {
+            _marker.SetHighlighted(true);
+
+            Assert.IsNotNull(_marker.Dot, "Sin punto.");
+            Assert.IsTrue(_marker.Dot.enabled);
+            Assert.IsNotNull(_marker.Dot.texture);
+            Assert.IsFalse(_point.GetComponentInChildren<TMP_Text>(true).enabled, "La «!» sigue encendida.");
+        }
+
+        [Test]
+        public void El_latido_son_dos_golpes_y_una_pausa()
+        {
+            Assert.AreEqual(0f, InspectionMarker.Heartbeat(0f), 1e-4f, "En reposo al empezar.");
+            Assert.AreEqual(1f, InspectionMarker.Heartbeat(.07f), 1e-3f, "Primer golpe, el fuerte.");
+            Assert.AreEqual(.6f, InspectionMarker.Heartbeat(.29f), 1e-3f, "Segundo golpe, más flojo.");
+            Assert.AreEqual(0f, InspectionMarker.Heartbeat(.6f), 1e-4f, "Pausa.");
+            Assert.AreEqual(InspectionMarker.Heartbeat(.07f), InspectionMarker.Heartbeat(1.07f), 1e-4f, "Se repite.");
+        }
+
         [Test]
         public void Revisado_el_signo_queda_verde_y_a_la_vista_aunque_cambie_la_zona()
         {

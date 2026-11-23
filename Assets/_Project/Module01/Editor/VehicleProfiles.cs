@@ -21,6 +21,26 @@ namespace RideSafe.Module01.Editor
     {
         public const string DataFolder = "Assets/_Project/Module01/Data";
 
+        /// <summary>Modelo del podio de la transmisión de la bici, armado de dos FBX.</summary>
+        public const string DrivetrainPodiumPath = "Assets/_Project/Module01/Art/Podium/PF_Podium_Drivetrain_Ebike.prefab";
+
+        /// <summary>Modelo del podio de los frenos de la patineta: el manubrio de arriba con las manetas.</summary>
+        public const string ScooterBrakesPodiumPath = "Assets/_Project/Module01/Art/Podium/PF_Podium_Brakes_Escooter.prefab";
+
+        /// <summary>
+        /// Un modelo del podio: un FBX de <see cref="Module01Library.Models"/> o una ruta «Assets/…»,
+        /// y tras «#» la ruta de un hijo, para llevar solo esa parte.
+        /// </summary>
+        public static GameObject LoadPodiumModel(string spec)
+        {
+            string[] file = spec.Split('#');
+            string path = file[0].StartsWith("Assets/") ? file[0] : Module01Library.Models + file[0];
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (model != null && file.Length > 1)
+                model = model.transform.Find(file[1])?.gameObject;
+            return model;
+        }
+
         /// <summary>El video de prueba, hasta que lleguen los de cada vehículo.</summary>
         private const string PlaceholderVideo = "Assets/_Project/Video/VideoTest.mp4";
 
@@ -105,7 +125,9 @@ namespace RideSafe.Module01.Editor
             new Definition("Ebike", "ebike", "ebike.fbx", 1f, PlaceholderVideo,
                 new[]
                 {
-                    ("cockpit", 90f),      // de frente: manubrio, frenos, electrico
+                    // De costado desde el principio, como las llantas: de frente no se ve bien
+                    // (cliente, 2026-11-19, 33:34).
+                    ("cockpit", 0f),
                     // De costado. A 180 la rueda trasera quedaba detrás del checklist, que vive a
                     // la derecha; el test pasaba igual y lo cazó una captura.
                     ("wheels", 0f),
@@ -139,9 +161,10 @@ namespace RideSafe.Module01.Editor
                 new[]
                 {
                     ("point_brakes", "frenos.fbx"),
-                    // La transmisión separada que trajo Daniel en ef550e3 —cadena, plato y piñones—:
-                    // en la bici solo hay 'pedales', así que al podio va este modelo entero.
-                    ("point_drivetrain", "piezas ebike.fbx"),
+                    // El kit de arrastre (cliente, 2026-11-19): la cadena, la corona y los piñones que
+                    // trajo Daniel en ef550e3 más los pedales de la bici, sin el disco de freno ni la
+                    // manzana. Lo arma Module01Meeting1119.BuildDrivetrainPodium.
+                    ("point_drivetrain", DrivetrainPodiumPath),
                     // La dirección gira en el podio con el manubrio, el tenedor y la rueda delantera
                     // (Excel 11-13): el 'tenedor' con lo que cuelga de él, no solo su malla.
                     ("point_steering", "ebike.fbx#marco/tenedor"),
@@ -155,7 +178,7 @@ namespace RideSafe.Module01.Editor
             new Definition("Escooter", "escooter", "E_Scooter.fbx", 1.4f, PlaceholderVideo,
                 new[]
                 {
-                    ("cockpit", 0f),       // de frente: Manubrio, frenos y pantalla
+                    ("cockpit", -90f),     // de costado, como la bici (cliente, 2026-11-19)
                     ("wheels", -90f),      // de costado, con la llanta de atras a la izquierda
                     // Sin plataforma desde el 2026-11-11: la patineta revisa lo mismo que la bici
                     // menos la transmisión (cliente).
@@ -181,6 +204,9 @@ namespace RideSafe.Module01.Editor
                 new[]
                 {
                     ("point_steering", "E_Scooter.fbx#cuerpo/Manubrio"),
+                    // Los frenos con el manubrio de arriba que separó Daniel, como en la bici (cliente,
+                    // 2026-11-19). Lo arma Module01Meeting1119.BuildScooterBrakesPodium.
+                    ("point_brakes", ScooterBrakesPodiumPath),
                 }),
         };
 
@@ -197,6 +223,7 @@ namespace RideSafe.Module01.Editor
             // tres centrados, al girar el vehiculo de frente la profundidad deja de separar en
             // pantalla y los signos se montan. La dirección va a un puño y el freno al lado de su
             // maneta: quedan puño, pantalla y maneta, de izquierda a derecha.
+            // En la escena ya no está aquí: Module01Meeting1119.RemountSteering lo pasó al centro de su pieza.
             { "point_steering",  new Vector3(.86f, .94f, .15f) }, // manubrio, en un puño
             { "point_brakes",    new Vector3(.79f, .78f, .97f) }, // maneta de freno, en su punta, al otro lado
             { "point_lights",    new Vector3(.95f, .62f, .50f) }, // faro delantero

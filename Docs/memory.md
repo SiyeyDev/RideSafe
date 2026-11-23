@@ -1242,6 +1242,57 @@ entidad sirve a los dos. Por eso ambos perfiles pueden apuntar a las mismas 3 zo
 
 ## 11. Bitácora
 
+### 2026-11-19/22 — reunión del 19-11: lo de Carlos sin el 3D (todo en batchmode)
+
+Plan y estado por tarea: `Docs/Plan_Reunion_2026-11-19.md` (tabla «Avance»). Entrega: vídeo del
+módulo 1 el lunes 24-11. Lote: `Module01Meeting1119` (entradas sueltas, no `RunBatch` de la 11-11).
+
+- **Vehículo:** punto naranja que late en vez de la «!», contorno solo al apuntar, de costado desde el
+  principio, podio de frenos de la patineta con el manubrio y kit de arrastre de la bici.
+- **Puntos del manubrio (2026-11-22):** de costado, el punto de la dirección (en un puño) caía encima
+  del de los frenos y este le tapaba el clic (`Demo_video_patinete_completo`). Su mount va ahora al
+  centro de su pieza (`tenedor` / `Manubrio`) con `Module01Meeting1119.RemountSteering`. **Los mounts
+  guardados ya no cuadran con la caja actual del vehículo** (se ajustaron a mano): no recalcular uno
+  solo desde `VehicleProfiles.Mounts`.
+- **Demo del fallo:** `Demo_video_fallo_sin_casco` graba sin casco → «Intentémoslo de nuevo» → vuelta
+  a la primera parada, en `Docs/verification/demo/fallo`.
+- **Pruebas (2026-11-22):** PlayMode del M1 9/9 con las tres demos; EditMode 802/803 (1 inconcluso
+  de siempre). La primera corrida de PlayMode se cayó antes del primer test (crash de Unity en
+  `SearchDatabase.IncrementalLoad`); al relanzarla pasó.
+- **Lo que no es diseño nuevo lo hacemos nosotros** (Charlie, 22-11): a Daniel solo le quedan D2
+  (sombrilla cerrada) y D4 (tote tipo bolsa ecológica). Hecho con `Module01Meeting1122`:
+  - **Las dos puertas:** había dos `House04` (garaje y copia del barrio, 12 cm desplazada); se apagó
+    el portón de la copia. Sus logos laterales siguen duplicados.
+  - **Chanclas:** las `Slippers` de Daniel en vez de los Crocs (`Module01Library` H04 ya apunta a ellas).
+  - **En vertical:** audífonos, multiherramienta y candado. Miniaturas rehechas solo de esos cuatro
+    (`EppThumbnailRenderer.RenderOnly`).
+  - **D3, las mesas (2026-11-23):** `Module01Meeting1122.SpreadTables` reparte las mesas del centro,
+    del fondo y de herramientas con hueco igual **entre lo que se ve** (el reparto de
+    `Module01EppLayout` mide por caja de clic), alternando ancho y estrecho, y tumba el paraguas.
+    El `FitBox` medía con la caja de mundo: en lo girado salía el doble de ancha (la de los audífonos
+    tapaba la botella). Ahora mide la malla. Si se vuelve a correr `LayoutOpenScene`, deshace esto.
+- **Audio (2026-11-23):** corrido `RunMissingAndAccentsAndExit`: 8 audios (6 acentos + «Tote abierto»
+  ES/EN). Whisper los detecta todos en español. **No editar un .cs mientras corre un lote en batch:**
+  recompila, recarga el dominio y la corrutina muere sin avisar (Unity se queda abierto).
+- **Fusión con Daniel y Cindy (2026-11-23):** lo nuestro quedó en la rama local
+  `respaldo/reunion-19-11-nuestro` (50b449c6, sin subir) y `dev` se adelantó a `origin/dev`
+  (61759eb0). Criterio: **lo de ellos manda**. Escena, `PF_Module01_UI`, `PF_Module00_UI`, I2 y el
+  material de las chanclas, los suyos; lo nuestro se rehízo encima con los lotes:
+  `Module01Meeting1119.RunBatch` → `RemountSteering` → `Module01Meeting1122.Apply` → `FixLock` →
+  `SpreadTables`. Daniel ya había hecho D2 (sombrilla cerrada), D4 (bolsa), el normal map de las
+  chanclas y quitado el portón duplicado y el disco de `piezas ebike.fbx`: los lotes se saltan eso.
+  Luego llegó `f7a995dc` («chanclas»): Daniel cambió la entidad `H04_sandals` por dos `Slippers`
+  sueltos en la raíz, **sin entidad ni caja de clic** (el EPP no se podía elegir).
+  `Module01Meeting1122.AdoptDanielSlippers` los deja donde él los puso y les da la entidad
+  (`sandals`, id `module01.counter_clothes.sandals`: sin id no se registra y no abre el inspector)
+  y la caja; sustituye a nuestro `SandalsToSlippers`. En `dd507b51` Daniel también renombró los
+  platos de `piezas ebike.fbx` (`piñon_*` → `plato_grande` / `plato_pequeño`): `PodiumAnimation`
+  los busca por `plato`.
+  Código: Cindy y nosotros arreglamos a la vez el clic de los signos del vehículo y el cartel de
+  la parada. Queda su caja de clic (`InspectionMarker.ClickSize`) al tamaño del punto (10×10 cm) y
+  su `SignText`.
+- **Pendiente:** sonido al elegir EPP; D1 (logo más pequeño: de Daniel).
+
 ### 2026-11-19 (noche) — podio y «!» del vehículo, tras la prueba de la PO
 
 - **Las manetas de la patineta salían del podio.** Van al podio en un contenedor que se llama
@@ -1288,6 +1339,7 @@ los modificados; 18:22, los nuevos, como los iconos). Se copiaron de ahí y se c
   `Module01SceneComposition.ApplyToOpenScene` → `Module00ShowroomSetup.ApplyDisplayScale`.
 - **Pendiente de la PO:** ¿se quiere de vuelta el panel «Revisa tu vehículo» antes de la primera
   parada del vehículo? Hoy solo suena la voz `M02_Welcome` del cliente.
+
 
 ### 2026-11-18 — módulo 1 listo para la presentación del 19-11 (todo en batchmode)
 

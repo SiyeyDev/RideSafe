@@ -68,6 +68,7 @@ namespace RideSafe.Module01.Tests
         {
             _highlight.BindParts(new[] { _rear, _front });
             _highlight.SetHighlighted(true);
+            _highlight.SetFocused(true);
 
             foreach (Transform part in new[] { _rear, _front })
             {

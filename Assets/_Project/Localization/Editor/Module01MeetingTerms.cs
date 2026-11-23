@@ -159,7 +159,8 @@ public static class Module01MeetingTerms
         ("Poncho", "Impermeable extragrande", "Oversized raincoat"), // H06
         ("GlassesDamaged", "Gafas con lente severamente rayados", "Glasses with badly scratched lenses"), // H07
         ("Mittens", "Mitones voluminosos", "Bulky mittens"), // H08
-        ("Tote", "Tote abierto de una correa", "Open single-strap tote"), // H09
+        // El cliente lo acortó en la reunión del 2026-11-19 (21:53) y lo cambia en su Excel.
+        ("Tote", "Tote abierto", "Open tote"), // H09
         ("Umbrella", "Paraguas de mano", "Handheld umbrella"), // H10
         ("Drink", "Vaso de café o bebida para llevar en la mano", "Coffee cup or takeaway drink in hand"), // H11
         ("Cap", "cachucha", "Cap"), // H12

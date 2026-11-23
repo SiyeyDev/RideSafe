@@ -77,12 +77,27 @@ public static class M1ItemAudioBatch
         !term.EndsWith(Suffix) &&
         (term.StartsWith(Category + "/Item_") || term.StartsWith(Category + "/Point_"));
 
-    /// <summary>(idioma tal como se llama en I2, voz con la que se locuta).</summary>
-    private static readonly (string Language, string VoiceId)[] Languages =
+    /// <summary>(idioma tal como se llama en I2, voz con la que se locuta, contexto que no se locuta).</summary>
+    private static readonly (string Language, string VoiceId, string Context)[] Languages =
     {
-        ("Español", VoiceDaniela),
-        ("English", VoiceAlice),
+        ("Español", VoiceDaniela, "En español de Colombia, el nombre del elemento es:"),
+        ("English", VoiceAlice, "In English, the name of the item is:"),
     };
+
+    /// <summary>
+    /// Nombres en español que Whisper oyó en otro idioma (2026-11-19): portugués, ruso, inglés. El
+    /// texto está bien, así que <see cref="RunMissing"/> no los ve; se rehacen con contexto.
+    /// </summary>
+    public static readonly string[] WrongAccent =
+    {
+        "Item_HivizDay", "Item_Umbrella", "Item_Bell", "Item_Bottle", "Item_Cap", "Item_HelmetDamaged",
+    };
+
+    /// <summary>Para -batchmode sin -quit: lo que falta o cambió, más <see cref="WrongAccent"/> en español.</summary>
+    public static void RunMissingAndAccentsAndExit()
+    {
+        EditorCoroutineUtility.StartCoroutineOwnerless(ThenExit(WrongAccent));
+    }
 
     public const string PlanPath = "Temp/ridesafe-audio-plan.txt";
 
@@ -115,9 +130,9 @@ public static class M1ItemAudioBatch
         EditorCoroutineUtility.StartCoroutineOwnerless(ThenExit());
     }
 
-    private static IEnumerator ThenExit()
+    private static IEnumerator ThenExit(string[] forceSpanish = null)
     {
-        yield return EditorCoroutineUtility.StartCoroutineOwnerless(Batch(true));
+        yield return EditorCoroutineUtility.StartCoroutineOwnerless(Batch(true, forceSpanish));
         string result = File.Exists(ResultPath) ? File.ReadAllText(ResultPath) : string.Empty;
         EditorApplication.Exit(result.Contains("fallos=0") ? 0 : 1);
     }
@@ -148,7 +163,7 @@ public static class M1ItemAudioBatch
         HashSet<string> catalog = CatalogTerms();
         var plan = new System.Text.StringBuilder();
         int count = 0;
-        foreach ((string language, string _) in Languages)
+        foreach (var (language, _, _) in Languages)
         {
             int idx = data.GetLanguageIndex(language);
             foreach (TermData term in Locutables(data, catalog))
@@ -163,6 +178,7 @@ public static class M1ItemAudioBatch
         }
         plan.Insert(0, $"{count} audios por generar" + System.Environment.NewLine);
         File.WriteAllText(PlanPath, plan.ToString());
+        Debug.Log("[M1 audio plan] " + plan); // en -batchmode Temp/ se borra al salir
     }
 
     private static LanguageSourceData Source() =>
@@ -207,8 +223,9 @@ public static class M1ItemAudioBatch
 
     private static string Normalize(string text) => Regex.Replace(text ?? string.Empty, @"\s+", " ").Trim();
 
-    private static IEnumerator Batch(bool onlyStale)
+    private static IEnumerator Batch(bool onlyStale, string[] forceSpanish = null)
     {
+        HashSet<string> forced = new HashSet<string>(forceSpanish ?? new string[0]);
         LanguageSourceData data = Source();
         List<TermData> terms = Locutables(data, onlyStale ? CatalogTerms() : null);
 
@@ -217,7 +234,7 @@ public static class M1ItemAudioBatch
         Log($"{terms.Count} terminos x {Languages.Length} idiomas");
 
         int hechos = 0, fallos = 0;
-        foreach ((string language, string voiceId) in Languages)
+        foreach ((string language, string voiceId, string context) in Languages)
         {
             int idx = data.GetLanguageIndex(language);
             if (idx < 0)
@@ -237,7 +254,8 @@ public static class M1ItemAudioBatch
             {
                 string name = term.Term.Substring(Category.Length + 1);
                 string text = term.Languages[idx];
-                if (onlyStale && !string.IsNullOrWhiteSpace(text) && Stale(folder, name, text) == null)
+                bool force = language == "Español" && forced.Contains(name);
+                if (onlyStale && !force && !string.IsNullOrWhiteSpace(text) && Stale(folder, name, text) == null)
                     continue;
                 if (string.IsNullOrWhiteSpace(text))
                 {
@@ -246,8 +264,9 @@ public static class M1ItemAudioBatch
                     continue;
                 }
 
+                // Solo los nombres llevan contexto: las frases largas ya dicen su idioma.
                 yield return EditorCoroutineUtility.StartCoroutineOwnerless(
-                    generator.Generate(UrlStart + voiceId + UrlEnd, text, name));
+                    generator.Generate(UrlStart + voiceId + UrlEnd, text, name, context));
 
                 bool ok = File.Exists($"{folder}/{name}.mp3");
                 if (ok) hechos++; else fallos++;

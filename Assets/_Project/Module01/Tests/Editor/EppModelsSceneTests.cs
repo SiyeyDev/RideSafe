@@ -63,7 +63,8 @@ namespace RideSafe.Module01.Tests
         [TestCase("headphones", "diadema.fbx")]
         [TestCase("multitool", "herramienta.fbx")]
         [TestCase("pannier", "alforja.fbx")]
-        [TestCase("sandals", "Crocs.fbx")]
+        // sandals ya no: son las Slippers, fuera de esenciales (2026-11-22). Lo cubren
+        // Module01LibraryTests.Las_sandalias_son_las_chanclas_del_artista y ArtEppPlacementSceneTests.
         [TestCase("mittens", "guante voluminoso.fbx")]
         [TestCase("airpods", "audifonos ipod.fbx")]
         public void El_elemento_se_pulsa_sobre_su_modelo_nuevo(string itemId, string file)

@@ -98,14 +98,21 @@ namespace RideSafe.Module01.Tests
         [UnityTest, Explicit, Timeout(1800000)] public IEnumerator Demo_video_bici_completo()
         { yield return Demo("ebike"); }
 
-        private IEnumerator Demo(string vehicle)
+        /// <summary>
+        /// El camino del fallo (cliente, 2026-11-19, 53:16): sin el casco, «Intentémoslo de nuevo» y
+        /// vuelta a la primera parada de EPP. Va en <c>demo/fallo</c>.
+        /// </summary>
+        [UnityTest, Explicit, Timeout(1800000)] public IEnumerator Demo_video_fallo_sin_casco()
+        { yield return Demo("escooter", omitHelmet: true, folder: "fallo"); }
+
+        private IEnumerator Demo(string vehicle, bool omitHelmet = false, string folder = null)
         {
             _demo = true;
-            _demoVehicle = vehicle;
+            _demoVehicle = folder ?? vehicle;
             var recorder = new GameObject("DemoRecorder").AddComponent<DemoRecorder>();
             try
             {
-                yield return RunFlow(false, true, vehicle);
+                yield return RunFlow(omitHelmet, true, vehicle);
                 yield return DemoPause();
                 float until = Time.realtimeSinceStartup + 3f;
                 while (Time.realtimeSinceStartup < until) yield return null;
@@ -726,6 +733,8 @@ namespace RideSafe.Module01.Tests
             yield return WaitFor(() => onboarding.Current == "Welcome", "Welcome visible");
             Transform hint = GameObject.Find("--- UI ---").transform.Find("Bienvenida_Mando");
             Assert.IsNotNull(hint, "Falta el mando de la bienvenida en la escena.");
+            // Begin debajo del logo del portón, no entre el símbolo y la palabra (cliente, 2026-11-19).
+            yield return Capture("bienvenida-begin");
             yield return Press(welcome, "BeginButton");
             Assert.IsFalse(welcome.gameObject.activeInHierarchy, "El panel Welcome sigue encendido despues de Begin.");
             // Tras Iniciar: la bienvenida hablada y el mando derecho con el gatillo (2026-11-18).
@@ -912,7 +921,7 @@ namespace RideSafe.Module01.Tests
         {
             Canvas.ForceUpdateCanvases();
             var textos = Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                .Where(t => !string.IsNullOrWhiteSpace(t.text))
+                .Where(t => t.enabled && !string.IsNullOrWhiteSpace(t.text)) // la «!» apagada no se pinta
                 .Where(t => t.canvas != null && t.canvas.enabled)
                 .Where(t => t.GetComponentsInParent<CanvasGroup>().All(g => g.alpha > .9f))
                 .OrderBy(t => Ruta(t.transform))
@@ -982,7 +991,7 @@ namespace RideSafe.Module01.Tests
             Canvas.ForceUpdateCanvases();
 
             var textos = Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                .Where(t => !string.IsNullOrWhiteSpace(t.text))
+                .Where(t => t.enabled && !string.IsNullOrWhiteSpace(t.text)) // la «!» apagada no se pinta
                 .Where(t => t.canvas != null && t.canvas.enabled)
                 .Where(t => t.GetComponentsInParent<CanvasGroup>().All(g => g.alpha > .9f))
                 .ToArray();
@@ -1395,8 +1404,16 @@ namespace RideSafe.Module01.Tests
                     + "o la malla del vehiculo no la tiene, o el escenario no la encontro.");
                 Assert.AreEqual(part, highlight.Outline.transform.parent.name,
                     "El contorno de " + item.ItemId + " cuelga de la pieza equivocada.");
+                // Apagado hasta que el rayo lo toca (cliente, 2026-11-19): se apunta con un evento
+                // de puntero de verdad, que sube por la jerarquía como el del control.
+                Assert.IsFalse(highlight.Outline.enabled,
+                    item.ItemId + " se delinea sin que nadie le apunte.");
+                var pointer = new PointerEventData(EventSystem.current);
+                ExecuteEvents.ExecuteHierarchy(entity.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
                 Assert.IsTrue(highlight.Outline.enabled,
-                    item.ItemId + " es de la zona en curso y su contorno esta apagado.");
+                    item.ItemId + " es de la zona en curso y apuntarle no lo delinea.");
+                ExecuteEvents.ExecuteHierarchy(entity.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Assert.IsFalse(highlight.Outline.enabled, item.ItemId + " sigue delineado al dejar de apuntarle.");
                 // Cindy, 2026-10-21: el signo acompaña al contorno; se pulsa cualquiera de los dos.
                 Assert.IsTrue(marker.IsVisible,
                     item.ItemId + " tiene contorno pero perdió su signo: cuesta encontrarlo con la vista.");

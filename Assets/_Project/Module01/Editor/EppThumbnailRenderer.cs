@@ -42,7 +42,10 @@ namespace RideSafe.Module01.Editor
         private const float Margin = 1.08f;
 
         [MenuItem("RideSafe/Módulo 1/Fotografiar EPP (tarjetas de Revisa y Evaluación)")]
-        public static void RenderAll()
+        public static void RenderAll() => RenderOnly();
+
+        /// <summary>Solo esos EPP (por id); sin ids, todos.</summary>
+        public static void RenderOnly(params string[] itemIds)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new System.InvalidOperationException("Sal de Play antes de fotografiar los EPP.");
@@ -59,6 +62,8 @@ namespace RideSafe.Module01.Editor
 
             foreach (Module01Library.Entry entry in Module01Library.All)
             {
+                if (itemIds.Length > 0 && !itemIds.Contains(entry.ItemId))
+                    continue;
                 if (!catalog.TryGetItem(entry.ItemId, out SafetyItemSO item) || item == null)
                 {
                     missing.Add(entry.ItemId + " (no está en el catálogo)");
@@ -158,7 +163,7 @@ namespace RideSafe.Module01.Editor
                 return (GameObject)Object.Instantiate(item.InspectPrefab);
             if (onTable != null)
             {
-                GameObject copy = VisibleMeshCopy.Of(onTable.GetComponentsInChildren<MeshRenderer>(true), item.ItemId, null);
+                GameObject copy = VisibleMeshCopy.Of(onTable.GetComponentsInChildren<MeshRenderer>(true), item.ItemId, null, onTable.transform);
                 if (copy != null)
                     return copy;
             }

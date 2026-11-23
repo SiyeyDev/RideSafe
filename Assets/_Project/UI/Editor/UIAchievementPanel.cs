@@ -19,6 +19,30 @@ namespace RideSafe.UI.EditorTools
         public const string PanelId = "Achievement";
         public const string AwardPath = UIComposition.IconsFolder + "/Award_Rosette.png";
 
+        /// <summary>
+        /// Centro de la insignia sobre el borde superior de la caja. Estaba a 8 y se pegaba al título
+        /// (cliente, 2026-11-19, 44:38): sube 32.
+        /// </summary>
+        public const float AwardY = 40f;
+
+        /// <summary>Solo sube la insignia, sin rehacer el panel (rehacerlo recrea ContinueButton).</summary>
+        public static void ApplyAwardHeight()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(UIComposition.Module01Path);
+            try
+            {
+                RectTransform award = (RectTransform)root.transform.Find(PanelId + "/AchievementPanel/Award");
+                if (award == null)
+                    throw new System.InvalidOperationException("PF_Module01_UI no tiene Achievement/AchievementPanel/Award.");
+                award.anchoredPosition = new Vector2(award.anchoredPosition.x, AwardY);
+                PrefabUtility.SaveAsPrefabAsset(root, UIComposition.Module01Path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         [MenuItem("RideSafe/UI/Panel de logro del módulo 1")]
         public static void Apply()
         {
@@ -58,7 +82,7 @@ namespace RideSafe.UI.EditorTools
                 rect.anchorMin = rect.anchorMax = new Vector2(.5f, 1f);
                 rect.pivot = new Vector2(.5f, .5f);
                 rect.sizeDelta = new Vector2(120f, 120f);
-                rect.anchoredPosition = new Vector2(0f, 8f);
+                rect.anchoredPosition = new Vector2(0f, AwardY);
                 UnityEngine.UI.Image image = icon.GetComponent<UnityEngine.UI.Image>();
                 image.sprite = award;
                 image.preserveAspect = true;

@@ -78,8 +78,34 @@ namespace RideSafe.UI
                 _baseFontSizeMin = _label.fontSizeMin;
                 _baseFontSizeMax = _label.fontSizeMax;
             }
+            DrawOnTop(this);
             ShowPanel(false);
         }
+
+        /// <summary>
+        /// The strip floats 2 m ahead, so a table closer than that hid it: the client saw the bar
+        /// peeking under the table top with no readable text (2026-11-19). World-space UI takes its
+        /// depth test from <c>unity_GUIZTestMode</c>; overriding it on each graphic's material
+        /// draws the strip over the scene, in the headset too, where no overlay camera clears depth.
+        /// </summary>
+        public static void DrawOnTop(Component root)
+        {
+            const int always = (int)UnityEngine.Rendering.CompareFunction.Always;
+            foreach (UnityEngine.UI.Graphic graphic in root.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+            {
+                if (graphic is TMP_Text text)
+                {
+                    // fontMaterial is the label's own instance; the shared atlas material stays untouched.
+                    text.fontMaterial.SetInt(ZTestMode, always);
+                    continue;
+                }
+                Material onTop = new Material(graphic.materialForRendering) { name = graphic.name + " (on top)" };
+                onTop.SetInt(ZTestMode, always);
+                graphic.material = onTop;
+            }
+        }
+
+        private static readonly int ZTestMode = Shader.PropertyToID("unity_GUIZTestMode");
 
         /// <summary>Feeds a clip's words and rewinds to its start. Call before SetTime.</summary>
         public void SetTrack(IList<SubtitleWord> words)

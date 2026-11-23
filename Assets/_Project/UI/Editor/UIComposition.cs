@@ -21,8 +21,12 @@ namespace RideSafe.UI.EditorTools
         public const string Module00Path = UIModules.Folder + "/PF_Module00_UI.prefab";
         public const string Module01Path = UIModules.Folder + "/PF_Module01_UI.prefab";
         public const string SubtitlesPath = UIModules.Folder + "/PF_Subtitles.prefab";
-        /// <summary>Degrees below the gaze for the subtitle strip: at 14 it touched the bottom of the module 1 welcome panel.</summary>
-        public const float SubtitlePitch = 17f;
+        /// <summary>
+        /// Degrees below the gaze for the subtitle strip: at 14 it touched the bottom of the module 1
+        /// welcome panel, and at 17 it covered the RideSafe logo on the garage door («nada tapa el
+        /// logo», client, 2026-11-19).
+        /// </summary>
+        public const float SubtitlePitch = 25f;
         public const string FrameName = "Frame";
         public const string FrameSprite = "Panel_Modal_Light";
         public const float FrameMultiplier = 2.4f;
@@ -83,15 +87,29 @@ namespace RideSafe.UI.EditorTools
 
         #region Module 0
 
+        /// <summary>Top of the Begin pill, in panel units: under the door's wordmark, which ends near 494.</summary>
+        public const float BeginTop = 512f;
+
+        /// <summary>
+        /// Begin under the door's logo, not between its mark and wordmark: there it cut the logo in two
+        /// (client, 2026-11-19). It was at 339, in the 64-high gap between the two.
+        /// </summary>
+        private static void PlaceBegin(GameObject root)
+        {
+            RectTransform begin = Find(root, "Welcome/BeginButton");
+            begin.GetComponent<UnityEngine.UI.Image>().pixelsPerUnitMultiplier = UIBuilderKit.PillMultiplier("Button_Primary_Default", 52f);
+            SetVisibleY(begin, BeginTop, 52f);
+            EditorUtility.SetDirty(begin);
+        }
+
+        /// <summary>Only the Begin pill, without rebuilding PF_Module00_UI (its Localize components come from the tutorial).</summary>
+        public static void ApplyBeginBelowLogo() => Edit(Module00Path, PlaceBegin);
+
         public static void ComposeModule00(GameObject root, UIBuilderKit kit)
         {
             WithPanelsOn(root, () =>
             {
-                // Welcome: Begin between the door's mark and its wordmark, not over the letters. With
-                // the learner 1 m further back (2026-10-20) that gap is 64 high: a 52-high pill fits.
-                RectTransform begin = Find(root, "Welcome/BeginButton");
-                begin.GetComponent<UnityEngine.UI.Image>().pixelsPerUnitMultiplier = UIBuilderKit.PillMultiplier("Button_Primary_Default", 52f);
-                SetVisibleY(begin, 339f, 52f);
+                PlaceBegin(root);
 
                 // Language and rules laid out like the vehicle screen (PO, 2026-10-21): see Choice.
                 Transform language = Find(root, "Language");

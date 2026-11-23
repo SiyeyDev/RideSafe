@@ -81,7 +81,9 @@ namespace RideSafe.Module01
         {
             foreach (Transform t in All())
             {
-                if (t.name.StartsWith("piñon"))
+                // Los pedales giran con los platos: comparten eje (piezas ebike.fbx y ebike.fbx). Daniel los
+                // llamó piñon_* hasta dd507b51 y ahora plato_grande y plato_pequeño.
+                if (t.name.StartsWith("plato") || t.name == "pedales")
                     _spinners.Add((t, t.localRotation, CrankDegreesPerSecond));
                 else if (t.name == "anilli_de_cadena" || t.name == "manzana" || t.name == "freno_de_disco")
                     _spinners.Add((t, t.localRotation, CrankDegreesPerSecond * RearRatio));

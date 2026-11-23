@@ -38,21 +38,37 @@ namespace RideSafe.Module01
         [Tooltip("Color de un punto ya resuelto.")]
         [SerializeField] private Color _resolvedColor = new Color(.46f, .83f, .54f, .9f);
 
-        [Tooltip("Cuánto crece y encoge el latido, en tanto por uno.")]
-        [SerializeField, Range(0f, .5f)] private float _pulse = .14f;
+        [Tooltip("Cuánto crece el punto en cada golpe del latido, en tanto por uno.")]
+        [SerializeField, Range(0f, .5f)] private float _pulse = .28f;
 
-        [Tooltip("Latidos por segundo.")]
-        [SerializeField, Min(0f)] private float _pulseSpeed = 1.6f;
-        [Tooltip("Ancho y alto, en metros, de la zona de clic: el recuadro del signo.")]
+        [Tooltip("Latidos (dos golpes cada uno) por segundo.")]
+        [SerializeField, Min(0f)] private float _pulseSpeed = 1.1f;
+
+        /// <summary>Hijo del signo con el punto que sustituye a la «!» (cliente, 2026-11-19).</summary>
+        public const string DotName = "Dot";
+
+        /// <summary>Diámetro del punto en unidades del canvas del signo (70×112): unos 9 cm en mundo.</summary>
+        private const float DotSize = 50f;
+
+        /// <summary>
+        /// Metros del punto sobre el centro de su esfera. La «!» flotaba a 26 cm y no se sabía a qué
+        /// pieza iba: «pegarlos a lo que es» (cliente, 2026-11-19, 32:58).
+        /// </summary>
+        public const float DotLift = .05f;
+
+        private static Texture2D _dotTexture;
+        private UnityEngine.UI.RawImage _dot;
+
+        [Tooltip("Ancho y alto, en metros, de la zona de clic: el recuadro del punto.")]
         [SerializeField] private Vector2 _clickSize = ClickSize;
 
         /// <summary>
-        /// La zona de clic es el recuadro del «!» (20 cm de alto) y no una esfera de 12 cm de radio:
-        /// en la cabina de la patineta el signo de la dirección queda 14 cm al lado del del display
-        /// y más cerca, y su esfera tapaba el del display; apuntar al «!» del medio abría el de la
-        /// derecha (PO, 2026-11-19). 8 cm de ancho dejan margen al trazo sin pisar al vecino.
+        /// La zona de clic es un recuadro y no una esfera: en la cabina de la patineta el signo de la
+        /// dirección queda 11-14 cm al lado del del display y más cerca, y la esfera de 12 cm tapaba el
+        /// del display (Cindy, PO 2026-11-19). Era de 8×20 cm, lo que medía la «!»; desde que es el punto
+        /// de 9 cm va a su tamaño, y así tampoco tapa de costado el freno a la dirección.
         /// </summary>
-        public static readonly Vector2 ClickSize = new Vector2(.08f, .2f);
+        public static readonly Vector2 ClickSize = new Vector2(.1f, .1f);
 
         /// <summary>Hijo del signo que recibe el clic y se lo pasa al punto.</summary>
         public const string ClickAreaName = "ClickArea";
@@ -106,8 +122,11 @@ namespace RideSafe.Module01
         /// <summary>¿Ya lo resolvió el aprendiz?</summary>
         public bool IsResolved => _resolved;
 
-        /// <summary>Color actual del signo. Para que un test pueda afirmar sin mirar la pantalla.</summary>
-        public Color CurrentColor => _glyph == null ? Color.clear : _glyph.color;
+        /// <summary>Color actual del punto. Para que un test pueda afirmar sin mirar la pantalla.</summary>
+        public Color CurrentColor => _dot == null ? Color.clear : _dot.color;
+
+        /// <summary>El punto que se ve, o null si el signo no tiene dónde colgarlo.</summary>
+        public UnityEngine.UI.RawImage Dot => _dot;
 
         /// <summary>Dónde está el signo en el mundo. Para que un test afirme sin mirar la pantalla.</summary>
         public Vector3 SignPosition => _billboard != null ? _billboard.position : transform.position;
@@ -116,7 +135,78 @@ namespace RideSafe.Module01
         {
             _baseScale = _billboard != null ? _billboard.localScale : Vector3.one;
             EnsureClickArea();
+            EnsureDot();
             Repaint();
+        }
+
+        /// <summary>
+        /// La «!» se leía como «lo estás haciendo mal» antes de empezar (cliente, 2026-11-19,
+        /// 32:27): va un punto naranja que late. Se monta aquí y no en la escena para no rehacer
+        /// los marcadores guardados; la «!» de la escena se queda apagada. La textura se dibuja
+        /// por código —círculo con borde oscuro— porque este ensamblado no alcanza el atlas del kit.
+        /// </summary>
+        private void EnsureDot()
+        {
+            if (_glyph != null)
+                _glyph.enabled = false;
+            if (_billboard == null || _dot != null)
+                return;
+            // En unidades del punto, que va escalado: así mide lo mismo cuelgue de donde cuelgue.
+            float scale = Mathf.Max(Mathf.Abs(transform.lossyScale.y), 1e-6f);
+            _billboard.localPosition = new Vector3(0f, DotLift / scale, 0f);
+            Transform existing = _billboard.Find(DotName);
+            GameObject go = existing != null ? existing.gameObject : new GameObject(DotName, typeof(RectTransform));
+            go.transform.SetParent(_billboard, false);
+            go.layer = _billboard.gameObject.layer;
+            _dot = go.GetComponent<UnityEngine.UI.RawImage>();
+            if (_dot == null)
+                _dot = go.AddComponent<UnityEngine.UI.RawImage>();
+            _dot.texture = DotTexture();
+            _dot.raycastTarget = false;
+            RectTransform rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+            rect.sizeDelta = new Vector2(DotSize, DotSize);
+            rect.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>Relleno blanco (lo tiñe el color del estado) con un aro oscuro, antialiasado.</summary>
+        private static Texture2D DotTexture()
+        {
+            if (_dotTexture != null)
+                return _dotTexture;
+            const int size = 64;
+            const float fill = 25f, ring = 31f;
+            Color dark = new Color32(10, 20, 35, 255);
+            _dotTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "InspectionDot", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
+            };
+            Color[] pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(size / 2f, size / 2f));
+                Color c = Color.Lerp(Color.white, dark, Mathf.Clamp01(d - fill + .5f));
+                c.a = Mathf.Clamp01(ring - d + .5f);
+                pixels[y * size + x] = c;
+            }
+            _dotTexture.SetPixels(pixels);
+            _dotTexture.Apply();
+            return _dotTexture;
+        }
+
+        /// <summary>Dos golpes y una pausa, como un corazón: 0 en reposo, 1 en el primer golpe.</summary>
+        public static float Heartbeat(float phase)
+        {
+            phase -= Mathf.Floor(phase);
+            return Bump(phase, 0f) + .6f * Bump(phase, .22f);
+        }
+
+        private static float Bump(float phase, float start)
+        {
+            const float width = .14f;
+            float t = (phase - start) / width;
+            return t < 0f || t > 1f ? 0f : Mathf.Sin(t * Mathf.PI);
         }
 
         /// <summary>
@@ -183,7 +273,7 @@ namespace RideSafe.Module01
 
             // El latido solo lo da el punto activo: si latieran todos, ninguno destacaria.
             float scale = _highlighted && !_resolved
-                ? 1f + Mathf.Sin(Time.unscaledTime * _pulseSpeed * Mathf.PI * 2f) * _pulse
+                ? 1f + Heartbeat(Time.unscaledTime * _pulseSpeed) * _pulse
                 : 1f;
             _billboard.localScale = _baseScale * scale;
         }
@@ -221,8 +311,8 @@ namespace RideSafe.Module01
         {
             // Que se vea o no es independiente de que haya glifo: un marcador sin texto sigue
             // teniendo que apagarse cuando lo silencian.
-            if (_glyph != null)
-                _glyph.color = _resolved ? _resolvedColor : _activeColor;
+            if (_dot != null)
+                _dot.color = _resolved ? _resolvedColor : _activeColor;
             if (_billboard != null)
                 _billboard.gameObject.SetActive(
                     !_obscured && !_suppressed && (_highlighted || _resolved));
@@ -234,7 +324,9 @@ namespace RideSafe.Module01
             _glyph = glyph;
             _billboard = billboard;
             _baseScale = billboard != null ? billboard.localScale : Vector3.one;
+            _dot = null;
             EnsureClickArea();
+            EnsureDot();
             Repaint();
         }
     }

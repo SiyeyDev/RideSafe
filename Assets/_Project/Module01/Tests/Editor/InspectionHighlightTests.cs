@@ -274,14 +274,30 @@ namespace RideSafe.Module01.Tests
         }
 
         [Test]
-        public void El_punto_en_revision_enciende_el_contorno_en_naranja()
+        public void El_punto_en_revision_no_se_delinea_hasta_que_se_le_apunta()
+        {
+            _highlight.Bind(_part.transform);
+            _highlight.SetHighlighted(true);
+
+            Assert.IsFalse(_highlight.Outline.enabled,
+                "Todo apagado de entrada: el contorno dice qué se está apuntando (cliente, 2026-11-19).");
+
+            _highlight.SetFocused(true);
+            Assert.IsTrue(_highlight.Outline.enabled);
+            AssertColor(Active, _highlight.CurrentColor);
+
+            _highlight.SetFocused(false);
+            Assert.IsFalse(_highlight.Outline.enabled, "Al dejar de apuntar se apaga.");
+        }
+
+        [Test]
+        public void Apuntar_a_un_punto_de_otra_zona_no_lo_delinea()
         {
             _highlight.Bind(_part.transform);
 
-            _highlight.SetHighlighted(true);
+            _highlight.SetFocused(true);
 
-            Assert.IsTrue(_highlight.Outline.enabled);
-            AssertColor(Active, _highlight.CurrentColor);
+            Assert.IsFalse(_highlight.Outline.enabled);
         }
 
         [Test]
@@ -312,6 +328,7 @@ namespace RideSafe.Module01.Tests
         {
             _highlight.Bind(_part.transform);
             _highlight.SetHighlighted(true);
+            _highlight.SetFocused(true);
 
             _highlight.SetObscured(true);
 

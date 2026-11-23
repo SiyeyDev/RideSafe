@@ -42,8 +42,8 @@ namespace RideSafe.Module01.Tests
             Assert.AreEqual(0, area.gameObject.layer, "en Default: la capa UI no la ve el PhysicsRaycaster");
             BoxCollider box = (BoxCollider)area;
             Vector3 size = Vector3.Scale(box.size, area.transform.lossyScale);
-            Assert.AreEqual(InspectionMarker.ClickSize.x, size.x, .005f, "8 cm de ancho: el trazo y un margen");
-            Assert.AreEqual(InspectionMarker.ClickSize.y, size.y, .005f, "20 cm de alto: el recuadro del signo");
+            Assert.AreEqual(InspectionMarker.ClickSize.x, size.x, .005f, "10 cm de ancho: el punto y un margen");
+            Assert.AreEqual(InspectionMarker.ClickSize.y, size.y, .005f, "10 cm de alto: el punto, no la «!» de 20");
         }
 
         /// <summary>

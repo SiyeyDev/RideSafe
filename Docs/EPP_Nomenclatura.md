@@ -36,7 +36,7 @@
 > | H06 | Poncho | Impermeable extragrande | Oversized raincoat |
 > | H07 | GlassesDamaged | Gafas con lente severamente rayados | Glasses with badly scratched lenses |
 > | H08 | Mittens | Mitones voluminosos | Bulky mittens |
-> | H09 | Tote | Tote abierto de una correa | Open single-strap tote |
+> | H09 | Tote | Tote abierto | Open tote | <!-- acortado por el cliente, reunión 2026-11-19 (21:53) -->|
 > | H10 | Umbrella | Paraguas de mano | Handheld umbrella |
 > | H11 | Drink | Vaso de café o bebida para llevar en la mano | Coffee cup or takeaway drink in hand |
 > | H12 | Cap | cachucha | Cap |

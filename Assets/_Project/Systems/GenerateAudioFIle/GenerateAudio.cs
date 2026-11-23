@@ -27,14 +27,15 @@ public class GenerateAudio
         _overrideTimeStamp = overrideTimeStamp;
         _voiceSettings = voiceSettings;
     }
-    public IEnumerator Generate(string url, string text, string name)
+    /// <param name="previousText">
+    /// Contexto que no se locuta. multilingual_v2 adivina el idioma y con un nombre de dos palabras
+    /// se equivoca: «Prenda superior fluorescente» salía en portugués (Whisper, 2026-11-19).
+    /// </param>
+    public IEnumerator Generate(string url, string text, string name, string previousText = null)
     {
-        string jsonData = JsonConvert.SerializeObject(new
-        {
-            text = text,
-            model_id = "eleven_multilingual_v2",
-            voice_settings = _voiceSettings 
-        });
+        string jsonData = string.IsNullOrEmpty(previousText)
+            ? JsonConvert.SerializeObject(new { text, model_id = "eleven_multilingual_v2", voice_settings = _voiceSettings })
+            : JsonConvert.SerializeObject(new { text, model_id = "eleven_multilingual_v2", voice_settings = _voiceSettings, previous_text = previousText });
         using (UnityWebRequest request = UnityWebRequest.PostWwwForm(url, "POST"))
         {
             SetRequest(jsonData, request);

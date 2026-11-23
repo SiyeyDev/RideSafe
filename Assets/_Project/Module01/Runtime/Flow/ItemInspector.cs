@@ -319,7 +319,7 @@ namespace RideSafe.Module01
         /// </para>
         /// </summary>
         private GameObject CopyOf(Transform source) =>
-            source == null ? null : Copy(source.GetComponentsInChildren<MeshRenderer>(true), source.name);
+            source == null ? null : VisibleMeshCopy.Of(source.GetComponentsInChildren<MeshRenderer>(true), source.name, _instance.transform, source);
 
         /// <summary>La malla propia de cada pieza, sin sus hijos: ver <see cref="PresentParts"/>.</summary>
         private GameObject CopyOfParts(IReadOnlyList<Transform> parts)
