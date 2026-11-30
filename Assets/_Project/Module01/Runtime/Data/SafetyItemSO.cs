@@ -51,6 +51,14 @@ namespace RideSafe.Module01
                  "La gorra (H12, «Peligrosa condicional») sustituye al casco. Vacío = siempre cuenta.")]
         [SerializeField] private string _substitutesFor;
 
+        [Tooltip("Id de la jurisdicción (tarjeta del módulo 0: bogota, florida) en la que este elemento " +
+                 "es esencial aunque su categoría diga otra cosa. Vacío = igual en todas.")]
+        [SerializeField] private string _essentialIn;
+
+        [Tooltip("Peso esencial en esa jurisdicción. El de «Peso / puntos» sigue valiendo en las demás.")]
+        [Min(0f)]
+        [SerializeField] private float _essentialWeight;
+
         [Tooltip("Lo que se enseña en el pedestal al pulsarlo, si es distinto de lo que hay en la " +
                  "mesa. Los pantalones van doblados sobre el mueble —así caben y se ven ordenados— " +
                  "y se exhiben abiertos, que es como se lee si son ceñidos o anchos. Vacío = se " +
@@ -218,6 +226,28 @@ namespace RideSafe.Module01
         /// </summary>
         public string SubstitutesFor =>
             string.IsNullOrWhiteSpace(_substitutesFor) ? string.Empty : _substitutesFor.Trim();
+
+        /// <summary>
+        /// La categoría en la jurisdicción elegida en el módulo 0. La chaqueta reflectiva es
+        /// esencial por norma en Colombia y recomendada en EE. UU. (Charlie, 2026-11-24).
+        /// </summary>
+        public SafetyItemCategory CategoryIn(string jurisdiction) =>
+            IsEssentialIn(jurisdiction) ? SafetyItemCategory.Core : _category;
+
+        /// <summary>El peso que corresponde a <see cref="CategoryIn"/>.</summary>
+        public float WeightIn(string jurisdiction) =>
+            IsEssentialIn(jurisdiction) ? _essentialWeight : Weight;
+
+        private bool IsEssentialIn(string jurisdiction) =>
+            !string.IsNullOrWhiteSpace(_essentialIn) && !string.IsNullOrWhiteSpace(jurisdiction)
+            && string.Equals(_essentialIn.Trim(), jurisdiction.Trim(), System.StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Solo para tests y para el generador: en qué jurisdicción es esencial y con qué peso.</summary>
+        public void ConfigureEssentialInForTests(string jurisdiction, float weight)
+        {
+            _essentialIn = jurisdiction;
+            _essentialWeight = weight;
+        }
 
         /// <summary>Solo para tests y para el generador: con qué vehículo aparece y a qué sustituye.</summary>
         public void ConfigureRulesForTests(string onlyForVehicle = null, string substitutesFor = null)

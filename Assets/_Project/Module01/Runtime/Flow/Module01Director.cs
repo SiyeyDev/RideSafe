@@ -49,6 +49,9 @@ namespace RideSafe.Module01
         /// desde la primera de los EPP, ni a los EPP —ya enviados— desde la primera del vehículo.
         /// </summary>
         public bool IsFirstZone => _index <= 0;
+
+        /// <summary>Id de la jurisdicción del módulo 0. Decide qué EPP es esencial al calificar.</summary>
+        public string Jurisdiction { get; set; }
         public event Action<ZoneSO> ZoneEntered;
         public SelectionReport PersonalReport { get; private set; }
         public SelectionReport VehicleReport { get; private set; }
@@ -333,9 +336,9 @@ namespace RideSafe.Module01
         {
             Module01CatalogSO scope = ScriptableObject.CreateInstance<Module01CatalogSO>();
             scope.ConfigureForTests(ActiveList);
-            SelectionReport report = SelectionGrader.Grade(scope, _runner.Ledger);
+            SelectionReport report = SelectionGrader.Grade(scope, _runner.Ledger, Jurisdiction);
 
-            SelectionScore score = SelectionScore.Of(scope, report);
+            SelectionScore score = SelectionScore.Of(scope, report, null, Jurisdiction);
             if (_inVehicleSection)
                 VehicleScore = score;
             else

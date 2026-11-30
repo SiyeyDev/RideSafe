@@ -37,6 +37,9 @@ namespace RideSafe.Module01
 
         public event Action<ZoneSO> ZoneCompleted;
 
+        /// <summary>Un elemento entra en la lista, sea bueno o malo. No salta al quitarlo.</summary>
+        public event Action<SafetyItemSO> Selected;
+
         private void Awake()
         {
             _localization = ServiceLocator.Instance.RequestService<ILocalizationProvider>();
@@ -238,6 +241,7 @@ namespace RideSafe.Module01
                 _binding.PreparationList.AddItem(item.ItemId, label);
             }
 
+            Selected?.Invoke(item);
             MarkResolved(item);
         }
 

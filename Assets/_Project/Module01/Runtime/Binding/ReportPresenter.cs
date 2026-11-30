@@ -92,7 +92,8 @@ namespace RideSafe.Module01
                     continue;
 
                 ItemStatus status;
-                switch (item.Category)
+                // Por la lista y no por la categoría: lo esencial depende de la jurisdicción.
+                switch (Contains(report.CoreSelected, item.ItemId) ? SafetyItemCategory.Core : item.Category)
                 {
                     case SafetyItemCategory.Core:
                         status = ItemStatus.Selected;

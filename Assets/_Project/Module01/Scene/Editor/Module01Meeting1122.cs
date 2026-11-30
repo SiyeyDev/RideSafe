@@ -25,6 +25,7 @@ public static class Module01Meeting1122
         EditorSceneManager.SaveOpenScenes();
         // El material de las chanclas no se toca: Daniel rehízo su normal map y su brillo (dd507b51).
         EppThumbnailRenderer.RenderOnly("sandals", "cargo_secured", "multitool", "headphones");
+        ShrinkWallLogo();
     }
 
     /// <summary>-executeMethod Module01Meeting1122.SandalsOnly: solo las chanclas, y su foto.</summary>
@@ -287,6 +288,57 @@ public static class Module01Meeting1122
         }
         string dir = System.Environment.GetEnvironmentVariable("RIDESAFE_OUT") ?? "Docs/verification";
         File.WriteAllText(Path.Combine(dir, "probe-tables.txt"), log.ToString());
+    }
+
+    private const string WallLogo = "--- ESCENARIO ---/House04/ridesafe-horizontal-reverse (1)";
+    private const float WallLogoScale = .2f * .7f;
+
+    /// <summary>
+    /// -executeMethod Module01Meeting1122.ShrinkWallLogo. «Ridesafe, el logo de la pared, ~30 % más pequeño
+    /// y más arriba: que no choque con los EPP» (cliente, 2026-11-19, patineta [4:29]). Es el de la pared
+    /// detrás de la mesa de herramientas; se encoge dejando su borde de arriba donde estaba, así sube
+    /// el de abajo. Foto antes y después desde esa parada, en RIDESAFE_OUT.
+    /// </summary>
+    public static void ShrinkWallLogo()
+    {
+        EditorSceneManager.OpenScene(Module01ClientListCleanup.ScenePath, OpenSceneMode.Single);
+        string dir = System.Environment.GetEnvironmentVariable("RIDESAFE_OUT") ?? "Docs/verification";
+        Transform anchor = GameObject.Find("anchor_table_tools").transform;
+        Quaternion look = Quaternion.Euler(8f, anchor.eulerAngles.y, 0f);
+        SpriteRenderer logo = GameObject.Find(WallLogo).GetComponent<SpriteRenderer>();
+        Shoot(anchor.position, look, Path.Combine(dir, "logo-antes.png"));
+        if (Mathf.Approximately(logo.transform.localScale.x, WallLogoScale))
+        {
+            Debug.Log("[M1-1122] el logo de la pared ya está encogido");
+            return;
+        }
+        float top = logo.bounds.max.y;
+        logo.transform.localScale = new Vector3(WallLogoScale, WallLogoScale, logo.transform.localScale.z);
+        logo.transform.position += Vector3.up * (top - logo.bounds.max.y);
+        EditorUtility.SetDirty(logo.transform);
+        Debug.Log($"[M1-1122] logo de la pared: {logo.bounds.size.y:F2} m de alto, de {logo.bounds.min.y:F2} a {logo.bounds.max.y:F2}");
+        Shoot(anchor.position, look, Path.Combine(dir, "logo-despues.png"));
+        EditorSceneManager.SaveOpenScenes();
+    }
+
+    /// <summary>-executeMethod Module01Meeting1122.ProbeLogos: cada logo de la escena, su tamaño y la parada más cercana.</summary>
+    public static void ProbeLogos()
+    {
+        EditorSceneManager.OpenScene(Module01ClientListCleanup.ScenePath, OpenSceneMode.Single);
+        Transform[] anchors = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(t => t.name.StartsWith("anchor_")).ToArray();
+        var log = new System.Text.StringBuilder();
+        foreach (SpriteRenderer s in Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (s.sprite == null) continue;
+            Transform near = anchors.OrderBy(a => Vector3.Distance(a.position, s.bounds.center)).First();
+            log.AppendLine($"{AnimationUtility.CalculateTransformPath(s.transform, null)} sprite={s.sprite.name} active={s.gameObject.activeInHierarchy} " +
+                           $"center={s.bounds.center:F2} size={s.bounds.size:F2} scale={s.transform.localScale:F3} near={near.name} d={Vector3.Distance(near.position, s.bounds.center):F2}");
+        }
+        foreach (Transform a in anchors)
+            log.AppendLine($"anchor {a.name} pos={a.position:F2} yaw={a.eulerAngles.y:F0}");
+        string dir = System.Environment.GetEnvironmentVariable("RIDESAFE_OUT") ?? "Docs/verification";
+        File.WriteAllText(Path.Combine(dir, "probe-logos.txt"), log.ToString());
     }
 
     /// <summary>Los EPP activos agrupados por la parada más cercana.</summary>

@@ -498,7 +498,8 @@ namespace RideSafe.Module01.Tests
                     // pieza cuando el patinete llego con su maneta despiezada. La bateria sigue
                     // dentro del chasis en los dos vehiculos, asi que vale para los dos.
                     if (!omitHelmet && item.ItemId == "point_electrics") yield return Capture("pedestal-sin-pieza");
-                    bool take = item.Category == SafetyItemCategory.Core || item.Category == SafetyItemCategory.ConditionDependent;
+                    SafetyItemCategory category = item.CategoryIn(_director.Jurisdiction);
+                    bool take = category == SafetyItemCategory.Core || category == SafetyItemCategory.ConditionDependent;
                     if (item.ItemId == "helmet_ok" && omitHelmet) take = false;
                     if (item == extra) take = true;
                     // Foco (Cindy, 2026-10-23): con un punto abierto todo se oscurece menos el popup y
@@ -508,10 +509,16 @@ namespace RideSafe.Module01.Tests
                     Assert.IsTrue(focus.IsOn, "Foco con " + item.ItemId + ": deberia oscurecer");
                     var button = Field<Button>(_inspector, take ? "_acceptButton" : "_declineButton");
                     AssertOnBrand(button);
+                    var fx = Object.FindAnyObjectByType<ExamFeedback>();
+                    Assert.IsNotNull(fx, "La escena no tiene ExamFeedback");
+                    GameObject fxBefore = fx.LastSpawned;
                     yield return ClickGraphic(button.GetComponent<RectTransform>());
                     Assert.IsFalse(_inspector.IsPresenting, "El boton no cerro el inspector");
                     Assert.IsFalse(focus.IsOn, "Al responder, el foco se apaga");
                     Assert.AreEqual(take, _binding.PreparationList.Contains(item.ItemId));
+                    // Chulito y RightExam al elegir, sea bueno o malo; nada al decir que no (Daniel, 2026-11-24).
+                    if (take) AssertFeedback(fx, fxBefore, "CompleteFX", "RightExam_SFX", item.ItemId);
+                    else Assert.AreSame(fxBefore, fx.LastSpawned, "Salio el chulito sin elegir " + item.ItemId);
                     Assert.AreEqual(zoneId, _director.CurrentZone.ZoneId, "La zona avanzo antes de pulsar continuar");
                 }
                 AssertHudDoesNotOverlap();   // ahora sin presentar: vuelven navegacion e instruccion
@@ -542,6 +549,7 @@ namespace RideSafe.Module01.Tests
                         RectTransform retry = _binding.Module.Get<RectTransform>(Module01Experience.AchievementPanel);
                         Assert.IsFalse(retry.GetComponentsInChildren<Image>(true).First(i => i.name == "Award").gameObject.activeSelf,
                             "El premio no va en el panel de reprobado.");
+                        AssertFeedback(Object.FindAnyObjectByType<ExamFeedback>(), null, "CrossFX", "WrongExam_SFX", "reprobado");
                         yield return Capture("reprobado-epp");
                         AssertTextIsLegible("reprobado");
                         yield return Press(retry, "ContinueButton");
@@ -1252,6 +1260,22 @@ namespace RideSafe.Module01.Tests
             Assert.AreNotEqual(TMP_Settings.defaultFontAsset, label.font,
                                "Boton con la fuente por defecto de TMP en vez de la del kit: " + b.name);
         }
+        /// <summary>Salió un efecto nuevo, el que toca, delante de la cámara y sonando su clip.</summary>
+        private void AssertFeedback(ExamFeedback fx, GameObject before, string prefab, string clip, string when)
+        {
+            GameObject spawned = fx.LastSpawned;
+            Assert.IsNotNull(spawned, "No salio " + prefab + " en " + when);
+            Assert.AreNotSame(before, spawned, "No salio un " + prefab + " nuevo en " + when);
+            StringAssert.StartsWith(prefab, spawned.name, when);
+            Assert.Greater(spawned.GetComponentsInChildren<ParticleSystem>().Count(p => p.isPlaying), 0, prefab + " sin particulas en " + when);
+            Vector3 view = _camera.WorldToViewportPoint(spawned.transform.position);
+            Assert.IsTrue(view.z > 0 && view.x > 0 && view.x < 1 && view.y > 0 && view.y < 1, prefab + " fuera de camara en " + when + ": " + view);
+            AudioSource sound = spawned.GetComponentInChildren<AudioSource>();
+            Assert.IsNotNull(sound, prefab + " sin sonido");
+            Assert.AreEqual(clip, sound.clip != null ? sound.clip.name : null, when);
+            Assert.IsTrue(sound.isPlaying, clip + " no suena en " + when);
+        }
+
         private IEnumerator ClickGraphic(RectTransform rect)
         {
             if (_demo) yield return DemoPause();

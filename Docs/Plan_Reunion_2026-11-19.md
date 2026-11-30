@@ -75,7 +75,7 @@ Lote: `Module01Meeting1119.RunBatch` (pasos sueltos e idempotentes; no rehace pa
 | 6 | Whisper oyó con acento de otro idioma «Prenda superior fluorescente» (portugués), «Paraguas de mano», «Campana», «Caramañola», «cachucha» y «Casco deteriorado». `M1ItemAudioBatch.RunMissingAndAccentsAndExit` los rehace con contexto en español (`previous_text`). **Pendiente**: correrlo (gasta créditos de ElevenLabs) |
 | 7 | «Tote abierto» / «Open tote» en I2. Su audio se rehace con el lote del 6 |
 | 8 | La escena ya tenía apagado el segundo par; el pedestal y el verde de elegido copiaban también lo apagado (`VisibleMeshCopy.Shows`) |
-| 9 | El logo de la pared es el `SpriteRenderer` del portón en `House04` (el mismo de la bienvenida): es la tarea D1 de Daniel |
+| 9 (23-11, nuestro) | El logo de la pared de la mesa de herramientas (`House04/ridesafe-horizontal-reverse (1)`, un `SpriteRenderer` con el PNG que ya había): 30 % más pequeño con el borde de arriba donde estaba, así que el de abajo sube de 1,47 a 1,75 m y deja aire sobre los EPP (`Module01Meeting1122.ShrinkWallLogo`). No hacía falta arte nuevo: no es de Daniel |
 | 10, 13 | Punto naranja que late (dos golpes y pausa) en vez de la «!», a 5 cm de la pieza (`InspectionMarker`) |
 | 11 | De costado desde el principio: bici 0°, patineta −90° en todas las zonas |
 | 12 | Contorno solo al apuntar (`InspectionHighlight.SetFocused`, desde `FocusChanged` de la entidad) |

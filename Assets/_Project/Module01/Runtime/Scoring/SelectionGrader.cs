@@ -5,7 +5,8 @@ namespace RideSafe.Module01
     /// <summary>Convierte catálogo + selecciones en el reporte. Sin Unity, sin escena.</summary>
     public static class SelectionGrader
     {
-        public static SelectionReport Grade(Module01CatalogSO catalog, SelectionLedger ledger)
+        /// <param name="jurisdiction">Id de la tarjeta de jurisdicción del módulo 0; decide qué es esencial.</param>
+        public static SelectionReport Grade(Module01CatalogSO catalog, SelectionLedger ledger, string jurisdiction = null)
         {
             List<string> coreSelected = new List<string>();
             List<string> coreOmitted = new List<string>();
@@ -21,7 +22,7 @@ namespace RideSafe.Module01
             foreach (SafetyItemSO item in catalog.AllItems)
             {
                 bool chosen = ledger.Contains(item.ItemId);
-                switch (item.Category)
+                switch (item.CategoryIn(jurisdiction))
                 {
                     case SafetyItemCategory.Core:
                         (chosen ? coreSelected : coreOmitted).Add(item.ItemId);

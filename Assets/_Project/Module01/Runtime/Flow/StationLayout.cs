@@ -160,7 +160,12 @@ namespace RideSafe.Module01
             // Desde el 2026-11-17, sin «cabinet (1)»: con solo los 32 EPP de la hoja sobra, y
             // repartir hasta esa punta alejaba el punto de vista a más de 5 m del casco, fuera del
             // alcance del tutorial (TutorialHaloReachTests).
-            new Station("counter_clothes", new Surface("cabinetmid 1", 1.08f), new Surface("cabinet", 1.08f)),
+            // 2026-11-25, medido con rayos contra la malla: la tapa de los tres tramos está a 1,045 (con 1,08
+            // todo flotaba 3,5 cm) y el armario alto de «cabinet» empieza en x 3,35 (la gorra, el pantalón y
+            // las gafas rayadas habían quedado dentro). Vuelve «cabinet (1)», solo 0,65 m, para que quepan
+            // los nueve con aire (Module01Meeting1125.SeatOnTables).
+            new Station("counter_clothes", new Surface("cabinetmid 1", 1.045f), new Surface("cabinet", 1.045f, usableTo: 3.30f),
+                        new Surface("cabinet (1)", 1.045f, usableFrom: -1.30f)),
             // La mesa de herramientas vuelve a ser parada (PO, 2026-10-29): con 61 elementos en
             // cuatro muebles la mesa del fondo iba al 94 % de su tapa, y esta estaba vacía. No
             // lleva alacena encima ni panel detrás, al contrario que las otras, cuya caja sube

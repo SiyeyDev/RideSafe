@@ -274,6 +274,7 @@ namespace RideSafe.Module01
             // El director no consulta el contexto: quien lo tiene es esta clase. Va antes
             // de Begin, que es donde se arma el recorrido del vehiculo.
             _director.SelectVehicle(Context.Get(Module01Context.VehicleKey));
+            _director.Jurisdiction = Context.Get(Module01Context.JurisdictionKey);
             _director.Begin();
             onSelectionStarted.Invoke();
         }

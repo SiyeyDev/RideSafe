@@ -226,8 +226,12 @@ namespace RideSafe.Module01
         /// aplican los bonos sin condición. Van como cadenas sueltas, y no como un objeto del
         /// módulo, para que <c>Scoring</c> siga sin depender de la escena ni del contexto.
         /// </param>
+        /// <param name="jurisdiction">
+        /// La misma que se pasó a <see cref="SelectionGrader.Grade"/>: decide qué es esencial y
+        /// con qué peso (la chaqueta reflectiva en Colombia).
+        /// </param>
         public static SelectionScore Of(Module01CatalogSO catalog, SelectionReport report,
-                                        ICollection<string> conditions)
+                                        ICollection<string> conditions, string jurisdiction = null)
         {
             if (catalog == null || report == null)
                 return Empty;
@@ -250,14 +254,14 @@ namespace RideSafe.Module01
                 if (item == null)
                     continue;
 
-                switch (item.Category)
+                switch (item.CategoryIn(jurisdiction))
                 {
                     case SafetyItemCategory.Core:
                         judged++;
-                        essentialApplicable += item.Weight;
+                        essentialApplicable += item.WeightIn(jurisdiction);
                         if (Contains(report.CoreSelected, item.ItemId))
                         {
-                            essentialEarned += item.Weight;
+                            essentialEarned += item.WeightIn(jurisdiction);
                             correct++;
                         }
                         else

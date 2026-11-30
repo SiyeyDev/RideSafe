@@ -1291,7 +1291,43 @@ módulo 1 el lunes 24-11. Lote: `Module01Meeting1119` (entradas sueltas, no `Run
   Código: Cindy y nosotros arreglamos a la vez el clic de los signos del vehículo y el cartel de
   la parada. Queda su caja de clic (`InspectionMarker.ClickSize`) al tamaño del punto (10×10 cm) y
   su `SignText`.
-- **Pendiente:** sonido al elegir EPP; D1 (logo más pequeño: de Daniel).
+- **Logo de la pared (23-11):** el de la mesa de herramientas, 30 % más pequeño y con el borde de abajo
+  de 1,47 a 1,75 m (`Module01Meeting1122.ShrinkWallLogo`, también dentro de `Apply`). Era solo escala
+  de un `SpriteRenderer` con el PNG existente, así que lo hicimos nosotros.
+- **Sonido al elegir EPP:** hecho el 24-11, ver abajo.
+
+### 2026-11-25 — los EPP del mostrador de la ropa, apoyados y fuera del armario
+
+- **Charlie: «unos EPP están como en el aire y no tanto sobre la mesa».** Medido con rayos contra la
+  malla de los muebles (`Module01Meeting1125.ProbeRest`; los muebles no tienen collider, se les pone uno
+  solo en memoria): la tapa del mostrador de la ropa está a **1,045**, no a 1,08 como decía
+  `Module01Stations`, así que los cascos, el chaleco, las gafas de sol, los zapatos y las chanclas flotaban
+  3,5–6 cm. Peor: el armario alto de `cabinet` empieza en x 3,35 y la **gorra, el pantalón ajustado y las
+  gafas rayadas estaban dentro**, sin verse. En la mesa del centro, bebida, gafas, mitones y tote flotaban 6 mm.
+- `Module01Meeting1125.SeatOnTables`: reparte los nueve del mostrador de x −1,30 a 3,30 (vuelve un tramo de
+  `cabinet (1)`) con 7 cm entre cada uno, en el mismo orden, y baja lo que flote más de 3 mm. Solo mueve
+  (22 valores de posición en la escena). `Module01Stations.counter_clothes` declara ahora 1,045,
+  `usableTo: 3.30` en `cabinet` y el tramo de `cabinet (1)`. El test de colocación pasaba antes con el dato
+  malo porque comparaba contra la tapa declarada, no contra la malla.
+- No se tocan a propósito: el poncho (cuelga), la sombrilla (la correa baja 6 cm) y el impermeable.
+
+### 2026-11-24 — efectos de Daniel y chaqueta reflectiva por jurisdicción
+
+- **Efectos** (`Downloads/Ridesafe_VFX_SFX` de Daniel → `Module01/Art/Feedback/`). Los `.meta` se
+  escribieron con los GUID que su `CompleteFX.prefab` ya pedía (check, Star, Flare00, su material y
+  RightExam), así que el prefab enlaza sin tocarlo; `ParticlesUnlit.mat` es el de URP.
+  `Module01Meeting1124.Apply`: PNG como sprite, partículas con `scalingMode` Hierarchy (con Local no se
+  podían encoger), y `CrossFX.prefab` = el mismo con `Cross.png` y `WrongExam_SFX`. El sonido va dentro
+  de cada prefab (AudioSource con PlayOnAwake).
+  `ExamFeedback` (junto a `Module01Experience`): chulito + RightExam sobre el pedestal cada vez que se
+  añade algo a la lista, bueno o malo (`ZoneRunner.Selected`; también los puntos del vehículo), y X +
+  WrongExam a 1,2 m delante de la cámara en `onEppFailed` / `onVehicleFailed` (el panel «Retry», tras el
+  video). Fotos: `fx-chulito.png` / `fx-x.png` con `Module01Meeting1124.Photo`.
+- **Chaqueta reflectiva:** esencial en Colombia (`bogota`), recomendada en EE. UU. (`florida`).
+  `SafetyItemSO._essentialIn` / `_essentialWeight`, `CategoryIn` / `WeightIn`; el director recibe
+  `Jurisdiction` del contexto y se la pasa a `SelectionGrader.Grade` y `SelectionScore.Of`. Peso
+  esencial **15, elegido por nosotros** (el Excel no lo trae; igual que las luces): confirmar con el
+  cliente. Tests: `JurisdictionEssentialTests`.
 
 ### 2026-11-19 (noche) — podio y «!» del vehículo, tras la prueba de la PO
 
