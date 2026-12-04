@@ -37,6 +37,9 @@ namespace RideSafe.Module01.Tests
         [UnitySetUp] public IEnumerator SetUp()
         {
             LogAssert.ignoreFailingMessages = true;
+            // El recorrido mide paneles en el mismo fotograma en que se abren o cierran: sin las
+            // transiciones de la gramática G7, que tienen sus propios tests (ModuleUIMotionTests).
+            ModuleUI.InstantTransitions = true;
             _problems.Clear();
             _captureTag = string.Empty;
             Application.logMessageReceived += Collect;
@@ -52,6 +55,7 @@ namespace RideSafe.Module01.Tests
         {
             Application.logMessageReceived -= Collect;
             LogAssert.ignoreFailingMessages = false;
+            ModuleUI.InstantTransitions = false;
             var r = TestContext.CurrentContext.Result;
             // La traza va al archivo porque la recarga de dominio al salir de PlayMode se lleva
             // los callbacks del TestRunnerApi: sin esto solo queda el mensaje, sin linea culpable.
@@ -387,7 +391,10 @@ namespace RideSafe.Module01.Tests
                 Assert.Less(Vector3.Distance(_camera.transform.position, anchor.position), .05f,
                     "La camara no alcanzo " + expected + " en la zona " + zoneId);
                 Assert.Less(Quaternion.Angle(_camera.transform.rotation, anchor.rotation), 1);
-                AssertVisible(_binding.Sidebar.GetComponentsInChildren<TMP_Text>().First(t => t.name == "Title").rectTransform);
+                if (_director.InVehicleSection)
+                    AssertInspectionHeader(zoneId);
+                else
+                    AssertVisible(_binding.Sidebar.GetComponentsInChildren<TMP_Text>().First(t => t.name == "Title").rectTransform);
                 // «Estación anterior» solo donde hay a dónde volver (Cindy, 2026-10-21): no en la
                 // primera estación de los EPP —no se vuelve al módulo 0— ni en la primera del
                 // vehículo —los EPP ya se enviaron—. Ahí no hacía nada.
@@ -439,7 +446,10 @@ namespace RideSafe.Module01.Tests
                     if (zoneId == "visibility") yield return Capture("vehiculo-visibility");
                 }
                 var experience = Object.FindAnyObjectByType<Module01Experience>();
-                Assert.AreEqual(subtitles, Field<GameObject>(experience, "_instruction").activeInHierarchy, "La preferencia de subtitulos no se conserva");
+                // El encabezado del vehículo es sección + progreso (G4): se ve con o sin subtítulos.
+                // La instrucción de los EPP sigue la preferencia de subtítulos.
+                Assert.AreEqual(subtitles || _director.InVehicleSection, Field<GameObject>(experience, "_instruction").activeInHierarchy,
+                    _director.InVehicleSection ? "El encabezado de inspección no se ve" : "La preferencia de subtitulos no se conserva");
                 // One extra per table so the report shows every status: an optional item («No
                 // necesario») in the clean run, a hazard («Incorrecto») in the one that is already
                 // critical for the missing helmet.
@@ -576,6 +586,13 @@ namespace RideSafe.Module01.Tests
             Assert.AreEqual(Module01Experience.AchievementPanel, _binding.Module.Current);
             RectTransform achievement = _binding.Module.Get<RectTransform>(Module01Experience.AchievementPanel);
             AssertVisible(achievement.GetComponentsInChildren<Image>().First(i => i.name == "Award").rectTransform);
+            // La tarjeta final solo dice el estado (revisión 24-11, 06:48); el repaso sigue en la voz.
+            TMP_Text finalBody = achievement.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Body");
+            Assert.AreEqual(UIText.Resolve("M1/Complete_Status"), finalBody.text, "La tarjeta final repite el repaso.");
+            Assert.IsFalse(achievement.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "ModuleTag").gameObject.activeSelf,
+                "«Módulo 1» repetido en la etiqueta de la tarjeta final.");
+            Assert.IsFalse(achievement.GetComponentsInChildren<RectTransform>(true).First(t => t.name == Module01Experience.ModuleDotName).gameObject.activeSelf,
+                "El punto coral de la etiqueta se queda suelto sobre el título.");
             yield return null;
             yield return Capture(omitHelmet ? "cierre-modulo-sin-casco" : "cierre-modulo");
             AssertTextIsLegible("cierre del módulo");
@@ -594,6 +611,26 @@ namespace RideSafe.Module01.Tests
             Assert.GreaterOrEqual(blackTeleports, 4, "No se probaron todos los cambios de zona con fade");
             CollectionAssert.IsEmpty(_problems, string.Join("\n", _problems));
         }
+        /// <summary>
+        /// En la inspección del vehículo no hay checklist completo: el encabezado «INSPECCIÓN
+        /// PREOPERACIONAL · nn / NN» y su barra (gramática G4 y G10; revisión 24-11, 05:04–06:28).
+        /// </summary>
+        private void AssertInspectionHeader(string zoneId)
+        {
+            Assert.IsFalse(_binding.Sidebar.activeInHierarchy, "Checklist completo durante la inspección en " + zoneId);
+            var experience = Object.FindAnyObjectByType<Module01Experience>();
+            GameObject header = Field<GameObject>(experience, "_instruction");
+            Assert.IsTrue(header.activeInHierarchy, "Sin encabezado de inspección en " + zoneId);
+            StringAssert.Contains(UIText.Resolve(Module01Experience.VehicleSectionTitleKey), Field<TMP_Text>(experience, "_instructionText").text);
+            int total = _director.SelectedVehicle.InspectionZones.Sum(z => z.Items.Count);
+            TMP_Text counter = header.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == Module01Experience.InspectionCounterName);
+            StringAssert.EndsWith(" / " + total.ToString("00"), counter.text, "El total del contador es el del vehículo");
+            InspectionProgressBar bar = header.GetComponentInChildren<InspectionProgressBar>(true);
+            Assert.IsNotNull(bar, "Sin barra de progreso en el encabezado");
+            Assert.AreEqual(total, bar.SegmentCount);
+            Assert.AreEqual(int.Parse(counter.text.Substring(0, 2)), bar.FilledSegments, "Contador y barra cuentan lo mismo");
+        }
+
         private IEnumerator ReviewAndVideo()
         {
             Assert.AreEqual("Comparison", _binding.Module.Current);

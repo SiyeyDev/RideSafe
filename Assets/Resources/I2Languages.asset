@@ -946,7 +946,7 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - Power-on and electrical system
+      - Power and electrical system
       - "Encendido y sistema el\xE9ctrico"
       Flags: 0000
       Languages_Touch: []
@@ -963,7 +963,7 @@ MonoBehaviour:
       Description: 
       Languages:
       - Handlebar steering
-      - "Direcci\xF3n de manubrio"
+      - "Direcci\xF3n del manubrio"
       Flags: 0000
       Languages_Touch: []
     - Term: M1/Point_Wheels
@@ -1348,7 +1348,7 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - Closed shoes
+      - Closed-toe shoes
       - Calzado cerrado
       Flags: 0000
       Languages_Touch: []
@@ -1356,8 +1356,8 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - Close-fitting trousers
-      - "Pantalones ce\xF1ida al cuerpo"
+      - Close-fitting pants
+      - "Pantalones ce\xF1idos al cuerpo"
       Flags: 0000
       Languages_Touch: []
     - Term: M1/Item_HivizDay
@@ -1373,7 +1373,7 @@ MonoBehaviour:
       Description: 
       Languages:
       - Retroreflective vest or jacket
-      - Chaleco o chaqueta retroreflectiva
+      - Chaleco o chaqueta retrorreflectiva
       Flags: 0000
       Languages_Touch: []
     - Term: M1/Item_Gloves
@@ -1412,7 +1412,7 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - Security lock
+      - Bike lock
       - Candado de seguridad
       Flags: 0000
       Languages_Touch: []
@@ -1420,7 +1420,7 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - Puncture repair kit
+      - Flat tire repair kit
       - Kit para reparar pinchazos
       Flags: 0000
       Languages_Touch: []
@@ -1476,8 +1476,8 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - Helmet with missing chin strap
-      - Casco con correa de barbilla faltante
+      - Helmet without a chin strap
+      - Casco sin correa de barbilla
       Flags: 0000
       Languages_Touch: []
     - Term: M1/Item_HelmetDamaged
@@ -1492,8 +1492,8 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - Large headphones covering both ears
-      - "Aud\xEDfonos grandes que ocluyen ambos o\xEDdos"
+      - Over-ear headphones
+      - "Aud\xEDfonos de diadema"
       Flags: 0000
       Languages_Touch: []
     - Term: M1/Item_Sandals
@@ -1517,7 +1517,7 @@ MonoBehaviour:
       Description: 
       Languages:
       - Glasses with badly scratched lenses
-      - Gafas con lente severamente rayados
+      - Gafas con lentes muy rayados
       Flags: 0000
       Languages_Touch: []
     - Term: M1/Item_Mittens
@@ -1548,7 +1548,7 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - Coffee cup or takeaway drink in hand
+      - Coffee cup or to-go drink in hand
       - "Vaso de caf\xE9 o bebida para llevar en la mano"
       Flags: 0000
       Languages_Touch: []
@@ -1557,7 +1557,7 @@ MonoBehaviour:
       Description: 
       Languages:
       - Cap
-      - cachucha
+      - Cachucha
       Flags: 0000
       Languages_Touch: []
     - Term: M1/Item_Airpods
@@ -1565,7 +1565,7 @@ MonoBehaviour:
       Description: 
       Languages:
       - Earbuds
-      - Auriculares
+      - "Aud\xEDfonos de bot\xF3n"
       Flags: 0000
       Languages_Touch: []
     - Term: M1/
@@ -2584,6 +2584,30 @@ MonoBehaviour:
         to check it.
       - Apunta a cada componente marcado con el control derecho y aprieta el gatillo
         para revisarlo.
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M1/Complete_Status
+      TermType: 0
+      Description: 
+      Languages:
+      - Module 1 completed
+      - "M\xF3dulo 1 completado"
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M1/Vehicle_Section_Title
+      TermType: 0
+      Description: 
+      Languages:
+      - Pre-ride inspection
+      - "Inspecci\xF3n preoperacional"
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M1/VehicleReview_Title
+      TermType: 0
+      Description: 
+      Languages:
+      - Pre-ride inspection
+      - "Inspecci\xF3n preoperacional"
       Flags: 0000
       Languages_Touch: []
     CaseInsensitiveTerms: 0

@@ -13,34 +13,34 @@
 > | E01 | HelmetOk | Casco certificado, talla correcta y abrochado | Certified helmet, correct size and fastened |
 > | E02 | LightFront | Luz delantera blanca | White front light |
 > | E03 | LightRear | Luz trasera roja | Red rear light |
-> | E04 | ShoesOk | Calzado cerrado | Closed shoes |
-> | E05 | TrousersFitted | Pantalones ceñida al cuerpo | Close-fitting trousers |
+> | E04 | ShoesOk | Calzado cerrado | Closed-toe shoes |
+> | E05 | TrousersFitted | Pantalones ceñidos al cuerpo | Close-fitting pants |
 > | O01 | HivizDay | Prenda superior fluorescente | Fluorescent top |
-> | O02 | Reflective | Chaleco o chaqueta retroreflectiva | Retroreflective vest or jacket |
+> | O02 | Reflective | Chaleco o chaqueta retrorreflectiva | Retroreflective vest or jacket |
 > | O04 | Gloves | Guantes completos | Full-finger gloves |
 > | O07 | Glasses | Gafas transparentes | Clear glasses |
 > | O08 | Sunglasses | Gafas solares con protección UV | UV-protection sunglasses |
 > | O09 | Backpack | Mochila cerrada de dos tirantes | Closed two-strap backpack |
-> | O11 | CargoSecured | Candado de seguridad | Security lock |
-> | O12 | FlatKit | Kit para reparar pinchazos | Puncture repair kit |
+> | O11 | CargoSecured | Candado de seguridad | Bike lock |
+> | O12 | FlatKit | Kit para reparar pinchazos | Flat tire repair kit |
 > | O13 | Multitool | Multiherramienta | Multi-tool |
 > | O14 | PhoneMount | Soporte universal para teléfono | Universal phone mount |
 > | O15 | Bell | Campana | Bell |
 > | O16 | RainJacket | Chaqueta impermeable | Rain jacket |
 > | O18 | Bottle | Caramañola | Water bottle |
 > | O19 | Pannier | Alforja impermeable y reflectiva | Waterproof reflective pannier |
-> | H01 | HelmetStrap | Casco con correa de barbilla faltante | Helmet with missing chin strap |
+> | H01 | HelmetStrap | Casco sin correa de barbilla | Helmet without a chin strap |
 > | H02 | HelmetDamaged | Casco deteriorado | Damaged helmet |
-> | H03 | Headphones | Audífonos grandes que ocluyen ambos oídos | Large headphones covering both ears |
+> | H03 | Headphones | Audífonos de diadema | Over-ear headphones |
 > | H04 | Sandals | Sandalias abiertas | Open sandals |
 > | H06 | Poncho | Impermeable extragrande | Oversized raincoat |
-> | H07 | GlassesDamaged | Gafas con lente severamente rayados | Glasses with badly scratched lenses |
+> | H07 | GlassesDamaged | Gafas con lentes muy rayados | Glasses with badly scratched lenses |
 > | H08 | Mittens | Mitones voluminosos | Bulky mittens |
 > | H09 | Tote | Tote abierto | Open tote | <!-- acortado por el cliente, reunión 2026-11-19 (21:53) -->|
 > | H10 | Umbrella | Paraguas de mano | Handheld umbrella |
-> | H11 | Drink | Vaso de café o bebida para llevar en la mano | Coffee cup or takeaway drink in hand |
-> | H12 | Cap | cachucha | Cap |
-> | H13 | Airpods | Auriculares | Earbuds |
+> | H11 | Drink | Vaso de café o bebida para llevar en la mano | Coffee cup or to-go drink in hand |
+> | H12 | Cap | Cachucha | Cap |
+> | H13 | Airpods | Audífonos de botón | Earbuds |
 > | N01 | CargoHandheld | Teléfono inteligente | Smartphone |
 >
 > En el mismo Excel, E05 pasó a «Esencial condicional», pero la misma fila sigue diciendo

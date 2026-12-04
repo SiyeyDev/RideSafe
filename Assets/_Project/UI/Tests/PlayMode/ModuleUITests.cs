@@ -38,6 +38,10 @@ namespace RideSafe.UI.Tests
             // The video's «Repetir»: the atlas's Icon_Replay read as something else (PO, 2026-10-26;
             // UIComposition.ReplayIcon).
             "Assets/_Project/UI/Icons/Icon_Replay_Round.png",
+            // White ↻ and ▶ of the module 1 «Repetir audio» / «Comenzar» (2026-11-19; UIStatusIcons.ReplayIcon,
+            // UIStatusIcons.PlayIcon; Module01PrefabLayoutTests checks the buttons use them).
+            "Assets/_Project/UI/Icons/IconMono_Replay_Round.png",
+            "Assets/_Project/UI/Icons/IconMono_Play.png",
             // White chevrons for the icon-only module 0 Back / Continue (PO, 2026-10-29; UIStatusIcons.Navigation).
             "Assets/_Project/UI/Icons/IconMono_Back.png",
             "Assets/_Project/UI/Icons/IconMono_Continue.png",
@@ -54,12 +58,17 @@ namespace RideSafe.UI.Tests
         // These tests read English captions. I2 remembers the language in PlayerPrefs, and the
         // Module 1 slice leaves it in Spanish: run after it, "Off" came back as "No".
         [SetUp]
-        public void SetUp() =>
+        public void SetUp()
+        {
             Cachacos.ServiceLocator.Instance.RequestService<Cachacos.ILocalizationProvider>()?.SetLanguage("en");
+            // These tests read panels in the same frame they open: no motion here (ModuleUIMotionTests has its own).
+            ModuleUI.InstantTransitions = true;
+        }
 
         [TearDown]
         public void TearDown()
         {
+            ModuleUI.InstantTransitions = false;
             foreach (GameObject go in _spawned)
             {
                 if (go != null)

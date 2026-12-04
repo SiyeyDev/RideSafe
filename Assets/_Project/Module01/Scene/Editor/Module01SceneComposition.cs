@@ -94,6 +94,8 @@ namespace RideSafe.Module01.Editor
             EditorUtility.SetDirty(hug);
 
             ComposeDecision(kit, Find("Module01Controls/ReadinessDecision"));
+            // Revisión del 24-11, Fase 1: encabezado de inspección y respuestas neutrales (en sitio).
+            Module01Review1130.ApplyPhase1ToOpenScene();
             ComposeTheaterVideo();
 
             // The vehicle's '!' signs were in TMP's default font (AutoHand's AmmoText): brand font.

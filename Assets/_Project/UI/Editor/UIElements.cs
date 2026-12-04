@@ -53,6 +53,66 @@ namespace RideSafe.UI.EditorTools
             return button;
         }
 
+        private static string PillPrefix(bool primary) => primary ? "Button_Primary_" : "Button_Secondary_";
+        private static Color PillLabel(bool primary) => primary ? Color.white : UIBuilderKit.WordNavy;
+        private static Color PillDisabledLabel(bool primary) => primary ? UIBuilderKit.DisabledPrimaryText : UIBuilderKit.DisabledSecondaryText;
+
+        /// <summary>
+        /// Gives an existing kit pill the primary (coral) or the secondary (light) look, in place:
+        /// sprite, sprite-swap states and label / icon colour. Nothing else of the button moves.
+        /// Used where the approved layout stays and only the weight changes (plan G2: «Siguiente
+        /// estación» is secondary navigation; the popup's ✓ must not read as the right answer).
+        /// </summary>
+        public void ApplyPill(UnityEngine.UI.Button button, bool primary)
+        {
+            UnityEngine.UI.Image image = button.GetComponent<UnityEngine.UI.Image>();
+            image.sprite = _kit.S(PillPrefix(primary) + "Default");
+            button.spriteState = SpriteStates(PillPrefix(primary));
+            SelectableStyle style = button.GetComponent<SelectableStyle>();
+            if (style != null)
+            {
+                UIWire.Col(style, "_labelColor", PillLabel(primary));
+                UIWire.Col(style, "_disabledLabelColor", PillDisabledLabel(primary));
+            }
+            foreach (UnityEngine.UI.Graphic graphic in LabelAndIcon(button))
+            {
+                graphic.color = PillLabel(primary);
+                UnityEditor.EditorUtility.SetDirty(graphic);
+            }
+            UnityEditor.EditorUtility.SetDirty(image);
+            UnityEditor.EditorUtility.SetDirty(button);
+        }
+
+        /// <summary>
+        /// A pill that is sometimes primary and sometimes neutral at runtime
+        /// (<see cref="SelectableStyle.SetEmphasis"/>): it starts with <paramref name="startPrimary"/>'s
+        /// look and carries both looks in the style's ON / OFF fields.
+        /// </summary>
+        public void MakeEmphasizable(UnityEngine.UI.Button button, bool startPrimary)
+        {
+            ApplyPill(button, startPrimary);
+            SelectableStyle style = button.GetComponent<SelectableStyle>();
+            UIWire.Ref(style, "_background", button.GetComponent<UnityEngine.UI.Image>());
+            UIWire.Ref(style, "_offSprite", _kit.S(PillPrefix(false) + "Default"));
+            UIWire.Ref(style, "_onSprite", _kit.S(PillPrefix(true) + "Default"));
+            UIWire.Bool(style, "_swapSpriteState", true);
+            UIWire.SpriteStateField(style, "_offSpriteState", SpriteStates(PillPrefix(false)));
+            UIWire.SpriteStateField(style, "_onSpriteState", SpriteStates(PillPrefix(true)));
+            UIWire.Col(style, "_labelColor", PillLabel(false));
+            UIWire.Col(style, "_onLabelColor", PillLabel(true));
+            UnityEditor.EditorUtility.SetDirty(style);
+        }
+
+        private static System.Collections.Generic.IEnumerable<UnityEngine.UI.Graphic> LabelAndIcon(UnityEngine.UI.Button button)
+        {
+            Transform label = button.transform.Find("Label");
+            if (label != null && label.TryGetComponent(out TMP_Text text))
+                yield return text;
+            Transform icon = button.transform.Find("Icon");
+            if (icon != null && icon.TryGetComponent(out UnityEngine.UI.Graphic glyph))
+                yield return glyph;
+        }
+
         private UnityEngine.UI.SpriteState SpriteStates(string prefix)
         {
             return new UnityEngine.UI.SpriteState

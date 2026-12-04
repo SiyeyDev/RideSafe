@@ -30,6 +30,10 @@ namespace RideSafe.Module01
         [SerializeField] private GameObject _decision;
         [SerializeField] private GameObject _instruction;
         [SerializeField] private TMP_Text _instructionText;
+        [Tooltip("«02 / 06» del encabezado de inspección (gramática G4). Lo crea Module01Review1130 dentro del cartel.")]
+        [SerializeField] private TMP_Text _inspectionCounter;
+        [Tooltip("Barra segmentada del encabezado de inspección (G4, G10).")]
+        [SerializeField] private InspectionProgressBar _progressBar;
         [SerializeField] private Module01CatalogSO _allItems;
         [Tooltip("Atenúa el garaje durante los videos. Opcional: sin él no hay efecto cine.")]
         [SerializeField] private TheaterMode _theater;
@@ -109,6 +113,10 @@ namespace RideSafe.Module01
         {
             _localization = ServiceLocator.Instance.RequestService<ILocalizationProvider>();
             if (_localization != null) _localization.LanguageChanged += RefreshInstruction;
+            // El progreso de la inspección se actualiza por evento, no en Update (unity-ui-patterns).
+            _runner.Ledger.Added += HandleLedgerChanged;
+            _runner.Ledger.Removed += HandleLedgerChanged;
+            _runner.Ledger.Cleared += RefreshInspectionProgress;
             // Un único contexto para toda la sesión: el onboarding lo va llenando a medida que
             // el aprendiz elige, y el runner lee de ahí. Acepta asignación antes o después de su Awake.
             var service = GetComponent<RideSafe.TaskSequence.TaskSequenceService>();
@@ -292,12 +300,16 @@ namespace RideSafe.Module01
             while (_director.Stage != null && _director.Stage.IsTurning) yield return null;
             _runner.Begin(zone);
             _inspector.SetQuestion(_director.InVehicleSection ? "M1/Inspect_Question" : "M1/Confirm_Question");
-            _sidebar.SetActive(true); _navigation.SetActive(true);
+            // ✓ es primaria al confirmar una revisión del vehículo y neutral, igual que ✕, en los EPP (G2).
+            _inspector.SetAcceptEmphasis(_director.InVehicleSection);
+            // Durante la inspección no hay checklist completo: el encabezado lleva el progreso (G4, G10).
+            _sidebar.SetActive(!_director.InVehicleSection); _navigation.SetActive(true);
             // Sin estación anterior en la primera de cada sección, el botón no se enseña: ahí no
             // hacía nada (Cindy, 2026-10-21).
             if (_previousZoneButton != null) _previousZoneButton.gameObject.SetActive(!_director.IsFirstZone);
-            _instructionKey = zone.TitleKey;
+            _instructionKey = _director.InVehicleSection ? VehicleSectionTitleKey : zone.TitleKey;
             RefreshInstruction();
+            RefreshInspectionProgress();
             Phase = "Choosing";
             // Una sola vez: ni al volver con «Estación anterior» ni al repetir la sección.
             if (_director.InVehicleSection && !_vehicleIntroDone) { _vehicleIntroDone = true; onVehicleSectionStarted.Invoke(); }
@@ -306,9 +318,68 @@ namespace RideSafe.Module01
         private void RefreshInstruction()
         {
             if (string.IsNullOrEmpty(_instructionKey)) return;
-            _instructionText.text = SignText(UIText.Resolve(_instructionKey),
-                UIText.Resolve(_director.InVehicleSection ? "M1/Inspect_Instruction" : "M1/Choose_Instruction"));
-            _instruction.SetActive(SubtitlesEnabled && (Phase == "Choosing" || Phase == "Moving"));
+            bool vehicle = _director.InVehicleSection;
+            _instructionText.text = vehicle
+                ? HeaderText(UIText.Resolve(_instructionKey))
+                : SignText(UIText.Resolve(_instructionKey), UIText.Resolve("M1/Choose_Instruction"));
+            // El contador va en el margen derecho del texto: el cartel (HugText) cuenta ese margen al abrazarlo.
+            Vector4 margin = _instructionText.margin;
+            _instructionText.margin = new Vector4(margin.x, margin.y,
+                vehicle && _inspectionCounter != null ? InspectionCounterRoom : 0f,
+                vehicle && _progressBar != null ? InspectionBarRoom : 0f);
+            if (_inspectionCounter != null) _inspectionCounter.gameObject.SetActive(vehicle);
+            if (_progressBar != null) _progressBar.gameObject.SetActive(vehicle);
+            _instruction.SetActive(ShowsSign() && (Phase == "Choosing" || Phase == "Moving"));
+        }
+
+        /// <summary>
+        /// El cartel de la parada sigue la preferencia de subtítulos: es instrucción. El encabezado de
+        /// la inspección no: es sección + progreso (G4) y se ve siempre que no haya ficha abierta.
+        /// </summary>
+        private bool ShowsSign() => _director.InVehicleSection || SubtitlesEnabled;
+
+        public const string VehicleSectionTitleKey = "M1/Vehicle_Section_Title";
+
+        /// <summary>Nombre del texto «02 / 06» dentro del cartel, para el builder y los tests.</summary>
+        public const string InspectionCounterName = "InspectionCounter";
+
+        /// <summary>Hueco a la derecha del título para «02 / 06», en unidades del kit (rol Numeral de 22 + aire).</summary>
+        public const float InspectionCounterRoom = 104f;
+
+        /// <summary>Margen de abajo del título para la barra de progreso (4 de barra + aire), en unidades del kit.</summary>
+        public const float InspectionBarRoom = 14f;
+
+        /// <summary>El progreso compacto de la inspección: «02 / 06» (G4, G10). Sin término I2: son números.</summary>
+        public static string InspectionProgress(int done, int total)
+        {
+            total = Mathf.Max(0, total);
+            return Mathf.Clamp(done, 0, total).ToString("00") + " / " + total.ToString("00");
+        }
+
+        /// <summary>
+        /// El título del encabezado de inspección: rol Meta de la gramática (G11), en mayúsculas por
+        /// estilo y no en I2 —el término va en sentence case y el inglés sale «PRE-RIDE INSPECTION»—.
+        /// </summary>
+        public static string HeaderText(string title)
+        {
+            var invariant = System.Globalization.CultureInfo.InvariantCulture;
+            // TMP mide el espaciado en em: +8 % es 0.08em. La fuente es la del cartel aprobado (G16).
+            string tracking = (UITokens.Type.MetaTracking / 100f).ToString("0.###", invariant) + "em";
+            return "<size=" + UITokens.Type.MetaSize.ToString("0.#", invariant) + "><uppercase><cspace=" + tracking + ">"
+                   + title + "</cspace></uppercase></size>";
+        }
+
+        private void HandleLedgerChanged(string _) => RefreshInspectionProgress();
+
+        /// <summary>Cuenta los puntos del vehículo ya revisados (los que están en el ledger) contra el total.</summary>
+        private void RefreshInspectionProgress()
+        {
+            if (_inspectionCounter == null && _progressBar == null) return;
+            var points = new HashSet<string>(_director.VehicleZones.Where(z => z != null)
+                .SelectMany(z => z.Items).Where(i => i != null).Select(i => i.ItemId));
+            int done = _runner.Ledger.Selected.Count(points.Contains);
+            if (_inspectionCounter != null) _inspectionCounter.text = InspectionProgress(done, points.Count);
+            if (_progressBar != null) _progressBar.Set(done, points.Count);
         }
         /// <summary>
         /// El cartel de la parada: el nombre como título y la instrucción como subtítulo, separados
@@ -328,13 +399,13 @@ namespace RideSafe.Module01
             if (Phase == "Choosing")
             {
                 _navigation.SetActive(!_inspector.IsPresenting);
-                _instruction.SetActive(SubtitlesEnabled && !_inspector.IsPresenting);
+                _instruction.SetActive(ShowsSign() && !_inspector.IsPresenting);
                 // El checklist tambien se aparta mientras hay un objeto en el pedestal.
                 // Al bajarlo para liberar el centro del campo visual paso a solaparse con el
                 // popup de confirmacion -lo caza AssertHudDoesNotOverlap-, y ademas mientras
                 // el aprendiz responde "si o no" a un objeto que tiene delante, la lista de lo
                 // que lleva elegido no le aporta nada.
-                _sidebar.SetActive(!_inspector.IsPresenting);
+                _sidebar.SetActive(!_inspector.IsPresenting && !_director.InVehicleSection);
             }
             if (Phase == "Video")
             {
@@ -431,7 +502,7 @@ namespace RideSafe.Module01
         {
             Phase = "Report";
             _binding.Module.Show("Comparison");
-            _binding.Comparison.SetCards(UIText.Resolve("M1/MyChoice_Title"), string.Empty, entries);
+            _binding.Comparison.SetCards(UIText.Resolve("M1/VehicleReview_Title"), string.Empty, entries);
         }
 
         private void PlayVideo()
@@ -580,16 +651,24 @@ namespace RideSafe.Module01
         private void ShowModuleComplete()
         {
             if (_finalScorePanel != null) _finalScorePanel.SetActive(false);
-            ShowAchievement("Finished", "M1/Complete_Title", "M1/Complete_Body", "M1/Complete_Continue", true);
+            // La tarjeta solo dice el estado (revisión 24-11, 06:48). El repaso sigue en la voz y en sus
+            // subtítulos: M01_ModuleComplete lee M1/Complete_Body, que no se toca.
+            ShowAchievement("Finished", "M1/Complete_Title", "M1/Complete_Status", "M1/Complete_Continue", true, showTag: false);
             onModuleCompleted.Invoke();
         }
 
-        private void ShowAchievement(string phase, string titleKey, string bodyKey, string buttonKey, bool award)
+        private void ShowAchievement(string phase, string titleKey, string bodyKey, string buttonKey, bool award, bool showTag = true)
         {
             Phase = phase;
             _binding.Module.Show(AchievementPanel);
             RectTransform panel = _binding.Module.Get<RectTransform>(AchievementPanel);
-            Label(Find<TMP_Text>(panel, "ModuleTag"), "M1/Orientation_Tag");
+            // En el cierre, «Módulo 1 completado» ya dice el módulo: la etiqueta no lo repite.
+            TMP_Text tag = Find<TMP_Text>(panel, "ModuleTag");
+            if (tag != null) tag.gameObject.SetActive(showTag);
+            // El punto coral es parte de la etiqueta: sin ella se quedaba suelto sobre el título.
+            RectTransform tagDot = Find<RectTransform>(panel, ModuleDotName);
+            if (tagDot != null) tagDot.gameObject.SetActive(showTag);
+            if (showTag) Label(tag, "M1/Orientation_Tag");
             Label(Find<TMP_Text>(panel, "Title"), titleKey);
             Label(Find<TMP_Text>(panel, "Body"), bodyKey);
             Button button = Find<Button>(panel, "ContinueButton");
@@ -597,6 +676,9 @@ namespace RideSafe.Module01
             Image icon = Find<Image>(panel, "Award");
             if (icon != null) icon.gameObject.SetActive(award);
         }
+
+        /// <summary>El punto coral que acompaña a la etiqueta «Módulo 1 · …» (UIModules.Module01).</summary>
+        public const string ModuleDotName = "ModuleDot";
 
         private static void Label(TMP_Text text, string key)
         {
@@ -619,6 +701,7 @@ namespace RideSafe.Module01
         {
             foreach (var listener in _listeners) if (listener.button != null) listener.button.onClick.RemoveListener(listener.action);
             if (_localization != null) _localization.LanguageChanged -= RefreshInstruction;
+            if (_runner != null) { _runner.Ledger.Added -= HandleLedgerChanged; _runner.Ledger.Removed -= HandleLedgerChanged; _runner.Ledger.Cleared -= RefreshInspectionProgress; }
             if (_director != null) { _director.ZoneEntered -= EnterZone; _director.PersonalSectionCompleted -= ShowPersonalReport; _director.VehicleSectionCompleted -= ShowVehicleReport; _director.Finished -= ShowModuleComplete; }
         }
     }

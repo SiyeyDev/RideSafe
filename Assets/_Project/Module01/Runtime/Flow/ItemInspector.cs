@@ -58,6 +58,18 @@ namespace RideSafe.Module01
         public void SetQuestion(string key) => _activeQuestion = key;
 
         /// <summary>
+        /// ✓ con el peso de una acción primaria, o neutral e igual a ✕. En los EPP la respuesta se
+        /// evalúa y ninguna opción puede parecer la correcta (gramática G2 del plan de la revisión
+        /// del 24-11); en el vehículo, ✓ confirma la revisión y es la primaria. Lo decide la sección,
+        /// como la pregunta.
+        /// </summary>
+        public void SetAcceptEmphasis(bool primary)
+        {
+            if (_acceptButton != null && _acceptButton.TryGetComponent(out RideSafe.UI.SelectableStyle style))
+                style.SetEmphasis(primary);
+        }
+
+        /// <summary>
         /// Pregunta de ESTA presentación, cuando es distinta de la de la zona. Un EPP ya
         /// elegido pregunta si quitarlo.
         /// <para>

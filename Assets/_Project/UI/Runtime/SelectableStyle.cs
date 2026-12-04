@@ -113,7 +113,27 @@ namespace RideSafe.UI
                 _icon.color = color;
         }
 
-        private Color CurrentLabelColor() => _toggle != null && _toggle.isOn ? _onLabelColor : _labelColor;
+        private Color CurrentLabelColor() => (_toggle != null ? _toggle.isOn : Emphasized) ? _onLabelColor : _labelColor;
+
+        /// <summary>Whether a button currently wears its primary (ON) look. See <see cref="SetEmphasis"/>.</summary>
+        public bool Emphasized { get; private set; }
+
+        /// <summary>
+        /// The primary or the neutral look for a button that is sometimes one and sometimes the other,
+        /// with the same ON / OFF fields a toggle uses. The item popup's ✓ is neutral, exactly like ✕,
+        /// while the choice is evaluated (personal gear), and primary when it confirms a vehicle check
+        /// (plan G2: an evaluated decision never hints at the right answer).
+        /// </summary>
+        public void SetEmphasis(bool on)
+        {
+            Emphasized = on;
+            if (_background != null && (on ? _onSprite : _offSprite) != null)
+                _background.sprite = on ? _onSprite : _offSprite;
+            if (_swapSpriteState && _selectable != null)
+                _selectable.spriteState = on ? _onSpriteState : _offSpriteState;
+            if (_label != null && (_selectable == null || _selectable.IsInteractable()))
+                SetLabelColor(CurrentLabelColor());
+        }
 
         private void ApplyToggle(bool isOn)
         {

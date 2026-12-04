@@ -32,6 +32,15 @@ public static class Module01MeetingTerms
             "Completaste el módulo 1. Ya conoces los EPP que siempre debes usar y los componentes que siempre debes inspeccionar antes de conducir.",
             "You completed Module 1. You now know the protective gear you must always wear and the components you must always inspect before riding.");
         Set(data, es, en, "M1/Complete_Continue", "Continuar al módulo 2", "Continue to Module 2");
+        // La tarjeta final solo dice el estado; el repaso de Complete_Body sigue en la voz y sus
+        // subtítulos (revisión de diseño del 24-11, 06:48–07:06).
+        Set(data, es, en, "M1/Complete_Status", "Módulo 1 completado", "Module 1 completed");
+
+        // Lenguaje de inspección en la sección del vehículo (revisión del 24-11, 05:04–06:28): un solo
+        // encabezado «Inspección preoperacional» con su progreso, y el mismo título en el resumen.
+        // Claves nuevas a propósito: M1/Sidebar_Title y M1/MyChoice_Title los comparte la sección de EPP.
+        Set(data, es, en, "M1/Vehicle_Section_Title", "Inspección preoperacional", "Pre-ride inspection");
+        Set(data, es, en, "M1/VehicleReview_Title", "Inspección preoperacional", "Pre-ride inspection");
 
         // No aprobada la sección tras el video (Charlie, 2026-11-18). El inglés es el que decía el
         // flujo del 2026-11-07; el español, su traducción.
@@ -112,8 +121,9 @@ public static class Module01MeetingTerms
         ("Orientation_Body", "Recorre las estaciones, selecciona los elementos de protección necesarios y evita los elementos distractores.",
             "Walk through the stations, select the protective equipment you need and avoid distracting items."),
         ("Point_Brakes", "Ajuste de frenos", "Brake adjustment"),
-        ("Point_Electrics", "Encendido y sistema eléctrico", "Power-on and electrical system"),
-        ("Point_Steering", "Dirección de manubrio", "Handlebar steering"),
+        ("Point_Electrics", "Encendido y sistema eléctrico", "Power and electrical system"),
+        // «del» y no «de»: el mismo nombre en la ficha y en el resumen (revisión del 24-11, 05:04–05:49).
+        ("Point_Steering", "Dirección del manubrio", "Handlebar steering"),
         ("Point_Wheels", "Presión de llantas", "Tire pressure"),
         ("Point_Drivetrain", "Sistema de transmisión", "Drivetrain"),
         ("Report_Subtitle", "", ""),
@@ -127,44 +137,46 @@ public static class Module01MeetingTerms
 
     /// <summary>
     /// El nombre de cada elemento: columna C de «Sistema de puntuación» del Excel del 2026-11-13,
-    /// palabra por palabra (clave tras «M1/Item_»). El Excel es la referencia: un nombre que parezca
+    /// palabra por palabra (clave tras «M1/Item_»), salvo las correcciones de español que pidió la
+    /// revisión de diseño del cliente del 24-11 (E05, H07, H12) y las que aprobó la PO el 30-11 (O02,
+    /// H01), marcadas en su fila. Fuera de esas, el Excel es la referencia: un nombre que parezca
     /// mal se valida con él, no se corrige aquí (Charlie, 2026-11-18). El inglés es traducción
-    /// nuestra, porque el Excel solo trae español.
+    /// nuestra, porque el Excel solo trae español; en inglés de EE. UU. (cliente estadounidense, PO 2026-12-01).
     /// </summary>
     public static readonly (string Key, string Es, string En)[] ShortNames =
     {
         ("HelmetOk", "Casco certificado, talla correcta y abrochado", "Certified helmet, correct size and fastened"), // E01
         ("LightFront", "Luz delantera blanca", "White front light"), // E02
         ("LightRear", "Luz trasera roja", "Red rear light"), // E03
-        ("ShoesOk", "Calzado cerrado", "Closed shoes"), // E04
-        ("TrousersFitted", "Pantalones ceñida al cuerpo", "Close-fitting trousers"), // E05
+        ("ShoesOk", "Calzado cerrado", "Closed-toe shoes"), // E04
+        ("TrousersFitted", "Pantalones ceñidos al cuerpo", "Close-fitting pants"), // E05 (revisión 24-11)
         ("HivizDay", "Prenda superior fluorescente", "Fluorescent top"), // O01
-        ("Reflective", "Chaleco o chaqueta retroreflectiva", "Retroreflective vest or jacket"), // O02
+        ("Reflective", "Chaleco o chaqueta retrorreflectiva", "Retroreflective vest or jacket"), // O02 (PO 30-11: ortografía)
         ("Gloves", "Guantes completos", "Full-finger gloves"), // O04
         ("Glasses", "Gafas transparentes", "Clear glasses"), // O07
         ("Sunglasses", "Gafas solares con protección UV", "UV-protection sunglasses"), // O08
         ("Backpack", "Mochila cerrada de dos tirantes", "Closed two-strap backpack"), // O09
-        ("CargoSecured", "Candado de seguridad", "Security lock"), // O11
-        ("FlatKit", "Kit para reparar pinchazos", "Puncture repair kit"), // O12
+        ("CargoSecured", "Candado de seguridad", "Bike lock"), // O11
+        ("FlatKit", "Kit para reparar pinchazos", "Flat tire repair kit"), // O12
         ("Multitool", "Multiherramienta", "Multi-tool"), // O13
         ("PhoneMount", "Soporte universal para teléfono", "Universal phone mount"), // O14
         ("Bell", "Campana", "Bell"), // O15
         ("RainJacket", "Chaqueta impermeable", "Rain jacket"), // O16
         ("Bottle", "Caramañola", "Water bottle"), // O18
         ("Pannier", "Alforja impermeable y reflectiva", "Waterproof reflective pannier"), // O19
-        ("HelmetStrap", "Casco con correa de barbilla faltante", "Helmet with missing chin strap"), // H01
+        ("HelmetStrap", "Casco sin correa de barbilla", "Helmet without a chin strap"), // H01 (PO 30-11)
         ("HelmetDamaged", "Casco deteriorado", "Damaged helmet"), // H02
-        ("Headphones", "Audífonos grandes que ocluyen ambos oídos", "Large headphones covering both ears"), // H03
+        ("Headphones", "Audífonos de diadema", "Over-ear headphones"), // H03 diadema.fbx (PO 01-12)
         ("Sandals", "Sandalias abiertas", "Open sandals"), // H04
         ("Poncho", "Impermeable extragrande", "Oversized raincoat"), // H06
-        ("GlassesDamaged", "Gafas con lente severamente rayados", "Glasses with badly scratched lenses"), // H07
+        ("GlassesDamaged", "Gafas con lentes muy rayados", "Glasses with badly scratched lenses"), // H07 (revisión 24-11)
         ("Mittens", "Mitones voluminosos", "Bulky mittens"), // H08
         // El cliente lo acortó en la reunión del 2026-11-19 (21:53) y lo cambia en su Excel.
         ("Tote", "Tote abierto", "Open tote"), // H09
         ("Umbrella", "Paraguas de mano", "Handheld umbrella"), // H10
-        ("Drink", "Vaso de café o bebida para llevar en la mano", "Coffee cup or takeaway drink in hand"), // H11
-        ("Cap", "cachucha", "Cap"), // H12
-        ("Airpods", "Auriculares", "Earbuds"), // H13
+        ("Drink", "Vaso de café o bebida para llevar en la mano", "Coffee cup or to-go drink in hand"), // H11
+        ("Cap", "Cachucha", "Cap"), // H12 (revisión 24-11: mayúscula inicial)
+        ("Airpods", "Audífonos de botón", "Earbuds"), // H13 audifonos ipod.fbx (PO 01-12: no «Auriculares»)
         ("CargoHandheld", "Teléfono inteligente", "Smartphone"), // N01
     };
 

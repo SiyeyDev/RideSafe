@@ -75,6 +75,9 @@ namespace RideSafe.Module01
 
         private readonly List<ZoneSO> _personalZones = new List<ZoneSO>();
         private readonly List<ZoneSO> _vehicleZones = new List<ZoneSO>();
+
+        /// <summary>Las zonas de la inspección del vehículo elegido: de ahí sale el total del progreso (06 en la bici, 05 en la patineta).</summary>
+        public IReadOnlyList<ZoneSO> VehicleZones => _vehicleZones;
         private int _index = -1;
         private bool _inVehicleSection;
         private bool _subscribed;

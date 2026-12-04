@@ -43,12 +43,14 @@ namespace RideSafe.UI.EditorTools
         public const float WorldScale = 0.002f;
         private const float k_Pad = 16f;
 
-        public static readonly Color BeamNavy = Hex("#002554");
-        public static readonly Color WordNavy = Hex("#07335F");
-        public static readonly Color Coral = Hex("#FF6042");
+        // The brand colours come from UITokens, the single source shared with runtime code (plan G14);
+        // same values as before, so nothing the client approved changes colour.
+        public static readonly Color BeamNavy = UITokens.BeamNavy;
+        public static readonly Color WordNavy = UITokens.WordNavy;
+        public static readonly Color Coral = UITokens.DuskCoral;
         public static readonly Color Mint = Hex("#A9E2D4");
         public static readonly Color Muted = Hex("#4A6480");
-        public static readonly Color ClearWhite = Hex("#F8FAFC");
+        public static readonly Color ClearWhite = UITokens.ClearWhite;
         public static readonly Color OnDark = Hex("#D5DEE8");
         public static readonly Color Track = Hex("#D5DEE8");
         public static readonly Color Divider = Hex("#07335F", 0.16f);

@@ -104,6 +104,83 @@ namespace RideSafe.Module01.Tests
             Assert.AreEqual(english, ReadProjectTerms()[key][0]);
         }
 
+        /// <summary>
+        /// Los nombres que la revisión de diseño del 24-11 (03:10–03:35) y la PO (30-11) mandaron
+        /// corregir. Se lee el asset: es lo que ve el aprendiz, y el builder solo es el camino.
+        /// </summary>
+        [TestCase("M1/Item_TrousersFitted", "Pantalones ceñidos al cuerpo")]
+        [TestCase("M1/Item_GlassesDamaged", "Gafas con lentes muy rayados")]
+        [TestCase("M1/Item_Cap", "Cachucha")]
+        [TestCase("M1/Item_Reflective", "Chaleco o chaqueta retrorreflectiva")]
+        [TestCase("M1/Item_HelmetStrap", "Casco sin correa de barbilla")]
+        [TestCase("M1/Item_Headphones", "Audífonos de diadema")]
+        [TestCase("M1/Item_Airpods", "Audífonos de botón")]
+        public void Nombres_corregidos_en_la_revision_del_24_11(string key, string spanish)
+        {
+            Assert.AreEqual(spanish, ReadProjectTerms()[key][1]);
+        }
+
+        /// <summary>Inglés de EE. UU. para un cliente estadounidense (PO, 2026-12-01).</summary>
+        [TestCase("M1/Item_TrousersFitted", "Close-fitting pants")]
+        [TestCase("M1/Item_ShoesOk", "Closed-toe shoes")]
+        [TestCase("M1/Item_FlatKit", "Flat tire repair kit")]
+        [TestCase("M1/Item_CargoSecured", "Bike lock")]
+        [TestCase("M1/Item_Drink", "Coffee cup or to-go drink in hand")]
+        [TestCase("M1/Item_Headphones", "Over-ear headphones")]
+        [TestCase("M1/Item_HelmetStrap", "Helmet without a chin strap")]
+        [TestCase("M1/Point_Electrics", "Power and electrical system")]
+        [TestCase("M1/Item_Airpods", "Earbuds")]
+        public void Ingles_de_Estados_Unidos(string key, string english)
+        {
+            Assert.AreEqual(english, ReadProjectTerms()[key][0]);
+        }
+
+        /// <summary>
+        /// Español latinoamericano: los dos peligros auditivos son «Audífonos» (PO, 2026-12-01). H03
+        /// es el de diadema (diadema.fbx) y H13 el de botón (audifonos ipod.fbx).
+        /// </summary>
+        [Test]
+        public void Ningun_nombre_usa_auriculares()
+        {
+            List<string> found = ReadProjectTerms()
+                .Where(t => t.Key.StartsWith("M1/Item_") && t.Value[1].IndexOf("Auricular", StringComparison.OrdinalIgnoreCase) >= 0)
+                .Select(t => t.Key + " = «" + t.Value[1] + "»")
+                .ToList();
+            Assert.IsEmpty(found, "Usa «Audífonos»:\n  " + string.Join("\n  ", found));
+        }
+
+        [Test]
+        public void Ningun_nombre_de_EPP_empieza_en_minuscula()
+        {
+            Dictionary<string, string[]> terms = ReadProjectTerms();
+            List<string> lower = Module01Library.All.Select(e => e.NameKey).Distinct()
+                .Where(k => terms.TryGetValue(k, out string[] t) && t[1].Length > 0 && char.IsLower(t[1][0]))
+                .Select(k => k + " = «" + terms[k][1] + "»")
+                .ToList();
+            Assert.IsEmpty(lower, "Nombres en minúscula:\n  " + string.Join("\n  ", lower));
+        }
+
+        /// <summary>El subtítulo de la voz de la gorra lleva su nombre como se ve en la ficha.</summary>
+        [Test]
+        public void El_subtitulo_de_la_gorra_va_en_mayuscula()
+        {
+            string json = File.ReadAllText("Assets/Resources/Sounds/M1/Español/Item_Cap.json");
+            StringAssert.Contains("\"Cachucha\"", json);
+            StringAssert.DoesNotContain("\"cachucha\"", json);
+        }
+
+        /// <summary>Lenguaje de inspección de la revisión (05:04–06:28), en los dos idiomas.</summary>
+        [TestCase("M1/Vehicle_Section_Title", "Pre-ride inspection", "Inspección preoperacional")]
+        [TestCase("M1/VehicleReview_Title", "Pre-ride inspection", "Inspección preoperacional")]
+        [TestCase("M1/Point_Steering", "Handlebar steering", "Dirección del manubrio")]
+        [TestCase("M1/Complete_Status", "Module 1 completed", "Módulo 1 completado")]
+        public void Textos_de_inspeccion_y_cierre_de_la_revision(string key, string english, string spanish)
+        {
+            Dictionary<string, string[]> terms = ReadProjectTerms();
+            Assert.IsTrue(terms.ContainsKey(key), key + " no existe en I2Languages.");
+            CollectionAssert.AreEqual(new[] { english, spanish }, terms[key], "Idiomas en el orden del asset: [English, Español].");
+        }
+
         /// <summary>Término → [inglés, español] del asset de I2 del proyecto.</summary>
         internal static Dictionary<string, string[]> ReadProjectTerms() => ReadTerms(File.ReadAllText(AssetPath));
 

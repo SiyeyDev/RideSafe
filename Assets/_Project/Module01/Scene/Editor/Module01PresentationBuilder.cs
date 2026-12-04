@@ -177,7 +177,9 @@ namespace RideSafe.Module01.Editor
             float confirmTop=(rimOnCanvas-inspection.transform.localPosition.y)/inspection.transform.localScale.x;
             var confirm=Panel("Confirmation",inspection.transform,new Vector2(0,confirmTop-confirmH*.5f-margin),new Vector2(620,confirmH),"Panel_Modal_Dark",2.4f/px);
             var question=Text("Question",confirm,new Vector2(0,54),new Vector2(580,95),"",_kit.H1OnDark.With(24f*px));
-            var yes=Button("AcceptButton",confirm,new Vector2(-125,-55),new Vector2(230,50f*px),"M1/Yes",true,17f*px);
+            // Neutral como «No»: una respuesta evaluada no sugiere cuál es la correcta (plan G2). En el vehículo
+            // la sección lo vuelve primario en runtime (Module01Review1130.NeutralizeDecisions).
+            var yes=Button("AcceptButton",confirm,new Vector2(-125,-55),new Vector2(230,50f*px),"M1/Yes",false,17f*px);
             var no=Button("DeclineButton",confirm,new Vector2(125,-55),new Vector2(230,50f*px),"M1/No",false,17f*px);
             Set(inspector,"_stage",stage); Set(inspector,"_nameLabel",name); Set(inspector,"_confirmRoot",confirm.gameObject); Set(inspector,"_questionLabel",question); Set(inspector,"_acceptButton",yes); Set(inspector,"_declineButton",no); Set(inspector,"_pedestal",pedestal);
 
@@ -204,7 +206,8 @@ namespace RideSafe.Module01.Editor
             // da el campo horizontal. El checklist vive al otro lado, de +4 a +33.
             var nav=Rect("Navigation",hud.transform,new Vector2(-538,-330),new Vector2(420,55));
             Button("PreviousZoneButton",nav,new Vector2(-105,0),new Vector2(200,48),"M1/Previous",false,16f);
-            Button("NextZoneButton",nav,new Vector2(105,0),new Vector2(200,48),"M1/Next",true,16f);
+            // Navegación secundaria: el coral no invita a saltarse la estación (plan G2).
+            Button("NextZoneButton",nav,new Vector2(105,0),new Vector2(200,48),"M1/Next",false,16f);
             Set(exp,"_navigation",nav.gameObject);
             // Más alta: el título y la instrucción iban apretados (cliente, 2026-11-19).
             var instructions=Panel("StationInstruction",hud.transform,new Vector2(-230,220),StationInstructionSize,"Panel_Modal_Dark",2.4f);
