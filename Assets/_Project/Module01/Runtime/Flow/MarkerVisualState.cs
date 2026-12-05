@@ -10,7 +10,7 @@ namespace RideSafe.Module01
         Pending,
         /// <summary>El aprendiz lo está apuntando: aro más grueso y algo mayor, en azul eléctrico.</summary>
         Focused,
-        /// <summary>Ya revisado: otra forma, un ✓ cyan.</summary>
+        /// <summary>Ya revisado: otra forma, un ✓ verde (Charlie, 2026-12-05; antes blanco con brillo cyan).</summary>
         Resolved,
     }
 
@@ -72,6 +72,15 @@ namespace RideSafe.Module01
         /// <summary>Brillo del ✓: el cambio de color que acompaña al cambio de forma.</summary>
         public static readonly Color ResolvedCyan = UITokens.ResolvedCyan;
 
+        /// <summary>Trazo y brillo del ✓: un verde vivo. El blanco no resaltaba (Charlie, 2026-12-05).</summary>
+        public static readonly Color ResolvedGreen = new Color(46f / 255f, 230f / 255f, 107f / 255f, 1f);
+
+        /// <summary>El relleno que sube dentro del aro mientras se apunta (<see cref="FeedbackTiming.SelectDwell"/>).</summary>
+        public static readonly Color FillBlue = new Color(ElectricBlue.r, ElectricBlue.g, ElectricBlue.b, .85f);
+
+        /// <summary>Radio del relleno: cabe dentro del borde navy del aro con foco.</summary>
+        public const float FillRadiusMm = 25f;
+
         /// <summary>Trazo del enfocado y del ✓: blanco, lo más claro que hay en la escena.</summary>
         public static readonly Color Highlight = Color.white;
 
@@ -125,7 +134,7 @@ namespace RideSafe.Module01
                 case MarkerState.Focused:
                     return new MarkerStyle(Highlight, ElectricBlue, FocusStrokeMm, FocusScale, MarkerGlyph.OpenRing);
                 case MarkerState.Resolved:
-                    return new MarkerStyle(Highlight, ResolvedCyan, CheckStrokeMm, 1f, MarkerGlyph.Check);
+                    return new MarkerStyle(ResolvedGreen, ResolvedGreen, CheckStrokeMm, 1f, MarkerGlyph.Check);
                 default:
                     return new MarkerStyle(PendingBlue, ElectricBlue, PendingStrokeMm, 1f, MarkerGlyph.OpenRing);
             }

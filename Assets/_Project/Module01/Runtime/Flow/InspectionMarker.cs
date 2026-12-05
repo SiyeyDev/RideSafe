@@ -194,6 +194,7 @@ namespace RideSafe.Module01
             _dot = RingImage(DotName);
             _outgoing = RingImage(OutgoingName);
             _outgoing.gameObject.SetActive(false);
+            EnsureFill();
         }
 
         private UnityEngine.UI.RawImage RingImage(string name)
@@ -260,6 +261,7 @@ namespace RideSafe.Module01
         {
             // Antes de salir por oculto: un signo tapado no está en foco, y el anti-rebote lo sabe.
             TickStableFocus(IsVisible && State == MarkerState.Focused, Time.unscaledTime);
+            TickFill(Time.unscaledDeltaTime);
 
             // Hidden sign: nothing to turn (and its click area would be moved for nothing).
             if (_billboard == null || !_billboard.gameObject.activeSelf)
@@ -480,6 +482,9 @@ namespace RideSafe.Module01
             _billboard = billboard;
             _baseScale = billboard != null ? billboard.localScale : Vector3.one;
             _dot = null;
+            _fill = null;
+            _fillProgress = 0f;
+            _fillFired = false;
             _painted = false;
             _callout = null;
             _diagonal = _horizontal = null;
