@@ -303,7 +303,17 @@ namespace RideSafe.Module01.Editor
                 },
                 null,
                 // Como hasta ahora: en el podio de los frenos, solo las manetas.
-                new[] { ("point_brakes", "freno_de"), ("point_brakes", "freno_iz") }),
+                new[] { ("point_brakes", "freno_de"), ("point_brakes", "freno_iz") },
+                // Miniaturas del resumen (video de la patineta, 2026-12-05): como en la bici, una maneta,
+                // el mando de encendido, la dirección, una cubierta y el faro, cada una de cerca.
+                shots: new[]
+                {
+                    ("point_steering", new PartShot(60f, .3f, .5f, "Manubrio")),
+                    ("point_brakes", new PartShot(60f, .6f, .1f, "freno_de")),   // de delante: la maneta va delante del puño
+                    ("point_electrics", new PartShot(180f, .7f, .07f, "display")),
+                    ("point_wheels", new PartShot(90f, .1f, .16f, "neumatico")),
+                    ("point_lights", new PartShot(20f, .25f, .13f, "luz_freontal")),
+                }),
         };
 
         /// <summary>

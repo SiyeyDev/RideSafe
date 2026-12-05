@@ -107,5 +107,23 @@ public static class Module01Review1205
         Module01Review1204.Shoot(eye, Vector3.zero, "markers-states.png");
     }
 
+    /// <summary>-executeMethod Module01Review1205.ProbeScooterParts: solo lectura. Caja de cada pieza de la patineta, en el prefab.</summary>
+    public static void ProbeScooterParts()
+    {
+        RideSafe.Module01.Editor.VehicleProfiles.TryGet("escooter", out var def);
+        GameObject model = (GameObject)Object.Instantiate(RideSafe.Module01.Editor.VehicleProfiles.Load(def).Model);
+        var log = new System.Text.StringBuilder();
+        Bounds all = model.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((a, c) => { a.Encapsulate(c); return a; });
+        log.AppendLine($"vehiculo {all.center:F3} / {all.size:F3}");
+        foreach (string name in new[] { "Manubrio", "freno_de", "freno_iz", "display", "neumatico", "llanta_tracera", "luz_freontal", "luz_trasera" })
+            foreach (Transform t in model.GetComponentsInChildren<Transform>(true).Where(t => t.name == name))
+            {
+                var r = t.GetComponent<Renderer>();
+                log.AppendLine($"{name,-15} {(r != null ? $"{r.bounds.center:F3} / {r.bounds.size:F3}" : "sin renderer")}");
+            }
+        Object.DestroyImmediate(model);
+        File.WriteAllText(Path.Combine(OutDir(), "probe-scooter.txt"), log.ToString());
+    }
+
     private static string OutDir() => System.Environment.GetEnvironmentVariable("RIDESAFE_OUT") ?? "Docs/verification";
 }

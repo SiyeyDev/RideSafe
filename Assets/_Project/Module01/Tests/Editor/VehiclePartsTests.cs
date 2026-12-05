@@ -259,11 +259,19 @@ namespace RideSafe.Module01.Tests
             Assert.IsFalse(bike.ShotFor("point_drivetrain").HasValue, "la transmisión conserva su encuadre");
         }
 
+        /// <summary>
+        /// Video de la patineta del 2026-12-05: frenos y eléctrico salían con el mismo manubrio, y
+        /// llantas y luces con la patineta entera. «Una maneta y un mando de encendido».
+        /// </summary>
         [Test]
-        public void Escooter_sin_encuadres_nuevos()
+        public void Cada_punto_de_la_patineta_tiene_encuadre_propio()
         {
-            foreach (string point in new[] { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_lights", "point_platform" })
-                Assert.IsFalse(Def("Escooter").ShotFor(point).HasValue, point);
+            VehicleProfiles.Definition scooter = Def("Escooter");
+            string[] points = { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_lights" };
+            foreach (string point in points)
+                Assert.IsTrue(scooter.ShotFor(point).HasValue, point);
+            var keys = points.Select(p => { PartShot s = scooter.ShotFor(p).Value; return $"{s.Yaw}|{string.Join(",", s.FocusParts)}"; }).ToArray();
+            CollectionAssert.AllItemsAreUnique(keys, "dos miniaturas iguales");
         }
 
         /// <summary>
