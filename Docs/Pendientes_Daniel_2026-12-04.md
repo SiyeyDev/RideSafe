@@ -4,7 +4,7 @@ Solo lo que exige **geometría nueva**. Lo que se arreglaba moviendo, cambiando 
 
 | # | Qué | Por qué | Dónde se ve |
 |---|---|---|---|
-| 1 | **Faro LED compacto con soporte de manillar** (referencia E02 de la biblioteca: Knog Blinder 900): lente frontal blanca y abrazadera visible | El cliente dijo que la luz «parece una linterna de mano». Mientras tanto, mesa y pedestal usan el faro de la propia e-bike (`ebike.fbx` → `marco/tenedor/luz_delantera`): es un cono sin abrazadera | Mesa del fondo (E02), pedestal, miniatura E02 y el faro de la bici |
+| 1 | ~~**Faro LED compacto con soporte de manillar**~~ **Ya estaba:** `EPPS ESCENCIALES/lintarna.fbx`. Desde el 2026-12-05 es E02 en mesa, pedestal y miniatura | — | Si acaso: el faro de la e-bike (`luz_delantera`) sigue siendo un cono sin abrazadera |
 | 2 | **Separar `tenedor`** en horquilla y manubrio/potencia | El contorno de «Dirección del manubrio» debe acabar antes de las botellas de la horquilla y la rueda. Hoy `tenedor` es una sola malla (incluye cables) | Inspección, estación cockpit |
 | 3 | **Disco y pinza de freno** como mallas propias en `ebike.fbx` | El cliente pide perfilar manetas **y** discos/pinzas al confirmar frenos | Inspección, frenos |
 | 4 | **Batería** como pieza aparte | Perfilarla en «Encendido y sistema eléctrico» | Inspección, eléctrico |
