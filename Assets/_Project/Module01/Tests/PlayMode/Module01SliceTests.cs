@@ -27,6 +27,9 @@ namespace RideSafe.Module01.Tests
         /// </summary>
         private string _captureTag = string.Empty;
 
+        /// <summary>El nombre que dijo la ficha de cada elemento, para comparar con su tarjeta en la revisión.</summary>
+        private readonly Dictionary<string, string> _fichaNames = new Dictionary<string, string>();
+
         private Module01Director _director;
         private ItemInspector _inspector;
         private Module01Binding _binding;
@@ -497,6 +500,7 @@ namespace RideSafe.Module01.Tests
                     Assert.IsFalse(string.IsNullOrWhiteSpace(label.text));
                     Assert.IsFalse(label.text.StartsWith("M1/") && !PendienteDeTraducir(item.ItemId),
                         "Nombre sin traducir: " + label.text);
+                    _fichaNames[item.ItemId] = label.text;
                     var stage = Field<Transform>(_inspector, "_stage");
                     Assert.Greater(stage.childCount, 0, "No aparece el modelo");
                     var model = stage.GetChild(0);
@@ -591,6 +595,28 @@ namespace RideSafe.Module01.Tests
                     CardGrid review = _binding.Module.Get<CardGrid>("ReviewChoices");
                     Assert.AreEqual(_binding.PreparationList.Count, review.Cards.Count, "Una tarjeta por elemento elegido");
                     Assert.IsFalse(review.Cards.Any(c => c.ShowsStatus), "La revisión no califica");
+                    // Revisión 24-11 (03:10): «Pantalones ceñidos al cuerpo» en la ficha y en la lista. Cada
+                    // tarjeta dice lo mismo que dijo la ficha de su elemento, y los pantalones están.
+                    Assert.IsTrue(review.Cards.Any(c => c.ItemId == "trousers_fitted"), "Los pantalones ceñidos no salen en la revisión");
+                    foreach (ItemCard card in review.Cards.Where(c => _fichaNames.ContainsKey(c.ItemId)))
+                        Assert.AreEqual(_fichaNames[card.ItemId], card.Name, "La tarjeta de " + card.ItemId + " no dice lo de su ficha");
+                    if (_demo)
+                    {
+                        // En el video se recorre la lista entera, para que se lean todas las tarjetas.
+                        ScrollRect scroll = _binding.Module.Get<RectTransform>("ReviewChoices").GetComponentInChildren<ScrollRect>();
+                        if (scroll != null)
+                        {
+                            yield return DemoPause();
+                            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 4f)
+                            {
+                                scroll.verticalNormalizedPosition = 1f - t;
+                                yield return null;
+                            }
+                            scroll.verticalNormalizedPosition = 0f;
+                            float until = Time.realtimeSinceStartup + 1.5f;
+                            while (Time.realtimeSinceStartup < until) yield return null;
+                        }
+                    }
                     yield return Press(_binding.Module.Get<RectTransform>("ReviewChoices"), "ConfirmButton");
                     Assert.IsNotNull(personal);
                     Assert.AreEqual(omitHelmet, personal.HasCriticalProblem);
