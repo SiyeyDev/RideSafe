@@ -195,7 +195,7 @@ namespace RideSafe.Module01.Editor
                 // aquí taparía ese camino y el aprendiz vería una caja gris sin explicación.
                 GameObject display = entry.NeedsMarker
                     ? null
-                    : AssetDatabase.LoadAssetAtPath<GameObject>(entry.Model);
+                    : VehicleProfiles.LoadPodiumModel(entry.Model);   // admite «fbx#hijo» (E02)
 
                 if (!entry.NeedsMarker && display == null)
                     Debug.LogError($"[Module01] {entry.LibraryId}: no carga {entry.Model}");

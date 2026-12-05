@@ -365,12 +365,12 @@ namespace RideSafe.Module01.Editor
             // 2026-10-29 que la nota sea la de la hoja, así que vuelven a esencial. El pool
             // aplicable pasa de 65 a 95, y olvidar una luz deja de costar 1 punto.
             new Entry("E02", "light_front", Core, 15f, Mesa2,
-                      model: Models + "luz grontal.fbx",
+                      model: Models + "ebike.fbx#marco/tenedor/luz_delantera",
                       targetWidth: 0.10f),
-                      // `luz grontal` en vez de `lintarna`: viene a escala real -0,03 x 0,05 x 0,10-
-                      // y trae un hijo `soporte`, que es justo lo que pide la direccion artistica de
-                      // E02 en la hoja («soporte de manillar visible»). `lintarna` medía 1,17 m y no
-                      // tiene soporte. Charlie, 2026-10-22.
+                      // El faro de la propia e-bike (revisión 24-11, 02:12): `luz grontal` «parece una
+                      // linterna de mano», y el cliente pide el mismo faro en la mesa, el detalle y la
+                      // bici. Lo coloca en la mesa Module01Review1204.RunHeadlightOnly. El faro compacto
+                      // con abrazadera (Knog) es modelo nuevo: Docs/Pendientes_Daniel_2026-12-04.md.
             new Entry("E03", "light_rear", Core, 15f, Mesa2,
                       model: Essentials + "luz_tracera.fbx",
                       targetWidth: 0.09f),  // luz de bici real; hoy mide 0,98

@@ -18,13 +18,25 @@ namespace RideSafe.Module01.Tests
         private const string ItemPath = "Assets/_Project/Module01/Data/Items/SO_Item_light_front.asset";
 
         private static Mesh BikeLamp() =>
-            VehicleProfiles.LoadPodiumModel("ebike.fbx#marco/tenedor/luz_delantera").GetComponent<MeshFilter>().sharedMesh;
+            VehicleProfiles.LoadPodiumModel(Module01Library.All.First(e => e.ItemId == "light_front").Model).GetComponent<MeshFilter>().sharedMesh;
 
         [Test]
         public void En_el_pedestal_va_el_faro_de_la_bici()
         {
             SafetyItemSO item = AssetDatabase.LoadAssetAtPath<SafetyItemSO>(ItemPath);
             Assert.IsNotNull(item.DisplayPrefab);
+            CollectionAssert.Contains(item.DisplayPrefab.GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh).ToArray(), BikeLamp());
+        }
+
+        /// <summary>
+        /// La suite completa corre «Usar modelos reales» (Module01DataTests) y devolvía la linterna al
+        /// pedestal: la fuente es E02 en Module01Library, no el lote (2026-12-05).
+        /// </summary>
+        [Test]
+        public void Usar_modelos_reales_conserva_el_faro_de_la_bici()
+        {
+            Module01RealModels.Apply();
+            SafetyItemSO item = AssetDatabase.LoadAssetAtPath<SafetyItemSO>(ItemPath);
             CollectionAssert.Contains(item.DisplayPrefab.GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh).ToArray(), BikeLamp());
         }
 

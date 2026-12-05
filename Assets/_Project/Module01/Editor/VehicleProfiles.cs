@@ -232,7 +232,7 @@ namespace RideSafe.Module01.Editor
                 // Revisión 24-11, T7: el aro sobre lo que se revisa, no entre los radios.
                 new Dictionary<string, Vector3>
                 {
-                    { "point_steering",   new Vector3(.78f, .72f, .5f) }, // tenedor, unión de la potencia con el tubo de dirección (video 04-12)
+                    { "point_steering",   new Vector3(.6f, .7f, .5f) },   // tenedor, el tubo de dirección en la corona: arriba, en la potencia, pisaba el clic del freno (video 04-12)
                     { "point_brakes",     new Vector3(.5f, .5f, .9f) },  // freno_de, en la punta de la maneta
                     { "point_electrics",  new Vector3(.85f, .5f, .5f) }, // pantalla, su extremo trasero: lejos de la maneta
                     { "point_wheels",     new Vector3(.95f, .4f, 1f) },  // rueda_tracera1, lateral trasero-bajo de la cubierta, lejos del cuadro y del portaequipaje (video 04-12)

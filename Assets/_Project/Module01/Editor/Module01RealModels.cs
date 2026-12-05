@@ -65,7 +65,7 @@ namespace RideSafe.Module01.Editor
                     continue;
                 }
 
-                GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+                GameObject model = VehicleProfiles.LoadPodiumModel(modelPath);   // admite «fbx#hijo» (E02)
                 if (model == null)
                 {
                     skipped.Add($"{itemId}: no carga {modelPath}");

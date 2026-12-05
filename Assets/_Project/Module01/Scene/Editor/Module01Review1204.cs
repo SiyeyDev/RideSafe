@@ -29,18 +29,16 @@ public static class Module01Review1204
         Debug.Log("[M1-1204] miniaturas del vehículo");
     }
 
-    /// <summary>El faro que se revisa en la bici: «el mismo tipo de faro en la mesa, el detalle y la revisión».</summary>
-    internal const string BikeLamp = "ebike.fbx#marco/tenedor/luz_delantera";
-
     /// <summary>
     /// -executeMethod Module01Review1204.RunHeadlightOnly: T3. La luz delantera de la mesa y del pedestal
-    /// pasa de la linterna (<c>luz grontal.fbx</c>) al faro de la e-bike. Ojo: <c>Module01RealModels.Apply</c>
-    /// vuelve a poner el modelo de <c>Module01Library</c>; tras él, repetir esta entrada.
+    /// pasa de la linterna (<c>luz grontal.fbx</c>) al faro de la e-bike que declara E02 en
+    /// <see cref="Module01Library"/>: «el mismo tipo de faro en la mesa, el detalle y la revisión».
     /// </summary>
     public static void RunHeadlightOnly()
     {
-        GameObject lamp = VehicleProfiles.LoadPodiumModel(BikeLamp)
-            ?? throw new System.InvalidOperationException("No carga " + BikeLamp);
+        string spec = Module01Library.All.First(e => e.ItemId == "light_front").Model;
+        GameObject lamp = VehicleProfiles.LoadPodiumModel(spec)
+            ?? throw new System.InvalidOperationException("No carga " + spec);
 
         const string itemPath = "Assets/_Project/Module01/Data/Items/SO_Item_light_front.asset";
         var item = new SerializedObject(AssetDatabase.LoadAssetAtPath<SafetyItemSO>(itemPath));
