@@ -219,10 +219,18 @@ namespace RideSafe.Module01.Tests
             Assert.Less(forkBox.size.x, wheelBox.size.x * .8f, "la caja del tenedor abarca la rueda");
         }
 
-        /// <summary>El aro de las ruedas va en la cubierta, no entre los radios (captura de la Fase 2).</summary>
+        /// <summary>
+        /// El aro de las ruedas va en el lateral de la cubierta, no entre los radios (captura de la Fase 2)
+        /// ni arriba, bajo el portaequipaje (video 04-12). Que caiga sobre la goma lo pina
+        /// <c>VehicleMountTests.Mount_queda_sobre_la_malla_de_su_pieza</c>.
+        /// </summary>
         [Test]
-        public void El_aro_de_las_ruedas_va_en_la_banda_de_la_cubierta() =>
-            Assert.GreaterOrEqual(Def("Ebike").MountOverrides["point_wheels"].y, .9f);
+        public void El_aro_de_las_ruedas_va_en_el_lateral_de_la_cubierta()
+        {
+            Vector3 f = Def("Ebike").MountOverrides["point_wheels"];
+            Assert.Less(f.y, .9f, "arriba queda bajo el portaequipaje");
+            Assert.AreEqual(1f, f.z, "del lado del aprendiz");
+        }
 
         /// <summary>Revisión 24-11, T8 (05:04-06:28): frenos y eléctrico tenían la misma miniatura.</summary>
         [Test]

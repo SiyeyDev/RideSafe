@@ -1,4 +1,7 @@
+using System.Linq;
 using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using RideSafe.Module01.Editor;
 using UnityEngine;
 
@@ -41,6 +44,80 @@ namespace RideSafe.Module01.Tests
             Vector3 p = Module01VehicleStaging.MountPosition(local, new Vector3(1f, .5f, .5f));
             Assert.AreEqual(1f, p.z, 1e-4f, "u = 1 es el extremo alto del eje largo, que es Z.");
             Assert.AreEqual(0f, p.x, 1e-4f, "w = .5 es el centro del ancho, que ahora es X.");
+        }
+
+        // ---- Video del 04-12: los aros de dirección y presión flotaban fuera de su pieza ----------
+
+        private const string ScenePath = "Assets/_Project/Scene/RideSafe_Garaje_v5.unity";
+
+        private static Transform EbikeIn(Scene scene, VehicleProfileSO profile) =>
+            scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                .First(t => t.name == profile.Model.name && t.Find("mount_point_steering") != null);
+
+        /// <summary>Distancia de cada mount de la e-bike al vértice más cercano de su pieza, en m.</summary>
+        private static (string point, float distance)[] EbikeMountGaps(Scene scene)
+        {
+            VehicleProfiles.TryGet("ebike", out VehicleProfiles.Definition bike);
+            VehicleProfileSO profile = VehicleProfiles.Load(bike);
+            Transform root = EbikeIn(scene, profile);
+            return bike.MountOverrides.Keys.Select(point =>
+            {
+                Vector3 mount = root.Find("mount_" + point).position;
+                Transform part = root.GetComponentsInChildren<Transform>(true).First(t => t.name == profile.PartNameFor(point));
+                float best = float.MaxValue;
+                foreach (MeshFilter mf in Module01VehicleStaging.PartFilters(part))
+                    foreach (Vector3 v in mf.sharedMesh.vertices)
+                        best = Mathf.Min(best, Vector3.Distance(mount, mf.transform.TransformPoint(v)));
+                return (point, best);
+            }).ToArray();
+        }
+
+        /// <summary>
+        /// Documento 24-11 y video 04-12: «mantenerlo anclado a la pieza». El aro de la dirección
+        /// flotaba delante de la horquilla y el de presión sobre el portaequipaje.
+        /// </summary>
+        [Test]
+        public void Mount_queda_sobre_la_malla_de_su_pieza()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                var gaps = EbikeMountGaps(scene);
+                string report = string.Join(", ", gaps.Select(g => $"{g.point} {g.distance * 100f:F1} cm"));
+                foreach (var g in gaps)
+                    Assert.Less(g.distance, .01f, report);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        /// <summary>Pasar dos veces el lote no mueve más los aros y los deja sobre su pieza.</summary>
+        [Test]
+        public void MoveEbikePoints_es_idempotente()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                VehicleProfiles.TryGet("ebike", out VehicleProfiles.Definition bike);
+                VehicleProfileSO profile = VehicleProfiles.Load(bike);
+                Transform root = EbikeIn(scene, profile);
+                Vector3[] Run()
+                {
+                    foreach (var e in bike.MountOverrides) Module01VehicleStaging.MountOnPart(profile, e.Key, e.Value);
+                    return bike.MountOverrides.Keys.Select(p => root.Find("mount_" + p).position).ToArray();
+                }
+                Vector3[] first = Run(), second = Run();
+                for (int i = 0; i < first.Length; i++)
+                    Assert.Less(Vector3.Distance(first[i], second[i]), .001f);
+                foreach (var g in EbikeMountGaps(scene))
+                    Assert.Less(g.distance, .01f, g.point);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
         }
     }
 }
