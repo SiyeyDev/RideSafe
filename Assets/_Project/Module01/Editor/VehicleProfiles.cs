@@ -301,7 +301,15 @@ namespace RideSafe.Module01.Editor
                     // 2026-11-19). Lo arma Module01Meeting1119.BuildScooterBrakesPodium.
                     ("point_brakes", ScooterBrakesPodiumPath),
                 },
-                null,
+                // Los mismos puntos que la bici (Charlie, 2026-12-05; documento 24-11): la dirección en la
+                // abrazadera donde el poste se une al tubo de dirección, no a media altura del poste; la
+                // presión en el lateral trasero-bajo de la cubierta trasera, del lado del aprendiz, no
+                // encima de la rueda junto al guardabarros. Medido con Module01Review1205.PhotoMountCandidates.
+                new Dictionary<string, Vector3>
+                {
+                    { "point_steering", new Vector3(.8f, .28f, .5f) },  // Manubrio, en la abrazadera del tubo de dirección
+                    { "point_wheels",   new Vector3(.2f, .25f, 1f) },   // llanta_tracera, lateral trasero-bajo, bajo el basculante
+                },
                 // Como hasta ahora: en el podio de los frenos, solo las manetas.
                 new[] { ("point_brakes", "freno_de"), ("point_brakes", "freno_iz") },
                 // Miniaturas del resumen (video de la patineta, 2026-12-05): como en la bici, una maneta,

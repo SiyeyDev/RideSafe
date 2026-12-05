@@ -50,16 +50,16 @@ namespace RideSafe.Module01.Tests
 
         private const string ScenePath = "Assets/_Project/Scene/RideSafe_Garaje_v5.unity";
 
-        private static Transform EbikeIn(Scene scene, VehicleProfileSO profile) =>
+        private static Transform VehicleIn(Scene scene, VehicleProfileSO profile) =>
             scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
                 .First(t => t.name == profile.Model.name && t.Find("mount_point_steering") != null);
 
-        /// <summary>Distancia de cada mount de la e-bike al vértice más cercano de su pieza, en m.</summary>
-        private static (string point, float distance)[] EbikeMountGaps(Scene scene)
+        /// <summary>Distancia de cada mount del vehículo al vértice más cercano de su pieza, en m.</summary>
+        private static (string point, float distance)[] MountGaps(Scene scene, string vehicle)
         {
-            VehicleProfiles.TryGet("ebike", out VehicleProfiles.Definition bike);
+            VehicleProfiles.TryGet(vehicle, out VehicleProfiles.Definition bike);
             VehicleProfileSO profile = VehicleProfiles.Load(bike);
-            Transform root = EbikeIn(scene, profile);
+            Transform root = VehicleIn(scene, profile);
             return bike.MountOverrides.Keys.Select(point =>
             {
                 Vector3 mount = root.Find("mount_" + point).position;
@@ -76,8 +76,9 @@ namespace RideSafe.Module01.Tests
         /// Documento 24-11 y video 04-12: «mantenerlo anclado a la pieza». El aro de la dirección
         /// flotaba delante de la horquilla y el de presión sobre el portaequipaje.
         /// </summary>
-        [Test]
-        public void Mount_queda_sobre_la_malla_de_su_pieza()
+        [TestCase("ebike")]
+        [TestCase("escooter")]
+        public void Mount_queda_sobre_la_malla_de_su_pieza(string vehicle)
         {
             // Si v5 ya está abierta se mide esa y no se cierra: cerrarla perdería lo no guardado.
             Scene scene = SceneManager.GetSceneByPath(ScenePath);
@@ -85,7 +86,7 @@ namespace RideSafe.Module01.Tests
             if (openedHere) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
             {
-                var gaps = EbikeMountGaps(scene);
+                var gaps = MountGaps(scene, vehicle);
                 string report = string.Join(", ", gaps.Select(g => $"{g.point} {g.distance * 100f:F1} cm"));
                 foreach (var g in gaps)
                     Assert.Less(g.distance, .01f, report);
@@ -97,8 +98,9 @@ namespace RideSafe.Module01.Tests
         }
 
         /// <summary>Pasar dos veces el lote no mueve más los aros y los deja sobre su pieza.</summary>
-        [Test]
-        public void MoveEbikePoints_es_idempotente()
+        [TestCase("ebike")]
+        [TestCase("escooter")]
+        public void MoveEbikePoints_es_idempotente(string vehicle)
         {
             // Si v5 ya está abierta se mide esa y no se cierra: cerrarla perdería lo no guardado.
             Scene scene = SceneManager.GetSceneByPath(ScenePath);
@@ -108,9 +110,9 @@ namespace RideSafe.Module01.Tests
             scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
             {
-                VehicleProfiles.TryGet("ebike", out VehicleProfiles.Definition bike);
+                VehicleProfiles.TryGet(vehicle, out VehicleProfiles.Definition bike);
                 VehicleProfileSO profile = VehicleProfiles.Load(bike);
-                Transform root = EbikeIn(scene, profile);
+                Transform root = VehicleIn(scene, profile);
                 Vector3[] Run()
                 {
                     foreach (var e in bike.MountOverrides) Module01VehicleStaging.MountOnPart(profile, e.Key, e.Value);
@@ -119,7 +121,7 @@ namespace RideSafe.Module01.Tests
                 Vector3[] first = Run(), second = Run();
                 for (int i = 0; i < first.Length; i++)
                     Assert.Less(Vector3.Distance(first[i], second[i]), .001f);
-                foreach (var g in EbikeMountGaps(scene))
+                foreach (var g in MountGaps(scene, vehicle))
                     Assert.Less(g.distance, .01f, g.point);
             }
             finally

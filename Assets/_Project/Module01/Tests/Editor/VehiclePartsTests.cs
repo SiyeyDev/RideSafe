@@ -188,7 +188,7 @@ namespace RideSafe.Module01.Tests
             CollectionAssert.AreEquivalent(new[] { "freno_de", "freno_iz" }, Profile(ScooterPath).PodiumOutlinePartsFor("point_brakes"));
 
         [Test]
-        public void La_bici_tiene_anclajes_por_pieza_y_la_patineta_no()
+        public void La_bici_tiene_anclajes_por_pieza()
         {
             IReadOnlyDictionary<string, Vector3> bike = Def("Ebike").MountOverrides;
             foreach (string point in new[] { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_drivetrain", "point_lights" })
@@ -199,7 +199,18 @@ namespace RideSafe.Module01.Tests
                 Assert.That(f.y, Is.InRange(0f, 1f), point);
                 Assert.That(f.z, Is.InRange(0f, 1f), point);
             }
-            Assert.AreEqual(0, Def("Escooter").MountOverrides.Count, "la patineta no cambia");
+        }
+
+        /// <summary>
+        /// Los mismos puntos en los dos vehículos (Charlie, 2026-12-05): la dirección en la unión del poste
+        /// con el tubo de dirección y la presión en el lateral de la cubierta, como pide el documento 24-11.
+        /// </summary>
+        [Test]
+        public void La_patineta_ancla_direccion_y_llantas_a_su_pieza()
+        {
+            IReadOnlyDictionary<string, Vector3> scooter = Def("Escooter").MountOverrides;
+            foreach (string point in new[] { "point_steering", "point_wheels" })
+                Assert.IsTrue(scooter.ContainsKey(point), point);
         }
 
         /// <summary>
@@ -224,10 +235,11 @@ namespace RideSafe.Module01.Tests
         /// ni arriba, bajo el portaequipaje (video 04-12). Que caiga sobre la goma lo pina
         /// <c>VehicleMountTests.Mount_queda_sobre_la_malla_de_su_pieza</c>.
         /// </summary>
-        [Test]
-        public void El_aro_de_las_ruedas_va_en_el_lateral_de_la_cubierta()
+        [TestCase("Ebike")]
+        [TestCase("Escooter")]
+        public void El_aro_de_las_ruedas_va_en_el_lateral_de_la_cubierta(string vehicle)
         {
-            Vector3 f = Def("Ebike").MountOverrides["point_wheels"];
+            Vector3 f = Def(vehicle).MountOverrides["point_wheels"];
             Assert.Less(f.y, .9f, "arriba queda bajo el portaequipaje");
             Assert.AreEqual(1f, f.z, "del lado del aprendiz");
         }
