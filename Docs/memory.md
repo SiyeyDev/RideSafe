@@ -1,7 +1,11 @@
 # RideSafe — estado del proyecto
 
 > Documento vivo. Se actualiza a medida que avanza el trabajo.
-> Última actualización: 2026-11-06 — el podio del artista bajo los EPP; revisión del vehículo y resumen
+> Última actualización: 2026-12-05 — lo que el video del 04-12 dejó a medias de la revisión de diseño
+> e-bike, sobre las fases 1 y 2 de Cindy: aros de dirección y presión sobre su pieza, miniaturas propias
+> de dirección/llantas/luces, el faro de la bici en vez de la linterna (E02) y el piso de la entrada del
+> garaje más oscuro que la pared. Lo que exige 3D: `Docs/Pendientes_Daniel_2026-12-04.md` (§11).
+> Antes, 2026-11-06 — el podio del artista bajo los EPP; revisión del vehículo y resumen
 > final sin puntaje, botones finales a la vista, luces de costado, piezas de la patineta y repetir
 > solo la sección del vehículo al reprobarla (§11).
 > Antes, 2026-11-04 — «Revisa tus elecciones» y «Evaluación de tus elecciones» de
@@ -1241,6 +1245,33 @@ entidad sirve a los dos. Por eso ambos perfiles pueden apuntar a las mismas 3 zo
 ---
 
 ## 11. Bitácora
+
+### 2026-12-05 — pendientes del video del 04-12 (revisión de diseño e-bike), en batchmode
+
+Plan: `Docs/superpowers/plans/2026-12-04-m1-pendientes-video-04-12.md`. Rama `fix/m1-revision-ebike`,
+sobre `3be001aa` (fases 1 y 2 de Cindy). Lote: `Module01Review1204` (entradas sueltas e idempotentes).
+
+- **Aros sobre su pieza:** `Module01VehicleStaging.MountOnPart` lleva cada aro al vértice de su pieza
+  más cercano a la fracción declarada (`SnapToMesh`); antes la fracción de la caja caía en el aire
+  (dirección 4,5 cm, transmisión 12 cm). Dirección en el tubo de dirección, en la corona: en la unión con
+  la potencia pisaba el clic del freno (`HandlebarMarkerSpacingTests`, 10,3 cm < 12). Presión en el
+  lateral trasero de la cubierta trasera, lejos del portaequipaje.
+- **Miniaturas:** encuadres propios (`PartShot`) para dirección, llantas y luces. `RenderAll` rehace las
+  de los dos vehículos: se subieron solo esas tres.
+- **Faro (E02):** la mesa y el pedestal llevan el faro de la e-bike (`ebike.fbx#marco/tenedor/luz_delantera`)
+  en vez de la linterna. **La fuente es `Module01Library`** (E02 admite `fbx#hijo`; `RealModels` y
+  `Greybox` cargan con `VehicleProfiles.LoadPodiumModel`): `Module01DataTests` corre `RealModels.Apply`
+  en la suite completa y devolvía la linterna. El faro no tiene abrazadera: el Knog va a Daniel.
+- **Entrada del garaje:** el concreto de fuera del portón (`barrio_exterior/concreto`, valor 0,88) se
+  leía como la pared (0,80); pasa a `M_Garage_EntranceConcrete` (0,5), solo ese renderer. Jamba y umbral
+  ya los había hecho Daniel. Falta la sombra de contacto (rehorneado).
+- **No se hizo:** subtítulos del cierre fuera de la bici. Medido: la tarjeta final ocupa ±16° y pide
+  subirlos a ~28°; no lo pide el documento.
+- **Pruebas:** EditMode 964/966 (1 inconcluso de siempre; el que fallaba se arregló después y su clase
+  pasó 82/82). PlayMode 29/33: 3 demos saltadas a propósito y falla
+  `GarajeTestSceneTests.PointThenSelect_Shows3DTrigger_AndOnlyTheRealActionCompletes` (módulo 0; nada de
+  lo de hoy toca su escena ni su UI; no se corrió contra la base). Unity hace segfault al cerrar el lote
+  de EditMode, después de escribir el XML.
 
 ### 2026-11-19/22 — reunión del 19-11: lo de Carlos sin el 3D (todo en batchmode)
 

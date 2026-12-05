@@ -117,3 +117,17 @@
 ## Fuera del documento, visto en el video
 
 - El «Ver explicación» del scooter reproduce el video de una e-bike, y los dos dicen «Video provisional»: es el `PlaceholderVideo`. Queda pendiente del contenido final; no se toca aquí.
+
+## Resultado (2026-12-05)
+
+| Tarea | Estado | Commit |
+|---|---|---|
+| 1. Aros de dirección y presión sobre la malla | Hecho. Dirección en el tubo de dirección (corona), no en la potencia: allí pisaba el clic del freno | `269ab053`, `9a650694` |
+| 2. Miniaturas de dirección, llantas y luces | Hecho | `b5b10f43` |
+| 3. Faro de la bici en mesa y pedestal | Hecho; E02 en `Module01Library` apunta al faro de la e-bike. Sin abrazadera: Daniel | `1a998b06`, `9a650694` |
+| 4. Subtítulos del cierre fuera de la bici | Descartada: no cabe sin subirlos a ~28°; no lo pide el documento | — |
+| 5. Piso de la entrada distinto de la pared | Hecho (material). Sombra de contacto: Daniel/rehorneado | `8e5437ab` |
+| 6. Verificación | EditMode 964/966 + arreglo; PlayMode 29/33 (3 demos saltadas, 1 fallo del módulo 0 ajeno) | — |
+| 7. Lista para Daniel | `Docs/Pendientes_Daniel_2026-12-04.md` | — |
+
+Capturas: `Docs/capturas/2026-12-04_pendientes/`.
