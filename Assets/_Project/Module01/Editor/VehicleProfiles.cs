@@ -254,6 +254,13 @@ namespace RideSafe.Module01.Editor
                     ("point_brakes", new PartShot(160f, .5f, .12f, "freno_de")),
                     // El mando de encendido, desde atrás y arriba.
                     ("point_electrics", new PartShot(180f, .7f, .10f, "display")),
+                    // Video 04-12: estas tres salían con la bici entera en el resumen.
+                    // La horquilla con el manubrio, de tres cuartos por delante.
+                    ("point_steering", new PartShot(60f, .3f, .58f, "tenedor")),
+                    // La cubierta delantera de costado.
+                    ("point_wheels", new PartShot(90f, .1f, .42f, "caucho")),
+                    // El faro, de tres cuartos para que se vea el anclaje.
+                    ("point_lights", new PartShot(45f, .2f, .17f, "luz_delantera")),
                 }),
             // La patineta viene en dos piezas anidadas: 'Manubrio' (con 'freno_iz', 'freno_de' y
             // 'llanta_delantera') y 'cuerpo' (con 'llanta_tracera' y 'soporte'). La plataforma

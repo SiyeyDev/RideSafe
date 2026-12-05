@@ -22,6 +22,13 @@ public static class Module01Review1204
         Debug.Log("[M1-1204] aros movidos");
     }
 
+    /// <summary>-executeMethod Module01Review1204.RunThumbnailsOnly: T2, miniaturas de los puntos del vehículo.</summary>
+    public static void RunThumbnailsOnly()
+    {
+        VehiclePartRenderer.RenderAll();
+        Debug.Log("[M1-1204] miniaturas del vehículo");
+    }
+
     /// <summary>-executeMethod Module01Review1204.PhotoMountsOnly: solo las fotos, sin guardar.</summary>
     public static void PhotoMountsOnly()
     {

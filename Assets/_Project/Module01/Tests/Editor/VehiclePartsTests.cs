@@ -243,12 +243,27 @@ namespace RideSafe.Module01.Tests
             Assert.AreNotEqual(brakes.Value.Yaw, electrics.Value.Yaw);
         }
 
+        /// <summary>
+        /// Video 04-12: dirección, llantas y luces seguían con la bici entera en el resumen. Cada
+        /// comprobación con vista propia; la transmisión ya sale de cerca por tamaño.
+        /// </summary>
         [Test]
-        public void Los_demas_puntos_conservan_su_encuadre()
+        public void Cada_punto_de_la_ebike_tiene_encuadre_propio()
         {
-            foreach (string point in new[] { "point_steering", "point_wheels", "point_lights", "point_drivetrain" })
-                Assert.IsFalse(Def("Ebike").ShotFor(point).HasValue, point);
-            Assert.IsFalse(Def("Escooter").ShotFor("point_brakes").HasValue, "la patineta no cambia");
+            VehicleProfiles.Definition bike = Def("Ebike");
+            string[] points = { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_lights" };
+            foreach (string point in points)
+                Assert.IsTrue(bike.ShotFor(point).HasValue, point);
+            var keys = points.Select(p => { PartShot s = bike.ShotFor(p).Value; return $"{s.Yaw}|{string.Join(",", s.FocusParts)}"; }).ToArray();
+            CollectionAssert.AllItemsAreUnique(keys, "dos miniaturas iguales");
+            Assert.IsFalse(bike.ShotFor("point_drivetrain").HasValue, "la transmisión conserva su encuadre");
+        }
+
+        [Test]
+        public void Escooter_sin_encuadres_nuevos()
+        {
+            foreach (string point in new[] { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_lights", "point_platform" })
+                Assert.IsFalse(Def("Escooter").ShotFor(point).HasValue, point);
         }
 
         /// <summary>
