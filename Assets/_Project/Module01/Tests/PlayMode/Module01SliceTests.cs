@@ -1493,7 +1493,21 @@ namespace RideSafe.Module01.Tests
                     break;
                 }
             }
-            yield return Dispatch(p, entity.gameObject);
+            // En el video los aros se abren como en VR (Charlie, 2026-12-05): el rayo encima llena el
+            // centro y, lleno, sale el podio. Los tests siguen con el clic, que es el atajo.
+            var marker = entity.GetComponent<InspectionMarker>();
+            if (_demo && marker != null && marker.IsVisible)
+            {
+                var pointer = new PointerEventData(EventSystem.current) { position = p };
+                ExecuteEvents.ExecuteHierarchy(entity.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                float limit = Time.realtimeSinceStartup + FeedbackTiming.SelectDwell + 3f;
+                while (!_inspector.IsPresenting && Time.realtimeSinceStartup < limit)
+                    yield return null;
+                ExecuteEvents.ExecuteHierarchy(entity.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Assert.IsTrue(_inspector.IsPresenting, "Llenar el aro de " + entity.ItemId + " no abrió el podio");
+            }
+            else
+                yield return Dispatch(p, entity.gameObject);
             yield return PanelsSettle();
             // Y se vuelve a mirar al frente: los paneles de la parada se leen con la cabeza recta.
             Vector3 ahead = _camera.transform.forward;
