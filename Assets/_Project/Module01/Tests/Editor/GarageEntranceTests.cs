@@ -19,7 +19,10 @@ namespace RideSafe.Module01.Tests
         [Test]
         public void El_piso_de_la_entrada_es_mas_oscuro_que_la_pared()
         {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            // Si v5 ya está abierta se mide esa y no se cierra: cerrarla perdería lo no guardado.
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            bool openedHere = !scene.isLoaded;
+            if (openedHere) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
             {
                 Renderer[] all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Renderer>(true)).ToArray();
@@ -30,7 +33,7 @@ namespace RideSafe.Module01.Tests
             }
             finally
             {
-                EditorSceneManager.CloseScene(scene, true);
+                if (openedHere) EditorSceneManager.CloseScene(scene, true);
             }
         }
     }

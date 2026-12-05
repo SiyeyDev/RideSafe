@@ -40,10 +40,35 @@ namespace RideSafe.Module01.Tests
             CollectionAssert.Contains(item.DisplayPrefab.GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh).ToArray(), BikeLamp());
         }
 
+        /// <summary>
+        /// Revisión final 2026-12-05: si «Colocar los EPP como en la escena de arte» rehace la mesa, la copia
+        /// de E02 es solo el faro, no la e-bike entera de la que cuelga (E02 es «ebike.fbx#hijo»).
+        /// </summary>
+        [Test]
+        public void La_copia_de_la_mesa_es_solo_el_faro()
+        {
+            SafetyItemSO item = AssetDatabase.LoadAssetAtPath<SafetyItemSO>(ItemPath);
+            GameObject copy = Module01SceneEntities.InstantiateDisplay(item.DisplayPrefab);
+            try
+            {
+                Assert.IsNotNull(copy);
+                Assert.IsNull(copy.transform.parent, "la copia cuelga de otra cosa");
+                CollectionAssert.AreEqual(new[] { BikeLamp() },
+                    copy.transform.root.GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh).ToArray());
+            }
+            finally
+            {
+                if (copy != null) Object.DestroyImmediate(copy.transform.root.gameObject);
+            }
+        }
+
         [Test]
         public void En_la_mesa_va_el_faro_de_la_bici()
         {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            // Si v5 ya está abierta se mide esa y no se cierra: cerrarla perdería lo no guardado.
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            bool openedHere = !scene.isLoaded;
+            if (openedHere) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
             {
                 WorldObjectTaskEntity entity = scene.GetRootGameObjects()
@@ -55,7 +80,7 @@ namespace RideSafe.Module01.Tests
             }
             finally
             {
-                EditorSceneManager.CloseScene(scene, true);
+                if (openedHere) EditorSceneManager.CloseScene(scene, true);
             }
         }
     }

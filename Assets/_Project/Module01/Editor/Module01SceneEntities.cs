@@ -376,6 +376,15 @@ namespace RideSafe.Module01.Editor
         /// suelta de ese FBX: las botas rojas vienen <b>dentro</b> del prefab de decoración del
         /// garaje. Solo los de más arriba, para no contar dos veces un objeto y su hijo.
         /// </summary>
+        /// <summary>
+        /// La copia del modelo de exhibición que se pone en la mesa cuando el arte no lo trae. Un hijo de un
+        /// FBX («fbx#hijo», E02) no se instancia como prefab: traería el FBX entero; va solo esa parte, suelta.
+        /// </summary>
+        public static GameObject InstantiateDisplay(GameObject display) =>
+            display.transform.parent == null
+                ? (GameObject)PrefabUtility.InstantiatePrefab(display)
+                : Object.Instantiate(display);
+
         private static List<GameObject> MeshOwners(string model, GameObject spawned)
         {
             var owners = new List<GameObject>();
@@ -642,7 +651,7 @@ namespace RideSafe.Module01.Editor
                     GameObject go;
                     if (item.DisplayPrefab != null)
                     {
-                        go = (GameObject)PrefabUtility.InstantiatePrefab(item.DisplayPrefab);
+                        go = InstantiateDisplay(item.DisplayPrefab);
                         go.name = item.ItemId;
                         ScaleToTargetWidth(go, item.ItemId);
                     }

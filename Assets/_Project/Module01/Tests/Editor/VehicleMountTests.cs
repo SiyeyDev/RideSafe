@@ -79,7 +79,10 @@ namespace RideSafe.Module01.Tests
         [Test]
         public void Mount_queda_sobre_la_malla_de_su_pieza()
         {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            // Si v5 ya está abierta se mide esa y no se cierra: cerrarla perdería lo no guardado.
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            bool openedHere = !scene.isLoaded;
+            if (openedHere) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
             {
                 var gaps = EbikeMountGaps(scene);
@@ -89,7 +92,7 @@ namespace RideSafe.Module01.Tests
             }
             finally
             {
-                EditorSceneManager.CloseScene(scene, true);
+                if (openedHere) EditorSceneManager.CloseScene(scene, true);
             }
         }
 
@@ -97,7 +100,12 @@ namespace RideSafe.Module01.Tests
         [Test]
         public void MoveEbikePoints_es_idempotente()
         {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            // Si v5 ya está abierta se mide esa y no se cierra: cerrarla perdería lo no guardado.
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            bool openedHere = !scene.isLoaded;
+            if (!openedHere)
+                Assert.Ignore("v5 está abierta: este test reescribe sus mounts y no debe tocar la del Editor.");
+            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
             {
                 VehicleProfiles.TryGet("ebike", out VehicleProfiles.Definition bike);
@@ -116,7 +124,7 @@ namespace RideSafe.Module01.Tests
             }
             finally
             {
-                EditorSceneManager.CloseScene(scene, true);
+                if (openedHere) EditorSceneManager.CloseScene(scene, true);
             }
         }
     }
