@@ -192,7 +192,7 @@ public static class Module01Review1204
         Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .Single(r => r.name == "concreto" && r.transform.parent != null && r.transform.parent.name == "barrio_exterior");
 
-    private static void PhotoEntrance(string name)
+    internal static void PhotoEntrance(string name)
     {
         var doors = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith("Door_Garage")).ToList();
         doors.ForEach(d => d.enabled = false);

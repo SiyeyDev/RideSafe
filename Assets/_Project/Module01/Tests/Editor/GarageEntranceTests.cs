@@ -36,5 +36,36 @@ namespace RideSafe.Module01.Tests
                 if (openedHere) EditorSceneManager.CloseScene(scene, true);
             }
         }
+
+        /// <summary>
+        /// Documento 24-11 (01:13): «una sombra de contacto», para que desde la primera mesa la puerta se
+        /// lea como algo que llega al suelo. Una franja oscura en el piso de fuera, pegada al umbral y a lo
+        /// ancho del hueco del portón (Charlie, 2026-12-05: la hacemos nosotros).
+        /// </summary>
+        [Test]
+        public void El_umbral_tiene_sombra_de_contacto()
+        {
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            bool openedHere = !scene.isLoaded;
+            if (openedHere) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                Renderer[] all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Renderer>(true)).ToArray();
+                Bounds door = all.Single(r => r.name == "Door_Garage_Brown_5x" && r.transform.parent?.name == "House04").bounds;
+                Renderer shadow = all.SingleOrDefault(r => r.name == "Entrance_ContactShadow");
+                Assert.IsNotNull(shadow, "no hay sombra de contacto en la entrada");
+                Bounds b = shadow.bounds;
+                Assert.GreaterOrEqual(b.size.x, door.size.x, "no cubre el ancho del hueco");
+                Assert.That(b.min.z, Is.InRange(door.center.z - .05f, door.max.z + .1f), "no empieza en el umbral");
+                Assert.That(b.size.z, Is.InRange(.2f, .8f), "franja de contacto, no un charco");
+                Assert.Less(b.max.y, door.min.y + .05f, "no está en el piso");
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, shadow.shadowCastingMode);
+                Assert.GreaterOrEqual(shadow.sharedMaterial.renderQueue, 3000, "tiene que fundirse con el piso (transparente)");
+            }
+            finally
+            {
+                if (openedHere) EditorSceneManager.CloseScene(scene, true);
+            }
+        }
     }
 }
