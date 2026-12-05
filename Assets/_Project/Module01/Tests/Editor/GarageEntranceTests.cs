@@ -1,0 +1,37 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace RideSafe.Module01.Tests
+{
+    /// <summary>
+    /// Documento 24-11 (01:13): «el piso de la entrada del garaje se ve del mismo color que la pared».
+    /// Medido el 04-12: el concreto de fuera del portón tenía valor 0,88 y la pared 0,80.
+    /// </summary>
+    public class GarageEntranceTests
+    {
+        private const string ScenePath = "Assets/_Project/Scene/RideSafe_Garaje_v5.unity";
+
+        private static float Value(Material m) => m.GetColor("_BaseColor").grayscale;
+
+        [Test]
+        public void El_piso_de_la_entrada_es_mas_oscuro_que_la_pared()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                Renderer[] all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Renderer>(true)).ToArray();
+                Renderer concrete = all.Single(r => r.name == "concreto" && r.transform.parent?.name == "barrio_exterior");
+                Renderer wall = all.First(r => r.name.StartsWith("paredes_internas"));
+                float floor = concrete.sharedMaterials.Max(Value), walls = Value(wall.sharedMaterial);
+                Assert.Less(floor, walls - .2f, $"piso {floor:F2} frente a pared {walls:F2}");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+    }
+}

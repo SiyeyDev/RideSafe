@@ -101,6 +101,108 @@ public static class Module01Review1204
     /// <summary>Giro de la lente respecto a la parada: de tres cuartos, para que se lea el cuerpo y la lente.</summary>
     private const float TableYaw = -35f;
 
+    /// <summary>
+    /// -executeMethod Module01Review1204.ProbeEntrance: T5, solo lectura. Desde la primera mesa, fotos en
+    /// abanico y en RIDESAFE_OUT/probe-entrance.txt lo que hay en el hueco de la puerta: qué renderer y
+    /// material es el piso y cuál la pared, por rayos.
+    /// </summary>
+    public static void ProbeEntrance()
+    {
+        EditorSceneManager.OpenScene(Module01ClientListCleanup.ScenePath, OpenSceneMode.Single);
+        Transform anchor = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .First(t => t.name == "anchor_table_entrance");
+        Vector3 eye = new Vector3(anchor.position.x, 1.6f, anchor.position.z);
+        var log = new System.Text.StringBuilder($"anchor {anchor.position:F3} yaw {anchor.eulerAngles.y:F0}\n");
+        // Colliders de malla temporales: la escena casi no tiene colliders.
+        var temp = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+            .Where(r => r.GetComponent<Collider>() == null && r.GetComponent<MeshFilter>()?.sharedMesh != null)
+            .Select(r => (Component)r.gameObject.AddComponent<MeshCollider>()).ToList();
+        for (int yaw = -150; yaw <= 150; yaw += 30)
+        {
+            Quaternion look = Quaternion.Euler(10f, anchor.eulerAngles.y + yaw, 0f);
+            Shoot(eye, eye + look * Vector3.forward, $"entrance-yaw{yaw}.png");
+            for (float pitch = -40f; pitch <= 10f; pitch += 10f)
+            {
+                Vector3 dir = Quaternion.Euler(-pitch, anchor.eulerAngles.y + yaw, 0f) * Vector3.forward;
+                if (Physics.Raycast(eye, dir, out RaycastHit h, 15f))
+                {
+                    Renderer r = h.collider.GetComponent<Renderer>();
+                    log.AppendLine($"yaw {yaw,4} pitch {pitch,4}: {AnimationUtility.CalculateTransformPath(h.collider.transform, null)} " +
+                                   $"@{h.point:F2} dist {h.distance:F2} mat {(r != null ? string.Join(",", r.sharedMaterials.Select(m => m == null ? "null" : m.name)) : "-")}");
+                }
+            }
+        }
+        // El piso a ambos lados del portón, de arriba abajo: dentro (z < 6,6) y fuera.
+        foreach (Collider c in Object.FindObjectsByType<Collider>(FindObjectsSortMode.None).Where(c => c.name == "Garage Floor Collider" || c.name.StartsWith("Door_Garage")))
+            c.enabled = false;
+        for (float z = 5.9f; z <= 9.5f; z += .3f)
+            foreach (float x in new[] { 0f, 1.9f, 3.5f })
+                if (Physics.Raycast(new Vector3(x, 2.5f, z), Vector3.down, out RaycastHit h, 4f))
+                {
+                    Renderer r = h.collider.GetComponent<Renderer>();
+                    Material m = r != null ? r.sharedMaterials.FirstOrDefault() : null;
+                    Color col = m != null && m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : Color.clear;
+                    log.AppendLine($"floor x {x:F1} z {z:F1}: {AnimationUtility.CalculateTransformPath(h.collider.transform, null)} y {h.point.y:F3} " +
+                                   $"mat {(m != null ? m.name + " " + AssetDatabase.GetAssetPath(m) : "-")} base {col} tex {(m != null && m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap")?.name : "-")}");
+                }
+        foreach (Renderer w in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith("paredes_internas")).Take(1))
+            log.AppendLine($"pared: {w.sharedMaterial.name} {AssetDatabase.GetAssetPath(w.sharedMaterial)} base {w.sharedMaterial.GetColor("_BaseColor")}");
+        temp.ForEach(Object.DestroyImmediate);
+        File.WriteAllText(Path.Combine(OutDir(), "probe-entrance.txt"), log.ToString());
+    }
+
+    /// <summary>Variante oscura del concreto de fuera, solo para la entrada del garaje (el del barrio no cambia).</summary>
+    internal const string EntranceMaterialPath = "Assets/_Project/Module01/Art/Materials/M_Garage_EntranceConcrete.mat";
+    private const string SourceConcrete = "Assets/_Project/Models/CITY/MODELADOS 3d/casas/Materiales/Floor_ConcretePlates.mat";
+    /// <summary>El valor del concreto de fuera: 0,88 se leía como la pared (0,80); el terrazo de dentro es 0,70.</summary>
+    internal const float EntranceValue = .5f;
+
+    /// <summary>
+    /// -executeMethod Module01Review1204.RunEntranceOnly: T5 (documento 24-11, 01:13). El concreto de fuera
+    /// del portón, que se ve por el hueco desde la primera mesa, pasa a una variante más oscura; fotos antes
+    /// y después con el portón oculto, como queda abierto en runtime. Idempotente.
+    /// </summary>
+    public static void RunEntranceOnly()
+    {
+        EditorSceneManager.OpenScene(Module01ClientListCleanup.ScenePath, OpenSceneMode.Single);
+        PhotoEntrance("entrance-before");
+        Material dark = AssetDatabase.LoadAssetAtPath<Material>(EntranceMaterialPath);
+        if (dark == null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(EntranceMaterialPath));
+            dark = new Material(AssetDatabase.LoadAssetAtPath<Material>(SourceConcrete));
+            dark.SetColor("_BaseColor", new Color(EntranceValue, EntranceValue, EntranceValue, 1f));
+            AssetDatabase.CreateAsset(dark, EntranceMaterialPath);
+        }
+        Renderer concrete = EntranceConcrete();
+        Material[] mats = concrete.sharedMaterials;
+        for (int i = 0; i < mats.Length; i++)
+            if (mats[i] != null && AssetDatabase.GetAssetPath(mats[i]) == SourceConcrete) mats[i] = dark;
+        concrete.sharedMaterials = mats;
+        EditorUtility.SetDirty(concrete);
+        Debug.Log($"[M1-1204] entrada: {concrete.name} {concrete.bounds.center:F2} {concrete.bounds.size:F2} -> {dark.name}");
+        EditorSceneManager.SaveOpenScenes();
+        AssetDatabase.SaveAssets();
+        PhotoEntrance("entrance-after");
+    }
+
+    /// <summary>El concreto de fuera, justo delante del portón del garaje.</summary>
+    internal static Renderer EntranceConcrete() =>
+        Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Single(r => r.name == "concreto" && r.transform.parent != null && r.transform.parent.name == "barrio_exterior");
+
+    private static void PhotoEntrance(string name)
+    {
+        var doors = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith("Door_Garage")).ToList();
+        doors.ForEach(d => d.enabled = false);
+        Transform anchor = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .First(t => t.name == "anchor_table_entrance");
+        Vector3 eye = new Vector3(anchor.position.x, 1.6f, anchor.position.z);
+        foreach (int yaw in new[] { -90, -60 })
+            Shoot(eye, eye + Quaternion.Euler(15f, anchor.eulerAngles.y + yaw, 0f) * Vector3.forward, $"{name}-yaw{yaw}.png");
+        doors.ForEach(d => d.enabled = true);
+    }
+
     /// <summary>-executeMethod Module01Review1204.PhotoMountsOnly: solo las fotos, sin guardar.</summary>
     public static void PhotoMountsOnly()
     {
