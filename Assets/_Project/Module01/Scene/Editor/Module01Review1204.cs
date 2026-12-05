@@ -31,7 +31,7 @@ public static class Module01Review1204
 
     /// <summary>
     /// -executeMethod Module01Review1204.RunHeadlightOnly: T3. La luz delantera de la mesa y del pedestal
-    /// pasa de la linterna (<c>luz grontal.fbx</c>) al faro de la e-bike que declara E02 en
+    /// pasa de la linterna (<c>luz grontal.fbx</c>) a la <c>lintarna.fbx</c> de Daniel que declara E02 en
     /// <see cref="Module01Library"/>: «el mismo tipo de faro en la mesa, el detalle y la revisión».
     /// </summary>
     public static void RunHeadlightOnly()
@@ -43,7 +43,8 @@ public static class Module01Review1204
         const string itemPath = "Assets/_Project/Module01/Data/Items/SO_Item_light_front.asset";
         var item = new SerializedObject(AssetDatabase.LoadAssetAtPath<SafetyItemSO>(itemPath));
         item.FindProperty("_displayPrefab").objectReferenceValue = lamp;
-        item.FindProperty("_presentation.InitialYaw").floatValue = -35f;   // tres cuartos: se ve el anclaje
+        // Tres cuartos con la lente al frente; la lintarna la tiene en +X, el faro de la bici en −X.
+        item.FindProperty("_presentation.InitialYaw").floatValue = 145f;
         item.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(item.targetObject);
         AssetDatabase.SaveAssets();
@@ -58,7 +59,7 @@ public static class Module01Review1204
         Bounds b = Module01Meeting1122.RendererBounds(entity.transform);
         Vector3 toViewer = Module01Meeting1122.ToViewer(entity, b.center);
         Shoot(b.center + toViewer * .45f + Vector3.up * .25f, b.center, "headlight-table.png");
-        Debug.Log($"[M1-1204] faro de la bici en la mesa: {b.center:F3} / {b.size:F3}");
+        Debug.Log($"[M1-1204] faro en la mesa: {b.center:F3} / {b.size:F3}");
     }
 
     /// <summary>
@@ -80,12 +81,13 @@ public static class Module01Review1204
                 Object.DestroyImmediate(child.gameObject);
             Object.DestroyImmediate(t.GetComponent<MeshRenderer>());
             Object.DestroyImmediate(t.GetComponent<MeshFilter>());
-            model = ((GameObject)Object.Instantiate(lamp, t)).transform;
+            model = Module01SceneEntities.InstantiateDisplay(lamp).transform;
+            model.SetParent(t, false);
             model.name = lamp.name;
         }
-        // En la bici la lente mira al morro, que es la X baja del FBX.
+        // La lente de lintarna.fbx mira a +X.
         Vector3 toViewer = Module01Meeting1122.ToViewer(entity, before.center);
-        model.rotation = Quaternion.AngleAxis(TableYaw, Vector3.up) * Quaternion.FromToRotation(Vector3.left, toViewer) * lamp.transform.rotation;
+        model.rotation = Quaternion.AngleAxis(TableYaw, Vector3.up) * Quaternion.FromToRotation(Vector3.right, toViewer) * lamp.transform.rotation;
         model.localScale = lamp.transform.localScale;
         Bounds now = Module01Meeting1122.RendererBounds(t);
         float width = Module01Library.All.First(e => e.ItemId == "light_front").TargetWidth;

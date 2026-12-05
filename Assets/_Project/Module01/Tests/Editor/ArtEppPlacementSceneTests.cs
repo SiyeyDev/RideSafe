@@ -221,7 +221,9 @@ namespace RideSafe.Module01.Tests
             var wrong = new List<string>();
             foreach (Module01Library.Entry e in Module01Library.All)
             {
-                if (e.NeedsMarker || !art.Any(g => Source(g) == e.Model))
+                // Lo que el artista dejó apagado no lo colocó: su lintarna (E02) está apagada, fuera de
+                // las mesas y a 5 cm (2026-12-05); E02 la pone en la mesa Module01Review1204.RunHeadlightOnly.
+                if (e.NeedsMarker || !art.Any(g => Source(g) == e.Model && g.activeInHierarchy))
                     continue;
                 WorldObjectTaskEntity[] mine = All(_v5)
                     .Select(g => g.GetComponent<WorldObjectTaskEntity>())
