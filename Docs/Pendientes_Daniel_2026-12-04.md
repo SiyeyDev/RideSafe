@@ -11,6 +11,6 @@ Solo lo que exige **geometría nueva**. Lo que se arreglaba moviendo, cambiando 
 | 5 | **Válvula** en la cubierta | El aro de presión podría ir en la válvula; hoy va en el lateral de la cubierta trasera | Inspección, llantas |
 | 6 | **Cadena, plato y piñón** en `ebike.fbx` (en `piezas ebike.fbx` ya están) | Perfilar la transmisión en la bici, no solo en el podio | Inspección, transmisión |
 | 7 | **Reflectivos de rueda y pedal** | El cliente pide mostrarlos en el detalle de luces si el modelo los trae | Inspección, luces |
-| 8 | **Sombra de contacto en el umbral del portón** (rehorneado de v5) | Jamba y umbral ya están; el piso de fuera ya es más oscuro que la pared. Falta la sombra al pie de la puerta | Entrada del garaje desde la primera mesa |
+| 8 | ~~**Sombra de contacto en el umbral del portón**~~ **Hecha (2026-12-05):** franja transparente en el piso de fuera, pegada al umbral (`Entrance_ContactShadow`, `Module01Review1205.RunEntranceShadowOnly`), sin rehornear | — | Si se rehornea v5, se puede cambiar por sombra horneada |
 
 Contexto: `Docs/superpowers/plans/2026-12-04-m1-pendientes-video-04-12.md`.
