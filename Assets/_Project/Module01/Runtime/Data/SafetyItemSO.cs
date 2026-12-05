@@ -69,6 +69,15 @@ namespace RideSafe.Module01
                  "vacío, la tarjeta se queda sin imagen y la maquetación decide qué poner.")]
         [SerializeField] private Sprite _thumbnail;
 
+        [Tooltip("Cómo se enseña en el pedestal si el tamaño común no le sirve (T11). Todo a cero = lo de siempre.")]
+        [SerializeField] private ItemPresentation _presentation;
+
+        /// <summary>Tamaño, giro inicial y distancia en el pedestal; ceros = lo de siempre.</summary>
+        public ItemPresentation Presentation => _presentation;
+
+        /// <summary>Solo para tests.</summary>
+        public void ConfigurePresentationForTests(ItemPresentation presentation) => _presentation = presentation;
+
         /// <summary>
         /// El render del elemento para la cuadrícula de tarjetas (documento del equipo,
         /// 2026-11-04: «el render/imagen del EPP es el protagonista, el texto compacto»).

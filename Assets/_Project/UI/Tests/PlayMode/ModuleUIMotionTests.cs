@@ -102,14 +102,45 @@ namespace RideSafe.UI.Tests
             Assert.AreEqual(1f, Alpha(_a), 1e-3f);
         }
 
+        /// <summary>PO, 2026-12-04: «cuando termine el fadeout de la pantalla inicia el fadein de la siguiente».</summary>
         [UnityTest]
-        public IEnumerator Cambiar_de_panel_apaga_el_anterior_al_instante()
+        public IEnumerator Cambiar_de_panel_primero_sale_el_anterior_y_luego_entra_el_nuevo()
         {
             _module.Show("A");
-            yield return null;
+            yield return new WaitForSecondsRealtime(UITokens.Motion.PanelEnter + .1f);
             _module.Show("B");
-            Assert.IsFalse(_a.activeSelf, "dos paneles no animan a la vez");
-            Assert.IsTrue(_b.activeSelf);
+            Assert.AreEqual("B", _module.Current, "la lógica no espera a la animación");
+            Assert.IsTrue(_b.activeSelf, "el nuevo ya está activo");
+            Assert.AreEqual(0f, Alpha(_b), 1e-4f, "pero invisible mientras sale el anterior");
+            Assert.IsFalse(_b.GetComponent<CanvasGroup>().blocksRaycasts, "y no se pulsa todavía");
+
+            yield return new WaitForSecondsRealtime(UITokens.Motion.PanelExit * .5f);
+            Assert.IsTrue(_a.activeSelf);
+            Assert.Less(Alpha(_a), 1f, "el anterior se está desvaneciendo");
+            Assert.AreEqual(0f, Alpha(_b), 1e-4f, "dos paneles nunca se ven moviéndose a la vez");
+
+            yield return new WaitForSecondsRealtime(UITokens.Motion.PanelExit * .5f + .05f);
+            Assert.IsFalse(_a.activeSelf, "el anterior terminó de irse");
+
+            yield return new WaitForSecondsRealtime(UITokens.Motion.PanelEnter + .1f);
+            Assert.AreEqual(1f, Alpha(_b), 1e-3f, "y el nuevo terminó de entrar");
+            Assert.IsTrue(_b.GetComponent<CanvasGroup>().blocksRaycasts);
+        }
+
+        /// <summary>Quien mide o pulsa un panel (el grabador del demo) sabe cuándo terminó de moverse.</summary>
+        [UnityTest]
+        public IEnumerator Mientras_un_panel_sale_o_entra_el_modulo_esta_en_transicion()
+        {
+            Assert.IsFalse(_module.IsTransitioning, "quieto antes de mostrar nada");
+            _module.Show("A");
+            Assert.IsTrue(_module.IsTransitioning, "entrando");
+            yield return new WaitForSecondsRealtime(UITokens.Motion.PanelEnter + .1f);
+            Assert.IsFalse(_module.IsTransitioning, "ya entró");
+
+            _module.HideAll();
+            Assert.IsTrue(_module.IsTransitioning, "saliendo");
+            yield return new WaitForSecondsRealtime(UITokens.Motion.PanelExit + .1f);
+            Assert.IsFalse(_module.IsTransitioning, "ya salió");
         }
 
         [Test]
@@ -117,6 +148,7 @@ namespace RideSafe.UI.Tests
         {
             ModuleUI.InstantTransitions = true;
             _module.Show("A");
+            Assert.IsFalse(_module.IsTransitioning);
             _module.HideAll();
             Assert.IsFalse(_a.activeSelf);
         }

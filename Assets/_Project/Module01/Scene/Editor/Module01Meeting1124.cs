@@ -83,10 +83,10 @@ public static class Module01Meeting1124
         ExamFeedback feedback = experience.GetComponent<ExamFeedback>() ?? experience.gameObject.AddComponent<ExamFeedback>();
         var to = new SerializedObject(feedback);
         to.FindProperty("_experience").objectReferenceValue = experience;
-        foreach (string field in new[] { "_runner", "_inspector", "_camera" })
+        // Sin _runner, _inspector ni _check: el chulito ya no sale al elegir (revisión 24-11, T6b).
+        foreach (string field in new[] { "_camera" })
             to.FindProperty(field).objectReferenceValue = from.FindProperty(field).objectReferenceValue
                 ?? throw new System.InvalidOperationException("Module01Experience sin " + field);
-        to.FindProperty("_check").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(CheckPrefab);
         to.FindProperty("_cross").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(CrossPrefab);
         to.ApplyModifiedPropertiesWithoutUndo();
         EditorSceneManager.MarkSceneDirty(experience.gameObject.scene);

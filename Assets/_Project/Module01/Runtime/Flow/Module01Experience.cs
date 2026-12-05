@@ -39,6 +39,8 @@ namespace RideSafe.Module01
         [SerializeField] private TheaterMode _theater;
         [Tooltip("Burbuja oscura alrededor de la cabeza mientras hay un punto del vehiculo abierto.")]
         [SerializeField] private FocusDome _focus;
+        [Tooltip("El logo de la pared bajo el que se centra la primera «¡Felicitaciones!» (T10).")]
+        [SerializeField] private Renderer _wallLogo;
         [Tooltip("Barra de salida del reporte final: «Continuar al Módulo 2» y «Repetir Módulo».")]
         [SerializeField] private GameObject _result;
 
@@ -144,13 +146,20 @@ namespace RideSafe.Module01
             _director.PersonalSectionCompleted += ShowPersonalReport;
             _director.VehicleSectionCompleted += ShowVehicleReport;
             _director.Finished += ShowModuleComplete;
-            _inspector.Accepted += _ => _navigation.SetActive(Phase == "Choosing");
-            _inspector.Declined += _ => _navigation.SetActive(Phase == "Choosing");
+            _inspector.Accepted += _ => _navigation.SetActive(Phase == "Choosing" && !_explaining);
+            _inspector.Declined += _ => _navigation.SetActive(Phase == "Choosing" && !_explaining);
+            // Actuar corta la voz de la sección sin pasar por su onFinished: la navegación vuelve igual.
+            onLearnerActs.AddListener(ReleaseNavigation);
+            // Los botones de estación cuelgan bajos: en la parada del logo la mesa queda más cerca que
+            // ellos y los tapaba (PO, 2026-12-04). Mismo arreglo que los subtítulos, en PC y en el visor.
+            SubtitleView.DrawOnTop(_navigation.transform);
             // Foco al revisar (Cindy, 2026-10-23): con el popup abierto se oscurece todo -el vehiculo
             // incluido- menos el popup y el pedestal, con fundido. Desde el 2026-10-26 tambien en las
             // mesas de EPP, para que destaque el elemento elegido: las tres quedan a 2,6 m o mas del
             // punto de vista y el radio es 1,6 (FocusDomeSceneTests).
             _inspector.Presenting += _ => { if (_focus != null) _focus.SetOn(true); };
+            // T9: abrir un objeto en los EPP retira la instrucción de la primera parada, y no vuelve.
+            _inspector.Presenting += _ => { if (!_director.InVehicleSection) _instructionKey = null; };
             _inspector.Presenting += _ => onLearnerActs.Invoke();
             _inspector.Accepted += _ => { if (_focus != null) _focus.SetOn(false); };
             _inspector.Declined += _ => { if (_focus != null) _focus.SetOn(false); };
@@ -303,11 +312,11 @@ namespace RideSafe.Module01
             // ✓ es primaria al confirmar una revisión del vehículo y neutral, igual que ✕, en los EPP (G2).
             _inspector.SetAcceptEmphasis(_director.InVehicleSection);
             // Durante la inspección no hay checklist completo: el encabezado lleva el progreso (G4, G10).
-            _sidebar.SetActive(!_director.InVehicleSection); _navigation.SetActive(true);
+            _sidebar.SetActive(!_director.InVehicleSection); _navigation.SetActive(!_explaining);
             // Sin estación anterior en la primera de cada sección, el botón no se enseña: ahí no
             // hacía nada (Cindy, 2026-10-21).
             if (_previousZoneButton != null) _previousZoneButton.gameObject.SetActive(!_director.IsFirstZone);
-            _instructionKey = _director.InVehicleSection ? VehicleSectionTitleKey : zone.TitleKey;
+            _instructionKey = _director.InVehicleSection ? VehicleSectionTitleKey : FirstStopHintKey();
             RefreshInstruction();
             RefreshInspectionProgress();
             Phase = "Choosing";
@@ -315,13 +324,35 @@ namespace RideSafe.Module01
             if (_director.InVehicleSection && !_vehicleIntroDone) { _vehicleIntroDone = true; onVehicleSectionStarted.Invoke(); }
         }
         private bool _vehicleIntroDone;
+
+        /// <summary>
+        /// Revisión 24-11, T9: en los EPP no hay cartel por estación. La instrucción sale una vez, en la
+        /// primera parada tras «Iniciar», y no vuelve: ni al regresar ni al repetir la sección. Se pone a
+        /// false solo con una sesión nueva.
+        /// </summary>
+        private bool _selectionHintShown;
+
+        public const string SelectionHintKey = "M1/Choose_Instruction";
+
+        private string FirstStopHintKey()
+        {
+            if (_selectionHintShown) return null;
+            _selectionHintShown = true;
+            return SelectionHintKey;
+        }
+
+        /// <summary>La regla del cartel, en un solo sitio: hay algo que decir, se puede ver y no hay ficha abierta.</summary>
+        private bool ShouldShowInstruction() =>
+            ShowsSign() && !string.IsNullOrEmpty(_instructionKey) && !_inspector.IsPresenting
+            && (Phase == "Choosing" || Phase == "Moving");
+
         private void RefreshInstruction()
         {
-            if (string.IsNullOrEmpty(_instructionKey)) return;
+            if (string.IsNullOrEmpty(_instructionKey)) { _instruction.SetActive(false); return; }
             bool vehicle = _director.InVehicleSection;
             _instructionText.text = vehicle
                 ? HeaderText(UIText.Resolve(_instructionKey))
-                : SignText(UIText.Resolve(_instructionKey), UIText.Resolve("M1/Choose_Instruction"));
+                : SignText(string.Empty, UIText.Resolve(_instructionKey));
             // El contador va en el margen derecho del texto: el cartel (HugText) cuenta ese margen al abrazarlo.
             Vector4 margin = _instructionText.margin;
             _instructionText.margin = new Vector4(margin.x, margin.y,
@@ -329,7 +360,7 @@ namespace RideSafe.Module01
                 vehicle && _progressBar != null ? InspectionBarRoom : 0f);
             if (_inspectionCounter != null) _inspectionCounter.gameObject.SetActive(vehicle);
             if (_progressBar != null) _progressBar.gameObject.SetActive(vehicle);
-            _instruction.SetActive(ShowsSign() && (Phase == "Choosing" || Phase == "Moving"));
+            _instruction.SetActive(ShouldShowInstruction());
         }
 
         /// <summary>
@@ -388,18 +419,54 @@ namespace RideSafe.Module01
         /// aire entre los dos. Antes iban a 112 % y 100 %, pegados: se leían como un solo párrafo.
         /// </summary>
         public static string SignText(string title, string instruction) =>
+            string.IsNullOrEmpty(title) ? instruction :
             "<line-height=" + SignTitleLineHeight + "%><b><size=" + SignTitleSize + "%>" + title + "</size></b>\n</line-height>" +
             "<size=" + SignInstructionSize + "%><alpha=#" + SignInstructionAlpha + ">" + instruction;
 
         public const int SignTitleSize = 128, SignTitleLineHeight = 150, SignInstructionSize = 90;
         public const string SignInstructionAlpha = "B3";
 
+        private bool _explaining;
+
+        /// <summary>
+        /// Mientras suena la explicación de la sección no hay «Continuar» ni «Estación anterior»: se
+        /// saltaba la voz sin oírla (PO, 2026-12-04). Lo llaman el onStarted de esas voces
+        /// (Module01Review1130.WireExplanationGate); al acabar, <see cref="ReleaseNavigation"/>.
+        /// </summary>
+        public void HoldNavigation()
+        {
+            _explaining = true;
+            _navigation.SetActive(false);
+        }
+
+        /// <summary>La explicación acabó o el aprendiz actuó: vuelve la navegación de estación.</summary>
+        public void ReleaseNavigation() => _explaining = false;
+
+        /// <summary>Si la navegación está retenida por una explicación en curso.</summary>
+        public bool NavigationHeld => _explaining;
+
+        private GazeFollower _subtitleFollower;
+        private bool? _vehicleSubtitles;
+
+        /// <summary>T12: en la inspección del vehículo, los subtítulos por encima de la bici; fuera, donde siempre.</summary>
+        private void RefreshSubtitleProfile()
+        {
+            bool vehicle = _director.InVehicleSection && (Phase == "Choosing" || Phase == "Moving");
+            if (_vehicleSubtitles == vehicle || _subtitles == null) return;
+            if (_subtitleFollower == null) _subtitleFollower = _subtitles.GetComponentInParent<GazeFollower>(true);
+            if (_subtitleFollower == null) _subtitleFollower = _subtitles.GetComponentInChildren<GazeFollower>(true);
+            if (_subtitleFollower == null) return;
+            _vehicleSubtitles = vehicle;
+            (vehicle ? SubtitleProfile.Vehicle : SubtitleProfile.Default).ApplyTo(_subtitleFollower);
+        }
+
         private void Update()
         {
+            RefreshSubtitleProfile();
             if (Phase == "Choosing")
             {
-                _navigation.SetActive(!_inspector.IsPresenting);
-                _instruction.SetActive(ShowsSign() && !_inspector.IsPresenting);
+                _navigation.SetActive(!_inspector.IsPresenting && !_explaining);
+                _instruction.SetActive(ShouldShowInstruction());
                 // El checklist tambien se aparta mientras hay un objeto en el pedestal.
                 // Al bajarlo para liberar el centro del campo visual paso a solaparse con el
                 // popup de confirmacion -lo caza AssertHudDoesNotOverlap-, y ademas mientras
@@ -662,6 +729,11 @@ namespace RideSafe.Module01
             Phase = phase;
             _binding.Module.Show(AchievementPanel);
             RectTransform panel = _binding.Module.Get<RectTransform>(AchievementPanel);
+            // T10: solo la felicitación de los EPP va bajo el logo; las demás, en su sitio de siempre.
+            RectTransform card = AchievementCard(panel);
+            if (!_achievementRest.HasValue) _achievementRest = card.anchoredPosition;
+            card.anchoredPosition = _achievementRest.Value;
+            if (phase == "Congrats" && _wallLogo != null) StartCoroutine(AlignBelowLogo(card));
             // En el cierre, «Módulo 1 completado» ya dice el módulo: la etiqueta no lo repite.
             TMP_Text tag = Find<TMP_Text>(panel, "ModuleTag");
             if (tag != null) tag.gameObject.SetActive(showTag);
@@ -675,6 +747,31 @@ namespace RideSafe.Module01
             if (button != null) Label(button.GetComponentInChildren<TMP_Text>(true), buttonKey);
             Image icon = Find<Image>(panel, "Award");
             if (icon != null) icon.gameObject.SetActive(award);
+        }
+
+        private Vector2? _achievementRest;
+
+        /// <summary>Nombre de la caja visible dentro del panel de logro, que ocupa toda la pantalla (UIAchievementPanel).</summary>
+        public const string AchievementCardName = "AchievementPanel";
+
+        /// <summary>La caja que se ve; el panel de logro es un contenedor de pantalla completa.</summary>
+        public static RectTransform AchievementCard(RectTransform panel)
+        {
+            var card = panel.Find(AchievementCardName) as RectTransform;
+            return card != null ? card : panel;
+        }
+
+        /// <summary>Un fotograma después de abrirla: el canvas ya está delante de la cabeza.</summary>
+        private IEnumerator AlignBelowLogo(RectTransform panel)
+        {
+            yield return null;
+            if (Phase != "Congrats")
+                yield break;
+            // El ojo es la cámara de la que cuelga el canvas (en PC, Desktop Camera): Camera.main
+            // puede ser la del visor, a otra altura, y la tarjeta caía detrás de la mesa.
+            Camera eye = panel.GetComponentInParent<Camera>();
+            if (eye == null) eye = Camera.main;
+            AlignBelowMark.Apply(panel, _wallLogo, eye);
         }
 
         /// <summary>El punto coral que acompaña a la etiqueta «Módulo 1 · …» (UIModules.Module01).</summary>

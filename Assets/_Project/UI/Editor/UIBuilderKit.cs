@@ -40,7 +40,7 @@ namespace RideSafe.UI.EditorTools
     {
         public const float FrameW = 1002f;
         public const float FrameH = 556f;
-        public const float WorldScale = 0.002f;
+        public const float WorldScale = UITokens.WorldUnitMeters;
         private const float k_Pad = 16f;
 
         // The brand colours come from UITokens, the single source shared with runtime code (plan G14);

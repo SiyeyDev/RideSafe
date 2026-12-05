@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using RideSafe.Module01.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -159,6 +160,89 @@ namespace RideSafe.Module01.Tests
             CollectionAssert.DoesNotContain(names, "freno_de_disco");
         }
 
+        // ---- Revisión 24-11, T7: seis puntos, anclajes por pieza y contorno del podio ---------------
+
+        private static VehicleProfiles.Definition Def(string suffix) =>
+            VehicleProfiles.Definitions.First(d => d.AssetSuffix == suffix);
+
+        [Test]
+        public void La_transmision_delinea_en_el_podio_cadena_y_platos_sin_pedales()
+        {
+            IReadOnlyList<string> podium = Profile(EbikePath).PodiumOutlinePartsFor("point_drivetrain");
+            CollectionAssert.IsSubsetOf(new[] { "cadena", "plato_grande", "plato_pequeño" }, podium);
+            CollectionAssert.DoesNotContain(podium, "pedales", "en el podio se delinea el kit de arrastre, no las bielas");
+            string[] names = Profile(EbikePath).PodiumModelFor("point_drivetrain")
+                .GetComponentsInChildren<MeshFilter>(true).Select(f => f.name).ToArray();
+            CollectionAssert.IsSubsetOf(podium, names, "el modelo del podio trae lo que se delinea");
+        }
+
+        [TestCase("point_brakes", true)]
+        [TestCase("point_drivetrain", true)]
+        [TestCase("point_steering", false)]
+        [TestCase("point_electrics", false)]
+        public void En_el_podio_se_delinea_solo_lo_declarado(string itemId, bool outlined) =>
+            Assert.AreEqual(outlined, Profile(EbikePath).PodiumOutlinePartsFor(itemId).Count > 0);
+
+        [Test]
+        public void Los_frenos_de_la_patineta_siguen_delineando_sus_manetas_en_el_podio() =>
+            CollectionAssert.AreEquivalent(new[] { "freno_de", "freno_iz" }, Profile(ScooterPath).PodiumOutlinePartsFor("point_brakes"));
+
+        [Test]
+        public void La_bici_tiene_anclajes_por_pieza_y_la_patineta_no()
+        {
+            IReadOnlyDictionary<string, Vector3> bike = Def("Ebike").MountOverrides;
+            foreach (string point in new[] { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_drivetrain", "point_lights" })
+            {
+                Assert.IsTrue(bike.ContainsKey(point), point);
+                Vector3 f = bike[point];
+                Assert.That(f.x, Is.InRange(0f, 1f), point);
+                Assert.That(f.y, Is.InRange(0f, 1f), point);
+                Assert.That(f.z, Is.InRange(0f, 1f), point);
+            }
+            Assert.AreEqual(0, Def("Escooter").MountOverrides.Count, "la patineta no cambia");
+        }
+
+        /// <summary>
+        /// La caja de una pieza es la de su propia malla: el 'tenedor' lleva colgando la rueda, la luz y
+        /// la pantalla, y con ellas el aro de la dirección flotaba en el aire sobre la rueda (captura de
+        /// la Fase 2, 2026-12-04).
+        /// </summary>
+        [Test]
+        public void La_caja_del_tenedor_no_incluye_la_rueda_que_cuelga_de_el()
+        {
+            Transform root = Profile(EbikePath).Model.transform;
+            Transform fork = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "tenedor");
+            Transform wheel = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "llanta_delantera");
+            Assert.IsTrue(wheel.IsChildOf(fork), "el FBX cambió: la rueda ya no cuelga del tenedor");
+            Bounds forkBox = Module01VehicleStaging.PartBounds(root, fork);
+            Bounds wheelBox = Module01VehicleStaging.PartBounds(root, wheel);
+            Assert.Less(forkBox.size.x, wheelBox.size.x * .8f, "la caja del tenedor abarca la rueda");
+        }
+
+        /// <summary>El aro de las ruedas va en la cubierta, no entre los radios (captura de la Fase 2).</summary>
+        [Test]
+        public void El_aro_de_las_ruedas_va_en_la_banda_de_la_cubierta() =>
+            Assert.GreaterOrEqual(Def("Ebike").MountOverrides["point_wheels"].y, .9f);
+
+        /// <summary>Revisión 24-11, T8 (05:04-06:28): frenos y eléctrico tenían la misma miniatura.</summary>
+        [Test]
+        public void Frenos_y_electrico_no_comparten_encuadre()
+        {
+            VehicleProfiles.Definition bike = Def("Ebike");
+            PartShot? brakes = bike.ShotFor("point_brakes"), electrics = bike.ShotFor("point_electrics");
+            Assert.IsTrue(brakes.HasValue && electrics.HasValue);
+            CollectionAssert.AreNotEquivalent(brakes.Value.FocusParts, electrics.Value.FocusParts);
+            Assert.AreNotEqual(brakes.Value.Yaw, electrics.Value.Yaw);
+        }
+
+        [Test]
+        public void Los_demas_puntos_conservan_su_encuadre()
+        {
+            foreach (string point in new[] { "point_steering", "point_wheels", "point_lights", "point_drivetrain" })
+                Assert.IsFalse(Def("Ebike").ShotFor(point).HasValue, point);
+            Assert.IsFalse(Def("Escooter").ShotFor("point_brakes").HasValue, "la patineta no cambia");
+        }
+
         /// <summary>
         /// Los frenos de la patineta van al podio con el manubrio de arriba, como los de la bici
         /// (cliente, 2026-11-19): sin ruedas, y con las manetas que se delinean.
@@ -212,10 +296,11 @@ namespace RideSafe.Module01.Tests
 
             CollectionAssert.AreEqual(new[] { "tenedor" }, ebike.PartNamesFor("point_steering"));
             CollectionAssert.AreEqual(new[] { "freno_de", "freno_iz" }, ebike.PartNamesFor("point_brakes"));
-            // Solo las llantas, sin rines ni radios (cliente, 2026-11-11).
+            // Solo las llantas, sin rines ni radios (cliente, 2026-11-11). La trasera primero: es la que
+            // el giro deja fuera del checklist, y el aro va en su lateral (revisión 24-11, T7).
             CollectionAssert.AreEqual(new[] { "rueda_tracera1", "caucho" }, ebike.PartNamesFor("point_wheels"));
             CollectionAssert.AreEqual(new[] { "luz_delantera", "luz_tracera" }, ebike.PartNamesFor("point_lights"));
-            CollectionAssert.AreEqual(new[] { "display", "pantalla" }, ebike.PartNamesFor("point_electrics"));
+            CollectionAssert.AreEqual(new[] { "pantalla", "display" }, ebike.PartNamesFor("point_electrics"));
         }
 
         /// <summary>

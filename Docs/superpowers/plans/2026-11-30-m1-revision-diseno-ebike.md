@@ -12,7 +12,7 @@
 **Tech Stack:**
 - Unity **6000.5.4f1**, baseline fijo del proyecto (`ProjectSettings/ProjectVersion.txt`, desde `95933f91`)
 - URP
-- AutoHand XRPlayer + Oculus XR Plugin
+- AutoHand XRPlayer + OpenXR (`OpenXRLoader`; corregido 2026-12-04)
 - TextMeshPro
 - I2 Localization
 - NUnit (Unity Test Framework)
@@ -93,7 +93,7 @@ Sustituye las decisiones «Mezcla» (contorno) y «no tocar los efectos» de la 
   - `PackageManagerSettings.asset`
   - los ajustes de OpenXR
   - `packages-lock.json`
-- **OpenXR:** el XR del proyecto es **Oculus XR Plugin** (OculusLoader + AutoHand). `com.unity.xr.openxr` está en el manifest, pero no se activa como loader ni se encienden perfiles de interacción. Si se reserializan sus ajustes, solo se revisa el diff.
+- **XR (corregido 2026-12-04):** el loader activo es **`OpenXRLoader`** (sin paquete Oculus desde ff43a4d6), con AutoHand. No se toca la configuración XR; `OpenXRPackageSettings.asset` no se commitea si su diff es solo reserialización. `com.unity.xr.openxr` está en el manifest, pero no se activa como loader ni se encienden perfiles de interacción. Si se reserializan sus ajustes, solo se revisa el diff.
 - **Sin modelado 3D ni assets 3D nuevos.** Se pueden usar las mallas existentes para contornos y resaltados.
 - **Sin puntuación numérica nueva.** Los pesos siguen sin definir.
 - **Seis puntos en la e-bike, cinco en la patineta**, según la revisión más reciente.
@@ -1343,7 +1343,7 @@ Solo se usan las mallas existentes: el contorno es el casco invertido de `Inspec
 | Dirección | `tenedor`, en su parte alta (unión de potencia y tubo de dirección). Mount inicial `(.5,.92,.5)` | `tenedor` (corte en las botellas: fuera de alcance) |
 | Frenos | `freno_de`, en la punta de la maneta visible. Mount inicial `(.5,.5,.9)` | `freno_de`, `freno_iz` (sin el mando eléctrico); en el podio las dos manetas |
 | Eléctrico | `display`, en el botón o la pantalla. Mount inicial `(.5,.6,.5)` | `display`, `pantalla` |
-| Llantas | `caucho` primero (cubierta delantera), en su lateral. Mount inicial `(.5,.75,1)` | `caucho`, `rueda_tracera1`, contorno fino |
+| Llantas | **Implementado: `rueda_tracera1` primero** (la delantera cae bajo el checklist en cockpit; reemplaza el valor inicial `caucho`). Mount `(.5,.95,1)`, en la banda de la cubierta | `caucho`, `rueda_tracera1`, contorno fino |
 | Transmisión | `pedales`, en la zona del plato, del lado de la transmisión. Mount inicial `(.5,.5,1)` | bici: `pedales`; podio (`PF_Podium_Drivetrain_Ebike`): `cadena`, `plato_grande`, `plato_pequeño` |
 | Luces | `luz_delantera`, en el faro. Mount inicial `(.5,.5,.5)` | `luz_delantera`, `luz_tracera` (una sola comprobación en el resumen, ya es así) |
 
@@ -1699,3 +1699,5 @@ public ItemPresentation Presentation => _presentation;
 | Aprobación visual | T14 |
 | Contador y resumen, miniaturas | T2, T8 |
 | 06:48 Tarjeta 2 simplificada | T3 |
+
+> **Nota 2026-12-04 — «6 ✓ simultáneos»:** sin cambio de runtime. La inspección es por estación (ZoneRunner limpia los aros al cambiar), así que el checkpoint se valida como: encabezado 06/06, 6 segmentos de progreso, ✓ en los puntos visibles de cada estación, resumen final con los seis y sin estado colgado.

@@ -33,8 +33,8 @@ namespace RideSafe.Narration
         [SerializeField] private string _resourceFolder = "Sounds/Module1";
         [Tooltip("File names without extension, played in this order.")]
         [SerializeField] private List<string> _lines = new List<string>();
-        [Tooltip("Language folder used when I2 reports no language.")]
-        [SerializeField] private string _fallbackLanguage = "Español";
+        [Tooltip("Language folder used when I2 reports no language or the clip is missing: English, the default of every session (PO, 2026-12-04).")]
+        [SerializeField] private string _fallbackLanguage = "English";
         [Tooltip("Silence between one line and the next.")]
         [SerializeField] private float _gapSeconds = 0.4f;
         [SerializeField] private AudioSource _audio;

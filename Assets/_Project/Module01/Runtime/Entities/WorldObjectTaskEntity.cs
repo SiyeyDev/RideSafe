@@ -84,6 +84,12 @@ namespace RideSafe.Module01
 
         public void Confirm() => SelectionConfirmed?.Invoke(this);
 
+        /// <summary>
+        /// Solo para tests: avisa de un cambio de foco sin un puntero del EventSystem. No toca
+        /// <see cref="IsFocused"/>, que cuenta punteros reales.
+        /// </summary>
+        public void RaiseFocusForTests(bool focused) => FocusChanged?.Invoke(this, focused);
+
         protected override void OnDestroy()
         {
             _pointersInside.Clear();

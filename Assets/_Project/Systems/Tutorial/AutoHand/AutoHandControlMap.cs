@@ -1,3 +1,4 @@
+using Autohand;
 using Autohand.Demo;
 
 namespace RideSafe.Tutorial.AutoHand
@@ -8,6 +9,19 @@ namespace RideSafe.Tutorial.AutoHand
     /// </summary>
     public static class AutoHandControlMap
     {
+        /// <summary>
+        /// AutoHand's controller link for a hand: the one XRPlayer reads buttons from and vibrates.
+        /// Null for the head, or while that controller is not connected.
+        /// </summary>
+        public static XRHandControllerLink LinkFor(XRNodeRole hand)
+        {
+            if (hand == XRNodeRole.LeftHand)
+                return HandControllerLink.handLeft as XRHandControllerLink;
+            if (hand == XRNodeRole.RightHand)
+                return HandControllerLink.handRight as XRHandControllerLink;
+            return null;
+        }
+
         public static ControllerControl ToControl(CommonButton button)
         {
             switch (button)

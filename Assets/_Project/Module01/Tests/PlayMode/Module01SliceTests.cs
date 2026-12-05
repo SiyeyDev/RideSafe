@@ -112,6 +112,9 @@ namespace RideSafe.Module01.Tests
         private IEnumerator Demo(string vehicle, bool omitHelmet = false, string folder = null)
         {
             _demo = true;
+            // El video muestra lo que ve el aprendiz: con los fundidos entre pantallas (PO,
+            // 2026-12-04). El SetUp los apagó para las pruebas que miden en el mismo fotograma.
+            ModuleUI.InstantTransitions = false;
             _demoVehicle = folder ?? vehicle;
             var recorder = new GameObject("DemoRecorder").AddComponent<DemoRecorder>();
             try
@@ -189,10 +192,23 @@ namespace RideSafe.Module01.Tests
                         if (before.Playing && (!playing || before.Clip != a.clip))
                             _audio.WriteLine($"stop\t{t:F3}\t{before.Clip.name}");
                         if (playing && (!before.Playing || before.Clip != a.clip))
-                            _audio.WriteLine($"start\t{t:F3}\t{a.clip.name}\t{a.volume:F2}");
+                            _audio.WriteLine($"start\t{t:F3}\t{a.clip.name}\t{a.volume:F2}\t{ClipPath(a.clip)}");
                         _seen[a] = (a.clip, playing);
                     }
                 }
+            }
+
+            /// <summary>
+            /// La ruta real del clip que sonó: el mismo nombre existe en English/ y Español/, y antes de
+            /// elegir idioma suena el inglés. El montaje (mux_demo.py) usa esta ruta y no adivina.
+            /// </summary>
+            private static string ClipPath(AudioClip clip)
+            {
+#if UNITY_EDITOR
+                return UnityEditor.AssetDatabase.GetAssetPath(clip);
+#else
+                return string.Empty;
+#endif
             }
 
             private void OnDestroy()
@@ -377,6 +393,11 @@ namespace RideSafe.Module01.Tests
             else
                 CollectionAssert.AreEqual(new[] { "cockpit", "wheels", "drivetrain", "visibility" }, vehicleZones,
                     "La bici suma la transmisión.");
+            // Revisión 24-11, Fase 2: capturas del checkpoint en el recorrido real de la bici.
+            bool phase2Shots = !omitHelmet && vehicleId == "ebike";
+            int vehiclePoints = _director.SelectedVehicle.InspectionZones.Sum(z => z.Items.Count);
+            int vehicleAnswered = 0;
+            bool partialShot = false;
             foreach (string zoneId in zones)
             {
                 yield return WaitFor(() => _director.CurrentZone != null && _director.CurrentZone.ZoneId == zoneId && Object.FindAnyObjectByType<Module01Experience>().Phase == "Choosing" && Field<CanvasGroup>(Object.FindAnyObjectByType<GuidedTour>(), "_fade").alpha == 0, "Llegada a " + zoneId);
@@ -406,6 +427,9 @@ namespace RideSafe.Module01.Tests
                     string here = zoneId;
                     yield return Press(_binding.Module.transform, "PreviousZoneButton");
                     yield return WaitFor(() => _director.CurrentZone.ZoneId == zones[0] && Object.FindAnyObjectByType<Module01Experience>().Phase == "Choosing", "Estacion anterior vuelve a " + zones[0]);
+                    // Revisión 24-11, T9: la instrucción de EPP no vuelve al regresar a la primera parada.
+                    Assert.IsFalse(Field<GameObject>(Object.FindAnyObjectByType<Module01Experience>(), "_instruction").activeInHierarchy,
+                        "La instrucción de EPP volvió al regresar a " + zones[0]);
                     yield return Press(_binding.Module.transform, "NextZoneButton");
                     yield return WaitFor(() => _director.CurrentZone.ZoneId == here && Object.FindAnyObjectByType<Module01Experience>().Phase == "Choosing" && Field<CanvasGroup>(Object.FindAnyObjectByType<GuidedTour>(), "_fade").alpha == 0, "De vuelta en " + here);
                 }
@@ -435,6 +459,9 @@ namespace RideSafe.Module01.Tests
                     var stage = Object.FindAnyObjectByType<VehicleStage>();
                     if (stage != null) yield return WaitFor(() => !stage.IsTurning, "El vehiculo deja de girar en " + zoneId);
                     AssertInspectionCues(zoneId, vehicleId);
+                    AssertSubtitlesClearVehicle(stage);
+                    if (phase2Shots && zoneId == vehicleZones[0])
+                        yield return CapturePhase2Focus();
                     // Las dos piezas que hoy se delinean: el tren delantero en cockpit y la
                     // rueda en wheels. El casco invertido se abre en las aristas duras y eso no
                     // lo dice ningun assert, hay que mirarlo.
@@ -446,10 +473,14 @@ namespace RideSafe.Module01.Tests
                     if (zoneId == "visibility") yield return Capture("vehiculo-visibility");
                 }
                 var experience = Object.FindAnyObjectByType<Module01Experience>();
+                AssertStationNavigation(experience, zoneId);
                 // El encabezado del vehículo es sección + progreso (G4): se ve con o sin subtítulos.
                 // La instrucción de los EPP sigue la preferencia de subtítulos.
-                Assert.AreEqual(subtitles || _director.InVehicleSection, Field<GameObject>(experience, "_instruction").activeInHierarchy,
-                    _director.InVehicleSection ? "El encabezado de inspección no se ve" : "La preferencia de subtitulos no se conserva");
+                // Revisión 24-11, T9: en los EPP la instrucción sale una sola vez, en la primera parada.
+                bool instructionHere = _director.InVehicleSection || (subtitles && zoneId == zones[0]);
+                Assert.AreEqual(instructionHere, Field<GameObject>(experience, "_instruction").activeInHierarchy,
+                    _director.InVehicleSection ? "El encabezado de inspección no se ve"
+                    : zoneId == zones[0] ? "La instrucción de EPP no sale en la primera parada" : "Cartel persistente en " + zoneId);
                 // One extra per table so the report shows every status: an optional item («No
                 // necesario») in the clean run, a hazard («Incorrecto») in the one that is already
                 // critical for the missing helmet.
@@ -469,11 +500,12 @@ namespace RideSafe.Module01.Tests
                     var stage = Field<Transform>(_inspector, "_stage");
                     Assert.Greater(stage.childCount, 0, "No aparece el modelo");
                     var model = stage.GetChild(0);
-                    // Lo que aparece es un objeto con volumen, o el signo de los puntos del
-                    // vehiculo que no tienen pieza. Lo que NO puede aparecer es una esfera
-                    // blanca, ni el pedestal vacio.
+                    // Lo que aparece es un objeto con volumen, o el aro pendiente de los puntos
+                    // del vehiculo que no tienen pieza (T4). Lo que NO puede aparecer es una
+                    // esfera blanca, ni el pedestal vacio.
                     bool solido = model.GetComponentsInChildren<Renderer>().Any(r => r.enabled);
-                    bool signo = model.GetComponentsInChildren<TMP_Text>().Any(t => t.enabled && t.text == "!");
+                    Texture aroPendiente = MarkerTextures.For(MarkerStyles.For(MarkerState.Pending));
+                    bool signo = model.GetComponentsInChildren<UnityEngine.UI.RawImage>().Any(i => i.enabled && i.texture == aroPendiente);
                     Assert.IsTrue(solido || signo, "El pedestal no ensena nada para " + item.ItemId);
                     Assert.IsFalse(model.GetComponentsInChildren<MeshFilter>()
                         .Any(mf => mf.sharedMesh != null && mf.sharedMesh.name.StartsWith("Sphere")),
@@ -526,10 +558,25 @@ namespace RideSafe.Module01.Tests
                     Assert.IsFalse(_inspector.IsPresenting, "El boton no cerro el inspector");
                     Assert.IsFalse(focus.IsOn, "Al responder, el foco se apaga");
                     Assert.AreEqual(take, _binding.PreparationList.Contains(item.ItemId));
-                    // Chulito y RightExam al elegir, sea bueno o malo; nada al decir que no (Daniel, 2026-11-24).
-                    if (take) AssertFeedback(fx, fxBefore, "CompleteFX", "RightExam_SFX", item.ItemId);
-                    else Assert.AreSame(fxBefore, fx.LastSpawned, "Salio el chulito sin elegir " + item.ItemId);
+                    // Elegir no juzga (revision 24-11, T6b): ni chulito ni particulas, elija o no. La X
+                    // de reprobar sigue; la confirmacion es el SFX neutro y la haptica.
+                    Assert.AreSame(fxBefore, fx.LastSpawned, "Salio un efecto al responder " + item.ItemId);
                     Assert.AreEqual(zoneId, _director.CurrentZone.ZoneId, "La zona avanzo antes de pulsar continuar");
+                    if (_director.InVehicleSection)
+                        vehicleAnswered++;
+                }
+                if (phase2Shots && _director.InVehicleSection)
+                {
+                    // Al responder, la burbuja de foco se apaga con fundido: se espera a que acabe.
+                    var dome = Object.FindAnyObjectByType<FocusDome>();
+                    yield return WaitFor(() => dome.CurrentAlpha < .001f, "La burbuja de foco se apaga");
+                    if (!partialShot && vehicleAnswered >= 2 && vehicleAnswered < vehiclePoints)
+                    {
+                        partialShot = true;
+                        yield return Capture("f2-3-revisados-" + vehicleAnswered);
+                    }
+                    if (vehicleAnswered == vehiclePoints)
+                        yield return Capture("f2-4-todos-revisados");
                 }
                 AssertHudDoesNotOverlap();   // ahora sin presentar: vuelven navegacion e instruccion
                 yield return Press(_binding.Module.transform, "NextZoneButton");
@@ -741,6 +788,7 @@ namespace RideSafe.Module01.Tests
                 "La insignia es del cierre del módulo, no de cada sección.");
             yield return Capture(_director.InVehicleSection ? "felicitacion-vehiculo" : "felicitacion-epp");
             AssertTextIsLegible("felicitación");
+            AssertCardBelowLogo(experience, panel);
             yield return Press(panel, "ContinueButton");
         }
         /// <summary>
@@ -1227,6 +1275,62 @@ namespace RideSafe.Module01.Tests
                 }
         }
 
+        /// <summary>
+        /// PO, 2026-12-04: mientras suena la explicación de la sección no se ve «Continuar» (se saltaba la
+        /// voz), y los botones de estación se dibujan sobre el mundo (la mesa del logo los tapaba).
+        /// </summary>
+        private void AssertStationNavigation(Module01Experience experience, string zoneId)
+        {
+            var navigation = Field<GameObject>(experience, "_navigation");
+            if (experience.NavigationHeld)
+                Assert.IsFalse(navigation.activeInHierarchy, "«Continuar» se ve mientras suena la explicación en " + zoneId);
+            foreach (Graphic graphic in navigation.GetComponentsInChildren<Graphic>(true))
+            {
+                Material material = graphic is TMP_Text text ? text.fontMaterial : graphic.material;
+                Assert.AreEqual((int)UnityEngine.Rendering.CompareFunction.Always, material.GetInt("unity_GUIZTestMode"),
+                    graphic.name + " de la navegación no se dibuja sobre el mundo: la mesa lo tapa.");
+            }
+        }
+
+        /// <summary>T10: la primera felicitación, centrada bajo el logo de la pared y sin tocarlo.</summary>
+        private void AssertCardBelowLogo(Module01Experience experience, RectTransform panel)
+        {
+            var logo = Field<Renderer>(experience, "_wallLogo");
+            Assert.IsNotNull(logo, "La felicitación no tiene el logo de la pared (Fase 3 sin aplicar).");
+            Bounds visible = logo.bounds;
+            visible.SetMinMax(new Vector3(visible.min.x, AlignBelowMark.VisibleBottom(logo), visible.min.z), visible.max);
+            Rect mark = ScreenRect(visible), card = ScreenRect(Module01Experience.AchievementCard(panel));
+            // Y que la mesa no la corte: el botón queda por encima del canto del tablero.
+            Assert.Greater(card.yMin, Screen.height * .25f, "La felicitación baja hasta la mesa: " + card);
+            Assert.AreEqual(mark.center.x, card.center.x, Screen.width * .03f,
+                "La felicitación no está centrada bajo el logo: " + card + " frente a " + mark);
+            Assert.LessOrEqual(card.yMax, mark.yMin + 1f, "La felicitación tapa el logo: " + card + " frente a " + mark);
+        }
+
+        /// <summary>T12: en la inspección del vehículo los subtítulos no tapan la bici.</summary>
+        private void AssertSubtitlesClearVehicle(VehicleStage stage)
+        {
+            var experience = Object.FindAnyObjectByType<Module01Experience>();
+            var view = Field<SubtitleView>(experience, "_subtitles");
+            if (stage == null || stage.ActiveModel == null || view == null) return;
+            var box = Field<GameObject>(view, "_visuals").transform as RectTransform;
+            var renderers = stage.ActiveModel.GetComponentsInChildren<Renderer>().Where(r => r.enabled).ToArray();
+            if (box == null || renderers.Length == 0) return;
+            Bounds bike = renderers[0].bounds;
+            foreach (Renderer r in renderers) bike.Encapsulate(r.bounds);
+            Rect sub = ScreenRect(box), model = ScreenRect(bike);
+            Assert.IsFalse(sub.Overlaps(model), "Los subtítulos tapan la bici: " + sub + " sobre " + model);
+        }
+
+        private Rect ScreenRect(Bounds bounds)
+        {
+            var pts = Enumerable.Range(0, 8).Select(i => (Vector2)_camera.WorldToScreenPoint(bounds.center + Vector3.Scale(bounds.extents,
+                new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f)))).ToArray();
+            float x0 = pts.Min(p => p.x), x1 = pts.Max(p => p.x);
+            float y0 = pts.Min(p => p.y), y1 = pts.Max(p => p.y);
+            return new Rect(x0, y0, x1 - x0, y1 - y0);
+        }
+
         private Rect ScreenRect(RectTransform rect)
         {
             var corners = new Vector3[4];
@@ -1268,7 +1372,8 @@ namespace RideSafe.Module01.Tests
             Assert.IsTrue(popup.Contains(name.min) && popup.Contains(name.max),
                 "El nombre se sale del popup: " + name + " fuera de " + popup);
             Assert.Less(popup.yMax, Lowest(model), string.Format(
-                "El modelo tapa el popup (el modelo baja a y={0:0})", Lowest(model)));
+                "El modelo tapa el popup (el modelo baja a y={0:0}) en {1}", Lowest(model),
+                _inspector.Current != null ? _inspector.Current.ItemId : "?"));
         }
 
         /// <summary>Las 8 esquinas, no el centro: una caja con fondo proyecta más alto y más bajo que su centro.</summary>
@@ -1316,12 +1421,25 @@ namespace RideSafe.Module01.Tests
         private IEnumerator ClickGraphic(RectTransform rect)
         {
             if (_demo) yield return DemoPause();
+            yield return PanelsSettle();
             yield return null; yield return null;
             Canvas.ForceUpdateCanvases();
             AssertVisible(rect);
             var canvas = rect.GetComponentInParent<Canvas>();
             Vector2 point = RectTransformUtility.WorldToScreenPoint(canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _camera, rect.TransformPoint(rect.rect.center));
             yield return Dispatch(point, rect.gameObject);
+            yield return PanelsSettle();
+        }
+
+        /// <summary>
+        /// Espera a que ningún panel se esté desvaneciendo. Sin efecto con
+        /// <see cref="ModuleUI.InstantTransitions"/>; en el demo, que graba las transiciones reales
+        /// (PO, 2026-12-04), lo que se mide o se pulsa después ya está quieto y a la vista.
+        /// </summary>
+        private static IEnumerator PanelsSettle()
+        {
+            yield return WaitFor(() => Object.FindObjectsByType<ModuleUI>(FindObjectsSortMode.None).All(m => !m.IsTransitioning),
+                "Los paneles siguen en transicion", 3);
         }
         private IEnumerator ClickWorld(WorldObjectTaskEntity entity)
         {
@@ -1376,6 +1494,7 @@ namespace RideSafe.Module01.Tests
                 }
             }
             yield return Dispatch(p, entity.gameObject);
+            yield return PanelsSettle();
             // Y se vuelve a mirar al frente: los paneles de la parada se leen con la cabeza recta.
             Vector3 ahead = _camera.transform.forward;
             ahead.y = 0f;
@@ -1615,10 +1734,34 @@ namespace RideSafe.Module01.Tests
             }
         }
 
+        /// <summary>
+        /// Revisión 24-11, Fase 2 (T5): con todo pendiente, y luego con el rayo sobre un punto —un evento
+        /// de puntero de verdad, como en <see cref="AssertInspectionCues"/>—: su aro enfocado, el nombre en
+        /// el callout y su contorno azul. Al soltarlo el callout se va.
+        /// </summary>
+        private IEnumerator CapturePhase2Focus()
+        {
+            yield return Capture("f2-1-pendientes");
+            SafetyItemSO item = _director.CurrentZone.Items.First();
+            var entity = Object.FindObjectsByType<WorldObjectTaskEntity>(FindObjectsSortMode.None).Single(e => e.ItemId == item.ItemId);
+            var marker = entity.GetComponent<InspectionMarker>();
+            var pointer = new PointerEventData(EventSystem.current);
+            ExecuteEvents.ExecuteHierarchy(entity.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+            yield return new WaitForSecondsRealtime(FeedbackTiming.FocusEntry + .1f);
+            Assert.IsTrue(marker.IsCalloutVisible && marker.IsLabelVisible, "Con foco, el aro dice el nombre de " + item.ItemId);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(marker.LabelText) || marker.LabelText.StartsWith("M1/"),
+                "Callout sin nombre traducido: " + marker.LabelText);
+            yield return Capture("f2-2-foco-nombre");
+            ExecuteEvents.ExecuteHierarchy(entity.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+            yield return null;
+            Assert.IsFalse(marker.IsCalloutVisible, "Sin foco, el callout de " + item.ItemId + " se va");
+        }
+
         private IEnumerator Capture(string name)
         {
             const string folder = "Docs/verification/module01";
             System.IO.Directory.CreateDirectory(folder);
+            yield return PanelsSettle();
             // En -batchmode no hay Game View y ScreenCapture no escribe nada: se renderiza la
             // cámara principal —con su stack, donde vive la UI— a una textura.
             if (Application.isBatchMode)

@@ -10,6 +10,21 @@ namespace RideSafe.Module01.Tests
     /// </summary>
     public class VehicleMountTests
     {
+        /// <summary>
+        /// Revisión 24-11, T7: el anclaje va en una fracción de la caja de la <b>pieza</b>, con el eje
+        /// largo del <b>vehículo</b>: una maneta es más ancha que larga y no por eso cambia la «u».
+        /// </summary>
+        [Test]
+        public void En_la_pieza_la_u_sigue_el_eje_largo_del_vehiculo()
+        {
+            Bounds vehicle = new Bounds(Vector3.zero, new Vector3(2f, 1f, .5f));      // largo en X
+            Bounds lever = new Bounds(new Vector3(.5f, .8f, 0f), new Vector3(.05f, .02f, .2f)); // más ancha que larga
+            Vector3 p = Module01VehicleStaging.MountPositionInPart(lever, vehicle, new Vector3(.5f, .5f, .9f));
+            Assert.AreEqual(.5f, p.x, 1e-5f, "u en el centro del largo de la pieza");
+            Assert.AreEqual(.8f, p.y, 1e-5f);
+            Assert.AreEqual(lever.min.z + .9f * lever.size.z, p.z, 1e-5f, "w hacia la punta de la maneta");
+        }
+
         [Test]
         public void Con_el_eje_largo_en_X_la_u_va_a_lo_largo_de_X()
         {

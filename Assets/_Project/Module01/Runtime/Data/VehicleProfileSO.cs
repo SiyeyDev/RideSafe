@@ -131,6 +131,33 @@ namespace RideSafe.Module01
                 _podiumModels.Add(new PodiumModel { ItemId = itemId, Model = model });
         }
 
+        [Tooltip("Piezas que se delinean en el modelo del podio de cada punto. Sin entrada, ninguna.")]
+        [SerializeField] private List<PartBinding> _podiumOutlineParts = new List<PartBinding>();
+
+        /// <summary>
+        /// Las piezas que se delinean en el podio de ese punto (revisión 24-11, T7): las manetas de los
+        /// frenos, el kit de arrastre. Vacío = el podio no se delinea, ya se mueve.
+        /// </summary>
+        public IReadOnlyList<string> PodiumOutlinePartsFor(string itemId)
+        {
+            List<string> names = new List<string>();
+            string wanted = Normalize(itemId);
+            if (wanted.Length == 0 || _podiumOutlineParts == null)
+                return names;
+            foreach (PartBinding binding in _podiumOutlineParts)
+                if (binding != null && Normalize(binding.ItemId) == wanted && !string.IsNullOrWhiteSpace(binding.PartName))
+                    names.Add(binding.PartName.Trim());
+            return names;
+        }
+
+        /// <summary>Usado por el montador del vehículo y por los tests.</summary>
+        public void ConfigurePodiumOutlineParts(IEnumerable<(string ItemId, string PartName)> parts)
+        {
+            _podiumOutlineParts = new List<PartBinding>();
+            foreach ((string itemId, string partName) in parts)
+                _podiumOutlineParts.Add(new PartBinding { ItemId = itemId, PartName = partName });
+        }
+
         [Tooltip("Video que explica la revisión de este vehículo, tras «Mi Elección».")]
         [SerializeField] private VideoClip _explanationVideo;
 

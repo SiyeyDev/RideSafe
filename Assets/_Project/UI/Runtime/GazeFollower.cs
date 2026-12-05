@@ -74,6 +74,17 @@ namespace RideSafe.UI
             _yawOffsetDegrees = yawDegrees;
         }
 
+        /// <summary>Lo lleva a su sitio de descanso ya, sin deslizarse.</summary>
+        public void SnapToRest()
+        {
+            if (!ResolveHead())
+                return;
+            _velocity = Vector3.zero;
+            _following = false;
+            transform.position = RestingPosition();
+            FaceHead();
+        }
+
         private bool ResolveHead()
         {
             if (_head != null)

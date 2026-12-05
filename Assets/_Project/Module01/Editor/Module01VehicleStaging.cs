@@ -115,7 +115,7 @@ namespace RideSafe.Module01.Editor
         /// Le pone a cada punto su <see cref="InspectionHighlight"/> con el material del
         /// contorno, y escribe en cada perfil qué pieza le toca. Idempotente.
         /// </summary>
-        private static void WireOutlines(VehicleProfileSO[] profiles)
+        public static void WireOutlines(VehicleProfileSO[] profiles)
         {
             Material outline = AssetDatabase.LoadAssetAtPath<Material>(OutlineMaterialPath);
             if (outline == null)
@@ -144,6 +144,7 @@ namespace RideSafe.Module01.Editor
                             Debug.LogError($"[Module01] {profile.name}: no carga el modelo del podio {m.ModelFile} de {m.Item}.");
                         return (m.Item, model);
                     }).Where(m => m.model != null).ToArray());
+                profile.ConfigurePodiumOutlineParts(definition.PodiumOutlineParts ?? new (string, string)[0]);
                 EditorUtility.SetDirty(profile);
                 Debug.Log($"[Module01] {profile.name}: {table.Length} pieza(s) a delinear"
                           + (table.Length == 0 ? " (sin piezas declaradas: todo al signo)." : ": "
@@ -160,7 +161,7 @@ namespace RideSafe.Module01.Editor
                 Undo.RecordObject(highlight, "Contorno del punto");
                 // Blanco con halo azulado lo que toca, «limpio y tecnológico» (cliente, Excel 11-13,
                 // imagen de referencia); verde lo resuelto, como el signo.
-                highlight.ConfigureForTests(outline, InspectionHighlight.DefaultActiveColor, new Color(.46f, .83f, .54f, .9f));
+                highlight.ConfigureForTests(outline);
                 EditorUtility.SetDirty(highlight);
                 wired++;
             }
@@ -320,6 +321,84 @@ namespace RideSafe.Module01.Editor
         /// no cuadran con la caja de hoy (se ajustaron a mano), y recalcular uno solo lo descuadraría.
         /// </summary>
         public static void MountOnPartCenter(string pointId)
+        {
+            MountOnPartBoundsCenter(pointId);
+        }
+
+        /// <summary>
+        /// Dónde cae una fracción <c>(u, v, w)</c> de la caja de una pieza, en el espacio del vehículo:
+        /// <c>u</c> sigue el eje largo <b>del vehículo</b> (no el de la pieza: una maneta es más ancha
+        /// que larga), <c>v</c> la altura y <c>w</c> el ancho. Revisión 24-11, T7.
+        /// </summary>
+        public static Vector3 MountPositionInPart(Bounds partLocal, Bounds vehicleLocal, Vector3 uvw)
+        {
+            Vector3 fraction = vehicleLocal.size.z > vehicleLocal.size.x
+                ? new Vector3(uvw.z, uvw.y, uvw.x)
+                : uvw;
+            return partLocal.min + Vector3.Scale(partLocal.size, fraction);
+        }
+
+        /// <summary>
+        /// Lleva el mount de un punto a una fracción de la caja de su primera pieza, solo en el
+        /// vehículo de <paramref name="profile"/>. Reescribe el mount existente (con Undo); en runtime
+        /// <c>VehicleStage.MoveToPart</c> lo deja donde cae, porque ya está dentro de la pieza.
+        /// </summary>
+        public static void MountOnPart(VehicleProfileSO profile, string pointId, Vector3 fraction)
+        {
+            GameObject model = profile == null || profile.Model == null ? null : Find(profile.Model.name);
+            Transform mount = model == null ? null : model.transform.Find("mount_" + pointId);
+            string partName = profile == null ? string.Empty : profile.PartNameFor(pointId);
+            Transform part = mount == null || string.IsNullOrEmpty(partName) ? null
+                : model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == partName);
+            if (part == null)
+                throw new System.InvalidOperationException($"{(profile != null ? profile.name : "?")}: sin mount_{pointId} o sin la pieza '{partName}'.");
+
+            Transform root = model.transform;
+            Bounds partLocal = PartBounds(root, part);
+            Bounds vehicleLocal = LocalBounds(root, root.GetComponentsInChildren<MeshFilter>(true));
+            Vector3 before = mount.position;
+            Undo.RecordObject(mount, "Mover el punto de la e-bike");
+            mount.position = root.TransformPoint(MountPositionInPart(partLocal, vehicleLocal, fraction));
+            EditorUtility.SetDirty(mount);
+            Debug.Log($"[Module01] mount_{pointId} de {model.name}: {before:F3} -> {mount.position:F3} ({fraction} de '{partName}')");
+        }
+
+        /// <summary>
+        /// La caja de la malla de <paramref name="part"/>, en el espacio de <paramref name="root"/>; sin lo
+        /// que cuelga de ella —el 'tenedor' lleva la rueda, la luz y la pantalla—. Una pieza sin malla
+        /// propia (un grupo) usa la de sus hijos.
+        /// </summary>
+        public static Bounds PartBounds(Transform root, Transform part)
+        {
+            MeshFilter own = part.GetComponent<MeshFilter>();
+            return own != null && own.sharedMesh != null
+                ? LocalBounds(root, new[] { own })
+                : LocalBounds(root, part.GetComponentsInChildren<MeshFilter>(true));
+        }
+
+        /// <summary>La caja de <paramref name="filters"/>, en el espacio de <paramref name="root"/>.</summary>
+        private static Bounds LocalBounds(Transform root, IEnumerable<MeshFilter> filters)
+        {
+            bool any = false;
+            Bounds bounds = default;
+            foreach (MeshFilter filter in filters)
+            {
+                if (filter.sharedMesh == null || filter.name == InspectionHighlight.OutlineName)
+                    continue;
+                Bounds mesh = filter.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = mesh.center + Vector3.Scale(mesh.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    Vector3 local = root.InverseTransformPoint(filter.transform.TransformPoint(corner));
+                    if (!any) { bounds = new Bounds(local, Vector3.zero); any = true; }
+                    else bounds.Encapsulate(local);
+                }
+            }
+            return bounds;
+        }
+
+        private static void MountOnPartBoundsCenter(string pointId)
         {
             foreach (VehicleProfileSO profile in VehicleProfiles.LoadAll())
             {

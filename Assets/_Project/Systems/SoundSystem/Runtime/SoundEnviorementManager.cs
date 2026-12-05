@@ -17,6 +17,9 @@ public class SoundEnviorementManager : MonoBehaviour
         if (_instance == null)
         {
             _instance = this;
+            // DontDestroyOnLoad solo vale en la raiz; en la escena puede vivir dentro de una carpeta.
+            if (transform.parent != null)
+                transform.SetParent(null, true);
             DontDestroyOnLoad(gameObject); // No destroy
             LoadSounds(); // Load Sound Defaults
         }
@@ -92,7 +95,16 @@ public class SoundEnviorementManager : MonoBehaviour
         {
             { DefaultSounds.Congratulations, Resources.Load<ScriptableSoundData>("SO_DataSound_Congratulations") },
             { DefaultSounds.Wrong, Resources.Load<ScriptableSoundData>("SO_DataSound_Wrong") },
-            { DefaultSounds.TaskInProcess, Resources.Load<ScriptableSoundData>("SO_DataSound_TaskInExecution") }
+            { DefaultSounds.TaskInProcess, Resources.Load<ScriptableSoundData>("SO_DataSound_TaskInExecution") },
+            // Modulo 1 (revision 24-11, T6c): SFX de la capa de inspeccion.
+            { DefaultSounds.M1_UiSelect, Resources.Load<ScriptableSoundData>("SO_DataSound_M1_UiSelect") },
+            { DefaultSounds.M1_FocusStable, Resources.Load<ScriptableSoundData>("SO_DataSound_M1_FocusStable") },
+            { DefaultSounds.M1_InspectionOpen, Resources.Load<ScriptableSoundData>("SO_DataSound_M1_InspectionOpen") },
+            { DefaultSounds.M1_Registered, Resources.Load<ScriptableSoundData>("SO_DataSound_M1_Registered") },
+            { DefaultSounds.M1_ItemAdded, Resources.Load<ScriptableSoundData>("SO_DataSound_M1_ItemAdded") },
+            { DefaultSounds.M1_ItemRemoved, Resources.Load<ScriptableSoundData>("SO_DataSound_M1_ItemRemoved") },
+            { DefaultSounds.M1_SectionTransition, Resources.Load<ScriptableSoundData>("SO_DataSound_M1_SectionTransition") },
+            { DefaultSounds.M1_ModuleComplete, Resources.Load<ScriptableSoundData>("SO_DataSound_M1_ModuleComplete") }
         };
     }
 
@@ -113,6 +125,16 @@ public class SoundEnviorementManager : MonoBehaviour
         Congratulations = 1,
         Wrong = 2,
         TaskInProcess = 3,
+
+        // Modulo 1 (revision 24-11, T6c). Al final y sin renumerar: los valores viven serializados.
+        M1_UiSelect = 10,
+        M1_FocusStable = 11,
+        M1_InspectionOpen = 12,
+        M1_Registered = 13,
+        M1_ItemAdded = 14,
+        M1_ItemRemoved = 15,
+        M1_SectionTransition = 16,
+        M1_ModuleComplete = 17,
     }
 
 }

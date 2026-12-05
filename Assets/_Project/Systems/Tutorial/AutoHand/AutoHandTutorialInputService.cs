@@ -214,14 +214,7 @@ namespace RideSafe.Tutorial.AutoHand
             return true;
         }
 
-        private static XRHandControllerLink LinkFor(XRNodeRole hand)
-        {
-            if (hand == XRNodeRole.LeftHand)
-                return HandControllerLink.handLeft as XRHandControllerLink;
-            if (hand == XRNodeRole.RightHand)
-                return HandControllerLink.handRight as XRHandControllerLink;
-            return null;
-        }
+        private static XRHandControllerLink LinkFor(XRNodeRole hand) => AutoHandControlMap.LinkFor(hand);
 
         /// <summary>Reports an unmapped action once per id, then stays quiet (CASE 04).</summary>
         private bool TryGetState(ActionId action, out ActionState state)

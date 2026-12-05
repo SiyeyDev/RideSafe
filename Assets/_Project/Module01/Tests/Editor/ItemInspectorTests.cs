@@ -322,7 +322,7 @@ namespace RideSafe.Module01.Tests
             Track(point);
             InspectionHighlight highlight = point.AddComponent<InspectionHighlight>();
             Material outline = new Material(Shader.Find("RideSafe/Inspection Outline"));
-            highlight.ConfigureForTests(outline, Color.white, Color.green);
+            highlight.ConfigureForTests(outline);
             highlight.BindParts(new[] { Pieza("freno_de"), Pieza("freno_iz") });
             Transform podium = Pieza("frenos", "freno_de", "freno_iz");
 
@@ -339,14 +339,6 @@ namespace RideSafe.Module01.Tests
             Assert.IsTrue(shown.GetComponentsInChildren<MeshRenderer>(true).Any(r => r.name.StartsWith("frenos")), "Falta el manubrio en el podio.");
             Object.DestroyImmediate(outline);
         }
-
-        /// <summary>Lo del podio no se resalta, ya se mueve; solo las manetas sobre el manubrio de la bici (PO, 2026-11-19).</summary>
-        [TestCase("point_brakes", true)]
-        [TestCase("point_steering", false)]
-        [TestCase("point_drivetrain", false)]
-        [TestCase("point_electrics", false)]
-        public void En_el_podio_solo_se_delinean_las_manetas(string itemId, bool outlined) =>
-            Assert.AreEqual(outlined, ZoneRunner.OutlinedOnPodium(itemId));
 
         [Test]
         public void Las_piezas_de_un_punto_van_juntas_en_el_pedestal_no_a_la_distancia_de_la_bici()

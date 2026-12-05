@@ -49,7 +49,8 @@ namespace RideSafe.Module01.Editor
             // 'epps' trae los del artista, en su sitio (Module01ArtEpp); 'Module01_Spawned', los «!».
             new Folder("--- EPP ---", null, "epps", "Module01_Spawned"),
             new Folder("--- UI ---", null, "PF_VideoScreen", "PF_Subtitles", "TutorialHelp"),
-            new Folder("--- LOGICA ---", null, "Module01", "Module01_Anchors", "Narration"),
+            // El SoundEnviorementManager se suelta a la raíz en su Awake: DontDestroyOnLoad lo exige.
+            new Folder("--- LOGICA ---", null, "Module01", "Module01_Anchors", "Narration", "SoundEnviorementManager"),
         };
 
         [MenuItem("RideSafe/Escena/Ordenar el Hierarchy por función")]

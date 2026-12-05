@@ -15,9 +15,8 @@ namespace RideSafe.Module01.Tests
         private readonly List<Object> _objects = new List<Object>();
         private InspectionHighlight _highlight;
         private Transform _rear, _front;
-
-        private static readonly Color Active = new Color(1f, .42f, .05f, 1f);
-        private static readonly Color Resolved = new Color(.46f, .83f, .54f, .9f);
+        private Material _material;
+        private Mesh _mesh;
 
         [SetUp]
         public void SetUp()
@@ -32,7 +31,9 @@ namespace RideSafe.Module01.Tests
             GameObject point = new GameObject("point_wheels");
             _objects.Add(point);
             _highlight = point.AddComponent<InspectionHighlight>();
-            _highlight.ConfigureForTests(material, Active, Resolved);
+            _highlight.ConfigureForTests(material);
+            _material = material;
+            _mesh = mesh;
         }
 
         [TearDown]
@@ -64,11 +65,12 @@ namespace RideSafe.Module01.Tests
         }
 
         [Test]
-        public void El_punto_en_revision_enciende_todos_sus_contornos_en_naranja()
+        public void El_punto_en_revision_enciende_todos_sus_contornos_en_azul()
         {
             _highlight.BindParts(new[] { _rear, _front });
             _highlight.SetHighlighted(true);
             _highlight.SetFocused(true);
+            _highlight.TickForTests(FeedbackTiming.OutlineFade);
 
             foreach (Transform part in new[] { _rear, _front })
             {
@@ -77,7 +79,7 @@ namespace RideSafe.Module01.Tests
                 MaterialPropertyBlock block = new MaterialPropertyBlock();
                 outline.GetPropertyBlock(block);
                 Color color = block.GetColor("_OutlineColor");
-                Assert.AreEqual(0f, Vector4.Distance(Active, color), 1e-3f, part.name);
+                Assert.AreEqual(0f, Vector4.Distance(InspectionOutlineStyle.FocusCore, color), 1e-3f, part.name);
             }
         }
 
@@ -148,6 +150,46 @@ namespace RideSafe.Module01.Tests
             Assert.IsTrue(_highlight.BindParts(new[] { _rear }));
             Assert.AreEqual(1, _rear.Find(InspectionHighlight.OutlineName)
                 .GetComponent<MeshRenderer>().sharedMaterials.Length);
+        }
+
+        private static MaterialPropertyBlock BlockOf(InspectionHighlight highlight)
+        {
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            highlight.Outline.GetPropertyBlock(block);
+            return block;
+        }
+
+        /// <summary>
+        /// La e-bike entera revisada (T6): seis contornos a la vez. Finos, translúcidos y con el halo
+        /// mínimo, para que la bici se siga viendo debajo y dos vecinos no se sumen en una mancha.
+        /// </summary>
+        [Test]
+        public void Con_seis_revisados_cada_pieza_sigue_legible()
+        {
+            List<InspectionHighlight> six = new List<InspectionHighlight>();
+            for (int i = 0; i < 6; i++)
+            {
+                GameObject point = new GameObject("point_" + i);
+                _objects.Add(point);
+                InspectionHighlight h = point.AddComponent<InspectionHighlight>();
+                h.ConfigureForTests(_material);
+                h.Bind(Part("pieza_" + i, new Vector3(i, 2f, 0f), _mesh));
+                six.Add(h);
+            }
+            foreach (InspectionHighlight h in six)
+            {
+                h.SetHighlighted(true);
+                h.SetResolved(true);
+                h.TickForTests(FeedbackTiming.OutlineFade);
+            }
+            foreach (InspectionHighlight h in six)
+            {
+                MaterialPropertyBlock block = BlockOf(h);
+                Assert.IsTrue(h.IsOutlineVisible);
+                Assert.LessOrEqual(block.GetFloat("_OutlineWidth"), InspectionOutlineStyle.ResolvedWidth + 1e-6f, "fino: no tapa la pieza");
+                Assert.Less(block.GetColor("_OutlineColor").a, .6f, "translúcido: la pieza se ve debajo");
+                Assert.LessOrEqual(block.GetColor("_GlowColor").a, InspectionOutlineStyle.ResolvedGlow.a + 1e-4f, "halo mínimo: no se suma con el vecino");
+            }
         }
     }
 }

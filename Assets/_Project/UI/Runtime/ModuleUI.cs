@@ -51,6 +51,12 @@ namespace RideSafe.UI
 
         private readonly Dictionary<GameObject, Coroutine> _tweens = new Dictionary<GameObject, Coroutine>();
 
+        /// <summary>True while any panel is fading in or out; false once every panel is settled.</summary>
+        public bool IsTransitioning => _tweens.Count > 0;
+
+        /// <summary>Panels fading out: they finish leaving even if the module is disabled.</summary>
+        private readonly HashSet<GameObject> _leaving = new HashSet<GameObject>();
+
         private bool Animates => _animateTransitions && !InstantTransitions && Application.isPlaying && isActiveAndEnabled;
 
         private void OnEnable()
@@ -60,34 +66,69 @@ namespace RideSafe.UI
                 Show(_startPanel);
         }
 
-        /// <summary>Shows one panel by id and hides the rest.</summary>
+        /// <summary>
+        /// Shows one panel by id and hides the rest. Animated, the panel on screen fades out first and
+        /// only then the next one fades in (PO, 2026-12-04: «cuando termine el fadeout inicia el fadein»),
+        /// so two panels are never seen moving at once (G8). The flow never waits: <see cref="Current"/>
+        /// changes now, and the incoming panel is already active (only invisible and not clickable).
+        /// </summary>
         public void Show(string panelId)
         {
-            bool found = false;
-            for (int i = 0; i < _panels.Count; i++)
-            {
-                bool match = _panels[i].Id == panelId;
-                found |= match;
-                GameObject root = _panels[i].Root;
-                if (root == null)
-                    continue;
-                // The panel being left goes at once: two panels never animate together (G8).
-                StopTween(root);
-                bool wasShown = root.activeSelf;
-                root.SetActive(match);
-                if (match && Animates && !wasShown)
-                    _tweens[root] = StartCoroutine(Enter(root));
-                else if (match)
-                    Settle(root);
-            }
-
-            if (!found)
+            int target = _panels.FindIndex(p => p.Id == panelId);
+            if (target < 0)
             {
                 Debug.LogError("[RideSafe.UI] Module '" + name + "' has no panel '" + panelId + "'.", this);
                 return;
             }
+
+            bool anyLeaving = false;
+            for (int i = 0; i < _panels.Count; i++)
+            {
+                GameObject root = _panels[i].Root;
+                if (i == target || root == null || !root.activeSelf)
+                    continue;
+                anyLeaving |= Leave(root);
+            }
+
+            GameObject shown = _panels[target].Root;
+            if (shown != null)
+                Arrive(shown, anyLeaving);
             Current = panelId;
             onPanelShown.Invoke(panelId);
+        }
+
+        /// <summary>Takes a panel off screen; true if it is fading out (so the next one waits).</summary>
+        private bool Leave(GameObject root)
+        {
+            if (!Animates)
+            {
+                StopTween(root);
+                root.SetActive(false);
+                return false;
+            }
+            if (_leaving.Contains(root))
+                return true;               // already on its way out: let it finish
+            CancelTween(root);
+            _tweens[root] = StartCoroutine(Exit(root));
+            return true;
+        }
+
+        private void Arrive(GameObject root, bool afterExit)
+        {
+            bool wasShown = root.activeSelf && !_leaving.Contains(root);
+            bool settled = wasShown && !_tweens.ContainsKey(root);
+            CancelTween(root);
+            if (!Animates || settled)
+            {
+                root.SetActive(true);
+                Settle(root);
+                return;
+            }
+            CanvasGroup group = Group(root);
+            if (!root.activeSelf)
+                group.alpha = 0f;
+            root.SetActive(true);
+            _tweens[root] = StartCoroutine(Enter(root, afterExit ? UITokens.Motion.PanelExit : 0f));
         }
 
         public void HideAll()
@@ -97,11 +138,10 @@ namespace RideSafe.UI
                 GameObject root = _panels[i].Root;
                 if (root == null)
                     continue;
-                StopTween(root);
-                if (Animates && root.activeSelf)
-                    _tweens[root] = StartCoroutine(Exit(root));
+                if (root.activeSelf)
+                    Leave(root);
                 else
-                    root.SetActive(false);
+                    StopTween(root);
             }
             // The logic never waits for the motion: the panel is gone for the flow right now.
             Current = null;
@@ -129,32 +169,45 @@ namespace RideSafe.UI
             {
                 if (root == null)
                     continue;
-                bool leaving = root.TryGetComponent(out CanvasGroup group) && !group.blocksRaycasts;
-                if (leaving)
+                if (_leaving.Contains(root))
                     root.SetActive(false);
                 Settle(root);
             }
             _tweens.Clear();
+            _leaving.Clear();
         }
 
+        /// <summary>Stops a panel's motion and leaves it fully shown (or hidden, by its caller).</summary>
         private void StopTween(GameObject root)
         {
-            if (!_tweens.TryGetValue(root, out Coroutine running))
+            if (!_tweens.ContainsKey(root) && !_leaving.Contains(root))
                 return;
-            if (running != null)
-                StopCoroutine(running);
-            _tweens.Remove(root);
+            CancelTween(root);
             Settle(root);
         }
 
-        private System.Collections.IEnumerator Enter(GameObject root)
+        /// <summary>Stops a panel's motion where it is: the next one picks up from its current alpha.</summary>
+        private void CancelTween(GameObject root)
+        {
+            if (_tweens.TryGetValue(root, out Coroutine running) && running != null)
+                StopCoroutine(running);
+            _tweens.Remove(root);
+            _leaving.Remove(root);
+        }
+
+        private System.Collections.IEnumerator Enter(GameObject root, float delay)
         {
             CanvasGroup group = Group(root);
+            // Invisible and not clickable while the previous panel leaves.
+            group.blocksRaycasts = false;
+            for (float t = 0f; t < delay; t += Time.unscaledDeltaTime)
+                yield return null;
             group.blocksRaycasts = true;
+            float from = group.alpha;
             for (float t = 0f; t < UITokens.Motion.PanelEnter; t += Time.unscaledDeltaTime)
             {
                 float k = UITokens.Motion.EaseOut(t / UITokens.Motion.PanelEnter);
-                group.alpha = k;
+                group.alpha = Mathf.Lerp(from, 1f, k);
                 root.transform.localScale = Vector3.one * Mathf.Lerp(UITokens.Motion.PanelEnterScale, 1f, k);
                 yield return null;
             }
@@ -165,13 +218,16 @@ namespace RideSafe.UI
         private System.Collections.IEnumerator Exit(GameObject root)
         {
             CanvasGroup group = Group(root);
+            _leaving.Add(root);
             // A panel on its way out is not clickable: no double press while it fades.
             group.blocksRaycasts = false;
+            float from = group.alpha;
             for (float t = 0f; t < UITokens.Motion.PanelExit; t += Time.unscaledDeltaTime)
             {
-                group.alpha = 1f - t / UITokens.Motion.PanelExit;
+                group.alpha = from * (1f - UITokens.Motion.EaseOut(t / UITokens.Motion.PanelExit));
                 yield return null;
             }
+            _leaving.Remove(root);
             root.SetActive(false);
             Settle(root);
             _tweens.Remove(root);

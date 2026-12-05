@@ -66,14 +66,20 @@ namespace RideSafe.Module01.Tests
                 "El pedestal sigue fabricando la bola blanca de siempre.");
         }
 
+        /// <summary>
+        /// Revisión del 24-11 (plan T4): el «!» del pedestal pasa al aro pendiente, el mismo que
+        /// marca el punto en el mundo.
+        /// </summary>
         [Test]
-        public void Un_punto_sin_pieza_ensena_el_signo_de_exclamacion()
+        public void Un_punto_sin_pieza_ensena_el_aro_pendiente()
         {
             _inspector.Present(_sinModelo, null);
 
-            TMP_Text glifo = _stage.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault();
-            Assert.IsNotNull(glifo, "Sin pieza y sin signo, el pedestal se queda vacio.");
-            Assert.AreEqual("!", glifo.text);
+            UnityEngine.UI.RawImage aro = _stage.GetComponentsInChildren<UnityEngine.UI.RawImage>(true).FirstOrDefault();
+            Assert.IsNotNull(aro, "Sin pieza y sin signo, el pedestal se queda vacio.");
+            Assert.AreSame(MarkerTextures.For(MarkerStyles.For(MarkerState.Pending)), aro.texture);
+            Assert.AreEqual(MarkerStyles.Tint(MarkerStyles.PendingBlue), aro.color);
+            Assert.IsFalse(_stage.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "!"), "La «!» sigue en el pedestal.");
         }
 
         [Test]

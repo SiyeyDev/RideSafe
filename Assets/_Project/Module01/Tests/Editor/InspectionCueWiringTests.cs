@@ -43,7 +43,7 @@ namespace RideSafe.Module01.Tests
         {
             _point.AddComponent<InspectionMarker>();
             InspectionHighlight highlight = _point.AddComponent<InspectionHighlight>();
-            highlight.ConfigureForTests(_material, Color.red, Color.green);
+            highlight.ConfigureForTests(_material);
             highlight.Bind(_part.transform);
 
             IInspectionCue[] cues = _point.GetComponents<IInspectionCue>();
@@ -56,7 +56,7 @@ namespace RideSafe.Module01.Tests
         public void Avisar_por_la_interfaz_enciende_el_contorno()
         {
             InspectionHighlight highlight = _point.AddComponent<InspectionHighlight>();
-            highlight.ConfigureForTests(_material, Color.red, Color.green);
+            highlight.ConfigureForTests(_material);
             highlight.Bind(_part.transform);
 
             foreach (IInspectionCue cue in _point.GetComponents<IInspectionCue>())
@@ -76,7 +76,7 @@ namespace RideSafe.Module01.Tests
             _point.AddComponent<SphereCollider>();
             WorldObjectTaskEntity entity = _point.AddComponent<WorldObjectTaskEntity>();
             InspectionHighlight highlight = _point.AddComponent<InspectionHighlight>();
-            highlight.ConfigureForTests(_material, Color.red, Color.green);
+            highlight.ConfigureForTests(_material);
             highlight.Bind(_part.transform);
             highlight.SetHighlighted(true);
 
@@ -236,7 +236,7 @@ namespace RideSafe.Module01.Tests
             marker.ConfigureForTests(null, billboard.transform);
 
             highlight = go.AddComponent<InspectionHighlight>();
-            highlight.ConfigureForTests(_material, Color.red, Color.green);
+            highlight.ConfigureForTests(_material);
             return entity;
         }
 
@@ -314,19 +314,23 @@ namespace RideSafe.Module01.Tests
                 "sin pieza, el signo vuelve a ir con su punto: si no, se quedaba donde lo dejó la bici");
         }
 
-        /// <summary>Lo revisado se queda en verde también en el signo: ayuda a ver cuáles van ya.</summary>
+        /// <summary>Lo revisado se queda marcado también en el signo (✓ cyan): ayuda a ver cuáles van ya.</summary>
         [Test]
-        public void Revisado_el_signo_de_un_punto_con_pieza_queda_en_verde()
+        public void Revisado_el_signo_de_un_punto_con_pieza_queda_marcado()
         {
             _stage.Show(_ebike);
             _steeringMarker.SetHighlighted(true);
             _steeringMarker.SetResolved(true);
             _steeringHighlight.SetResolved(true);
+            _steeringHighlight.TickForTests(FeedbackTiming.OutlineFade);
 
-            // El verde del signo lo fijan los tests de InspectionMarker (aquí no lleva glifo).
+            // El ✓ del signo lo fijan los tests de InspectionMarker.
             Assert.IsTrue(_steeringMarker.IsVisible, "revisado, el signo se queda a la vista");
             Assert.IsTrue(_steeringMarker.IsResolved);
-            Assert.AreEqual(Color.green, _steeringHighlight.CurrentColor, "y el contorno, en el verde de resuelto");
+            // El bloque de propiedades guarda el color en lineal: la vuelta a gamma no es exacta.
+            Color expected = InspectionOutlineStyle.ResolvedCore, actual = _steeringHighlight.CurrentColor;
+            for (int c = 0; c < 4; c++)
+                Assert.AreEqual(expected[c], actual[c], 1e-3f, "y el contorno, en el cyan de revisado (canal " + c + ")");
         }
 
         [Test]

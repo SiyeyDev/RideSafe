@@ -25,6 +25,10 @@ namespace RideSafe.Module01
         /// </summary>
         public const float DisplaySize = .32f;
 
+        /// <summary>El lado mayor en el pedestal: el de su presentación, si la tiene; si no, <see cref="DisplaySize"/>.</summary>
+        public static float SizeFor(SafetyItemSO item) =>
+            item != null && item.Presentation.DisplaySize > 0f ? item.Presentation.DisplaySize : DisplaySize;
+
         [Tooltip("Dónde se instancia el objeto presentado.")]
         [SerializeField] private Transform _stage;
 
@@ -239,9 +243,16 @@ namespace RideSafe.Module01
                 {
                     Bounds bounds = BoundsOf(renderers);
                     float longest = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
-                    if (longest > 0) model.transform.localScale *= DisplaySize / longest;
+                    if (longest > 0) model.transform.localScale *= SizeFor(item) / longest;
+                    // T11: el giro inicial antes de centrar y apoyar, que cambia la caja; el giro
+                    // automático sigue desde ahí. La distancia extra aleja todo el conjunto.
+                    ItemPresentation presentation = item.Presentation;
+                    if (presentation.InitialYaw != 0f)
+                        model.transform.Rotate(_stage.up, presentation.InitialYaw, Space.World);
+                    if (presentation.ExtraDistance != 0f)
+                        _instance.transform.localPosition += Vector3.forward * presentation.ExtraDistance;
                     bounds = BoundsOf(renderers);
-                    model.transform.position += _stage.position - bounds.center;
+                    model.transform.position += _instance.transform.position - bounds.center;
                     if (_surface != null)
                         RestOnSurface(model.transform, BoundsOf(renderers));
                 }
@@ -376,38 +387,33 @@ namespace RideSafe.Module01
             VisibleMeshCopy.Of(renderers, rootName, _instance.transform);
 
         /// <summary>
-        /// El mismo <c>!</c> que marca el punto en el mundo, para los que no tienen ni modelo ni
-        /// pieza: el freno vive dentro del manubrio, la batería dentro del marco y el faro no
-        /// existe como objeto.
+        /// El mismo aro pendiente que marca el punto en el mundo (plan de la revisión del 24-11, T4:
+        /// antes era la «!»), para los que no tienen ni modelo ni pieza: el freno vive dentro del
+        /// manubrio, la batería dentro del marco y el faro no existe como objeto.
         /// </summary>
         private GameObject BuildGlyph()
         {
+            const float side = MarkerTextures.Size;
             GameObject go = new GameObject("Glyph", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(_instance.transform, false);
-            ((RectTransform)go.transform).sizeDelta = new Vector2(70f, 112f);
+            ((RectTransform)go.transform).sizeDelta = new Vector2(side, side);
             go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             // El escalado generico de Present mide Renderers, y un canvas no tiene: si no se
-            // escala aqui, el signo mide 112 METROS. Ya paso con el marcador del mundo.
-            go.transform.localScale = Vector3.one * (DisplaySize / 112f);
+            // escala aqui, el signo mide 128 METROS. Ya paso con el marcador del mundo.
+            go.transform.localScale = Vector3.one * (DisplaySize / side);
 
-            GameObject label = new GameObject("Text", typeof(RectTransform));
-            label.transform.SetParent(go.transform, false);
-            RectTransform rect = (RectTransform)label.transform;
+            GameObject ring = new GameObject("Ring", typeof(RectTransform));
+            ring.transform.SetParent(go.transform, false);
+            RectTransform rect = (RectTransform)ring.transform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
 
-            TMPro.TextMeshProUGUI text = label.AddComponent<TMPro.TextMeshProUGUI>();
-            // The brand font of the popup's header, not TMP's default (AutoHand's AmmoText here).
-            if (_nameLabel != null) text.font = _nameLabel.font;
-            text.text = "!";
-            text.fontSize = 82f; // Manrope's '!' at 86 asks 117.5 of height in a 112 box
-            text.fontStyle = TMPro.FontStyles.Bold;
-            text.alignment = TMPro.TextAlignmentOptions.Center;
-            text.raycastTarget = false;
-            text.color = new Color(1f, .42f, .05f, 1f);
-            text.outlineColor = new Color32(10, 20, 35, 255);
-            text.outlineWidth = .22f;
+            UnityEngine.UI.RawImage image = ring.AddComponent<UnityEngine.UI.RawImage>();
+            MarkerStyle pending = MarkerStyles.For(MarkerState.Pending);
+            image.texture = MarkerTextures.For(pending);
+            image.color = MarkerStyles.Tint(pending.Ring);
+            image.raycastTarget = false;
             return go;
         }
 

@@ -37,6 +37,12 @@ namespace RideSafe.UI
         /// <summary>1 px halo outside the ring and the ✓ so they read on the red bike and the grey garage.</summary>
         public static readonly Color RingHalo = Hex("#000000", .50f);
 
+        // ---- Part outline (spec v2, T6): thin blue on the aimed part, thin translucent cyan once reviewed.
+        public static readonly Color OutlineFocusCore = Hex("#9CCBFF", .95f);
+        public static readonly Color OutlineFocusGlow = Hex("#2F7BFF", .35f);
+        public static readonly Color OutlineResolvedCore = Hex("#3FE0FF", .45f);
+        public static readonly Color OutlineResolvedGlow = Hex("#3FE0FF", .12f);
+
         // ---- Focus hierarchy (G8) ------------------------------------------------------------
         public const float DimAlpha = .45f;
         public const float DimResolvedFactor = .5f;
@@ -45,12 +51,16 @@ namespace RideSafe.UI
         /// <summary>The kit's inner padding, in kit units.</summary>
         public const float Pad = 16f;
 
+        /// <summary>Metres per kit unit of a world-space panel (the approved kit's canvas scale).</summary>
+        public const float WorldUnitMeters = .002f;
+
         /// <summary>Motion grammar (G7): fade and scale only, no flashes, no bounce, no overshoot.</summary>
         public static class Motion
         {
-            public const float PanelEnter = .20f;
+            // Pantallas más suaves (PO, 2026-12-04): sale una entera y después entra la otra.
+            public const float PanelEnter = .35f;
             public const float PanelEnterScale = .96f;
-            public const float PanelExit = .14f;
+            public const float PanelExit = .30f;
             public const float StateTween = .15f;
             public const float OutlineFade = .15f;
             public const float CalloutLine = .18f;

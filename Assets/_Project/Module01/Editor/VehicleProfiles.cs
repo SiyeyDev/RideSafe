@@ -17,6 +17,28 @@ namespace RideSafe.Module01.Editor
     /// la patineta comparten la manera de revisar, pero son vehículos distintos.
     /// </para>
     /// </summary>
+    /// <summary>
+    /// El encuadre propio de la miniatura de un punto (revisión 24-11, T8): frenos y eléctrico salían
+    /// iguales. <c>Yaw</c> en grados alrededor de la vertical, con 0 = la cámara delante del morro y 180 =
+    /// detrás, donde va el ciclista; <c>Elevation</c> en radianes sobre la horizontal; <c>OrthoSize</c>
+    /// en metros; <c>FocusParts</c>, las piezas en las que se centra.
+    /// </summary>
+    public readonly struct PartShot
+    {
+        public PartShot(float yaw, float elevation, float orthoSize, params string[] focusParts)
+        {
+            Yaw = yaw;
+            Elevation = elevation;
+            OrthoSize = orthoSize;
+            FocusParts = focusParts ?? new string[0];
+        }
+
+        public float Yaw { get; }
+        public float Elevation { get; }
+        public float OrthoSize { get; }
+        public string[] FocusParts { get; }
+    }
+
     public static class VehicleProfiles
     {
         public const string DataFolder = "Assets/_Project/Module01/Data";
@@ -48,7 +70,10 @@ namespace RideSafe.Module01.Editor
         {
             public Definition(string assetSuffix, string contextValue, string modelFile, float sceneScale,
                               string videoPath, (string Id, float Yaw)[] zones, (string Item, string Part)[] parts,
-                              (string Item, string ModelFile)[] podiumModels = null)
+                              (string Item, string ModelFile)[] podiumModels = null,
+                              IReadOnlyDictionary<string, Vector3> mountOverrides = null,
+                              (string Item, string Part)[] podiumOutlineParts = null,
+                              (string Item, PartShot Shot)[] shots = null)
             {
                 AssetSuffix = assetSuffix;
                 ContextValue = contextValue;
@@ -58,7 +83,38 @@ namespace RideSafe.Module01.Editor
                 Zones = zones;
                 Parts = parts;
                 PodiumModels = podiumModels ?? new (string Item, string ModelFile)[0];
+                MountOverrides = mountOverrides ?? new Dictionary<string, Vector3>();
+                PodiumOutlineParts = podiumOutlineParts ?? new (string Item, string Part)[0];
+                Shots = shots ?? new (string Item, PartShot Shot)[0];
             }
+
+            /// <summary>Encuadres propios de la miniatura; los puntos sin entrada usan el de siempre.</summary>
+            public IReadOnlyList<(string Item, PartShot Shot)> Shots { get; }
+
+            /// <summary>El encuadre propio de ese punto, o null para el encuadre de siempre.</summary>
+            public PartShot? ShotFor(string pointId)
+            {
+                foreach ((string item, PartShot shot) in Shots)
+                    if (item == pointId)
+                        return shot;
+                return null;
+            }
+
+            /// <summary>
+            /// Dónde va el aro de cada punto en <b>este</b> vehículo, en fracciones de la caja de su
+            /// <b>primera pieza</b> (<c>u</c> a lo largo del vehículo, <c>v</c> en altura, <c>w</c> a lo
+            /// ancho). Manda sobre <see cref="Mounts"/>, que son fracciones del vehículo entero y ya no
+            /// cuadran con los mounts guardados (memoria del 22-11). Revisión 24-11, T7; los valores
+            /// son el punto de partida del plan, a ajustar con capturas y en Quest.
+            /// </summary>
+            public IReadOnlyDictionary<string, Vector3> MountOverrides { get; }
+
+            /// <summary>
+            /// Qué piezas se delinean en el modelo del podio de un punto. Sin entrada, nada: lo del
+            /// podio ya se mueve (PO, 2026-11-19). Las manetas de los frenos y el kit de arrastre de la
+            /// transmisión (revisión 24-11, T7).
+            /// </summary>
+            public IReadOnlyList<(string Item, string Part)> PodiumOutlineParts { get; }
 
             /// <summary>Sufijo del asset: <c>SO_VehicleProfile_{AssetSuffix}</c>.</summary>
             public string AssetSuffix { get; }
@@ -146,13 +202,17 @@ namespace RideSafe.Module01.Editor
                     // Solo las llantas, no rines ni radios (cliente, 2026-11-11, 24:52; Excel 11-13):
                     // 'caucho' es la delantera y 'rueda_tracera1' la trasera, las dos más anchas que
                     // la rueda de la que cuelgan (0,74 m frente a 0,62).
+                    // La trasera primero: la delantera cae bajo el checklist. El aro va en el lateral
+                    // de su cubierta (revisión 24-11, T7).
                     ("point_wheels", "rueda_tracera1"),
                     ("point_wheels", "caucho"),
                     ("point_lights", "luz_delantera"),
                     ("point_lights", "luz_tracera"),
                     // El display que Daniel añadió el 2026-11-17 (reunión, 36:27), y la pantalla de antes.
-                    ("point_electrics", "display"),
+                    // La pantalla primero (revisión 24-11, T7): el aro va en ella, detrás de la potencia;
+                    // en el display quedaba a 8 cm de la maneta y las áreas de clic se pisaban.
                     ("point_electrics", "pantalla"),
+                    ("point_electrics", "display"),
                     ("point_drivetrain", "pedales"),
                 },
                 // Los frenos van al podio con el manubrio entero y solo las manetas delineadas: solas
@@ -168,6 +228,32 @@ namespace RideSafe.Module01.Editor
                     // La dirección gira en el podio con el manubrio, el tenedor y la rueda delantera
                     // (Excel 11-13): el 'tenedor' con lo que cuelga de él, no solo su malla.
                     ("point_steering", "ebike.fbx#marco/tenedor"),
+                },
+                // Revisión 24-11, T7: el aro sobre lo que se revisa, no entre los radios.
+                new Dictionary<string, Vector3>
+                {
+                    { "point_steering",   new Vector3(.36f, .58f, .5f) }, // tenedor, en la corona sobre la cubierta: lejos de la maneta
+                    { "point_brakes",     new Vector3(.5f, .5f, .9f) },  // freno_de, en la punta de la maneta
+                    { "point_electrics",  new Vector3(.85f, .5f, .5f) }, // pantalla, su extremo trasero: lejos de la maneta
+                    { "point_wheels",     new Vector3(.5f, .95f, 1f) },  // rueda_tracera1, arriba, en el lateral de la cubierta
+                    { "point_drivetrain", new Vector3(.5f, .5f, 1f) },   // pedales, en el plato, del lado de la cadena
+                    { "point_lights",     new Vector3(.5f, .5f, .5f) },  // luz_delantera, en el faro
+                },
+                new[]
+                {
+                    ("point_brakes", "freno_de"),
+                    ("point_brakes", "freno_iz"),
+                    ("point_drivetrain", "cadena"),
+                    ("point_drivetrain", "plato_grande"),
+                    ("point_drivetrain", "plato_pequeño"),
+                },
+                // Revisión 24-11, T8: miniaturas que se leen como lo que son.
+                new[]
+                {
+                    // Una maneta, de frente y desde arriba, como la ve el ciclista.
+                    ("point_brakes", new PartShot(160f, .5f, .12f, "freno_de")),
+                    // El mando de encendido, desde atrás y arriba.
+                    ("point_electrics", new PartShot(180f, .7f, .10f, "display")),
                 }),
             // La patineta viene en dos piezas anidadas: 'Manubrio' (con 'freno_iz', 'freno_de' y
             // 'llanta_delantera') y 'cuerpo' (con 'llanta_tracera' y 'soporte'). La plataforma
@@ -207,7 +293,10 @@ namespace RideSafe.Module01.Editor
                     // Los frenos con el manubrio de arriba que separó Daniel, como en la bici (cliente,
                     // 2026-11-19). Lo arma Module01Meeting1119.BuildScooterBrakesPodium.
                     ("point_brakes", ScooterBrakesPodiumPath),
-                }),
+                },
+                null,
+                // Como hasta ahora: en el podio de los frenos, solo las manetas.
+                new[] { ("point_brakes", "freno_de"), ("point_brakes", "freno_iz") }),
         };
 
         /// <summary>

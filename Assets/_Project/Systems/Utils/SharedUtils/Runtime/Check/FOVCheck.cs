@@ -22,9 +22,12 @@ namespace Check
         protected override object GetValue2() => _angle / 2;
         #endregion
 
+#if UNITY_EDITOR
+        // Solo en el editor, como en BaseCheck y los demás checks: sin la guarda no compila el player.
         protected override void InteralDraw(bool wire) => DrawHook?.Invoke(this, wire);
         protected override bool Validate(ref string message) =>
             ValidateHook != null ? ValidateHook(this, ref message) : base.Validate(ref message);
+#endif
 
         public static Action<FOVCheck, bool> DrawHook;
         public delegate bool ValidateDelegate(FOVCheck check, ref string message);

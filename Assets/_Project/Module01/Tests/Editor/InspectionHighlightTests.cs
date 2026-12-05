@@ -113,9 +113,6 @@ namespace RideSafe.Module01.Tests
         private Material _material;
         private Mesh _mesh;
 
-        private static readonly Color Active = new Color(1f, .42f, .05f, 1f);
-        private static readonly Color Resolved = new Color(.46f, .83f, .54f, .9f);
-
         [SetUp]
         public void SetUp()
         {
@@ -127,7 +124,7 @@ namespace RideSafe.Module01.Tests
 
             _point = new GameObject("point_steering");
             _highlight = _point.AddComponent<InspectionHighlight>();
-            _highlight.ConfigureForTests(_material, Active, Resolved);
+            _highlight.ConfigureForTests(_material);
         }
 
         [TearDown]
@@ -235,7 +232,7 @@ namespace RideSafe.Module01.Tests
             try
             {
                 InspectionHighlight other = otherPoint.AddComponent<InspectionHighlight>();
-                other.ConfigureForTests(_material, Active, Resolved);
+                other.ConfigureForTests(_material);
                 _highlight.Bind(_part.transform);
                 other.Bind(otherPart.transform);
 
@@ -284,7 +281,8 @@ namespace RideSafe.Module01.Tests
 
             _highlight.SetFocused(true);
             Assert.IsTrue(_highlight.Outline.enabled);
-            AssertColor(Active, _highlight.CurrentColor);
+            _highlight.TickForTests(FeedbackTiming.OutlineFade);
+            AssertColor(InspectionOutlineStyle.FocusCore, _highlight.CurrentColor);
 
             _highlight.SetFocused(false);
             Assert.IsFalse(_highlight.Outline.enabled, "Al dejar de apuntar se apaga.");
@@ -301,15 +299,16 @@ namespace RideSafe.Module01.Tests
         }
 
         [Test]
-        public void Un_punto_resuelto_deja_el_contorno_en_verde_y_visible()
+        public void Un_punto_resuelto_deja_el_contorno_cyan_y_visible()
         {
             _highlight.Bind(_part.transform);
             _highlight.SetHighlighted(true);
 
             _highlight.SetResolved(true);
+            _highlight.TickForTests(FeedbackTiming.OutlineFade);
 
             Assert.IsTrue(_highlight.Outline.enabled, "Lo ya revisado se queda marcado, como el signo.");
-            AssertColor(Resolved, _highlight.CurrentColor);
+            AssertColor(InspectionOutlineStyle.ResolvedCore, _highlight.CurrentColor);
         }
 
         [Test]
@@ -381,6 +380,111 @@ namespace RideSafe.Module01.Tests
             _highlight.Bind(_part.transform);
 
             Assert.AreEqual(1, _part.transform.childCount);
+        }
+
+        // ---- T6: azul fino solo en la pieza apuntada, cyan fino y translúcido al revisar ----------
+
+        private float WidthOf(InspectionHighlight highlight)
+        {
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            highlight.Outline.GetPropertyBlock(block);
+            return block.GetFloat("_OutlineWidth");
+        }
+
+        [Test]
+        public void Pendiente_sin_apuntar_no_delinea() =>
+            Assert.IsFalse(InspectionOutlineStyle.For(focused: false, resolved: false).Visible);
+
+        [Test]
+        public void Revisado_es_cyan_fino_y_translucido()
+        {
+            OutlineLook look = InspectionOutlineStyle.For(focused: false, resolved: true);
+            Assert.IsTrue(look.Visible);
+            Assert.AreEqual(InspectionOutlineStyle.ResolvedWidth, look.Width, 1e-6f);
+            Assert.Less(look.Core.a, .6f);
+        }
+
+        [Test]
+        public void Revisado_apuntado_sigue_cyan_y_no_vuelve_a_azul()
+        {
+            OutlineLook look = InspectionOutlineStyle.For(focused: true, resolved: true);
+            Assert.AreEqual(InspectionOutlineStyle.ResolvedCore, look.Core);
+        }
+
+        [Test]
+        public void Solo_el_enfocado_recibe_contorno_azul_y_fino()
+        {
+            GameObject otherPart = new GameObject("pantalla", typeof(MeshFilter), typeof(MeshRenderer));
+            otherPart.GetComponent<MeshFilter>().sharedMesh = _mesh;
+            GameObject otherPoint = new GameObject("point_electrics");
+            try
+            {
+                InspectionHighlight other = otherPoint.AddComponent<InspectionHighlight>();
+                other.ConfigureForTests(_material);
+                _highlight.Bind(_part.transform);
+                other.Bind(otherPart.transform);
+                _highlight.SetHighlighted(true);
+                other.SetHighlighted(true);
+
+                _highlight.SetFocused(true);
+                _highlight.TickForTests(FeedbackTiming.OutlineFade);
+
+                Assert.IsTrue(_highlight.IsOutlineVisible);
+                Assert.IsFalse(other.IsOutlineVisible, "solo la pieza apuntada");
+                AssertColor(InspectionOutlineStyle.FocusCore, _highlight.CurrentColor);
+                Assert.AreEqual(InspectionOutlineStyle.FocusWidth, WidthOf(_highlight), 1e-6f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(otherPoint);
+                Object.DestroyImmediate(otherPart);
+            }
+        }
+
+        [Test]
+        public void El_contorno_funde_al_encenderse_y_se_apaga_de_golpe()
+        {
+            _highlight.Bind(_part.transform);
+            _highlight.SetHighlighted(true);
+
+            _highlight.SetFocused(true);
+            Assert.AreEqual(0f, _highlight.CurrentColor.a, 1e-4f, "entra desde transparente");
+            _highlight.TickForTests(FeedbackTiming.OutlineFade * .5f);
+            Assert.Greater(_highlight.CurrentColor.a, 0f);
+            Assert.Less(_highlight.CurrentColor.a, InspectionOutlineStyle.FocusCore.a);
+            _highlight.TickForTests(FeedbackTiming.OutlineFade);
+            Assert.AreEqual(InspectionOutlineStyle.FocusCore.a, _highlight.CurrentColor.a, 1e-3f);
+
+            _highlight.SetFocused(false);
+            Assert.IsFalse(_highlight.IsOutlineVisible, "la salida es inmediata (G8)");
+        }
+
+        [Test]
+        public void Revisar_lo_apuntado_cambia_a_cyan_sin_volver_a_fundir()
+        {
+            _highlight.Bind(_part.transform);
+            _highlight.SetHighlighted(true);
+            _highlight.SetFocused(true);
+            _highlight.TickForTests(FeedbackTiming.OutlineFade);
+
+            _highlight.SetResolved(true);
+
+            AssertColor(InspectionOutlineStyle.ResolvedCore, _highlight.CurrentColor);
+            Assert.AreEqual(InspectionOutlineStyle.ResolvedWidth, WidthOf(_highlight), 1e-6f);
+        }
+
+        [Test]
+        public void Atenuado_lo_revisado_baja_a_la_mitad_al_instante()
+        {
+            _highlight.Bind(_part.transform);
+            _highlight.SetHighlighted(true);
+            _highlight.SetResolved(true);
+            _highlight.TickForTests(FeedbackTiming.OutlineFade);
+
+            _highlight.SetDimmed(true);
+
+            Assert.AreEqual(InspectionOutlineStyle.ResolvedCore.a * RideSafe.UI.UITokens.DimResolvedFactor,
+                            _highlight.CurrentColor.a, 1e-3f);
         }
     }
 }

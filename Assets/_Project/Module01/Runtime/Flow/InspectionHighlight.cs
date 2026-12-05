@@ -66,11 +66,8 @@ namespace RideSafe.Module01
         [Tooltip("Material de casco invertido. M_InspectionOutline.")]
         [SerializeField] private Material _outlineMaterial;
 
-        [Tooltip("Núcleo de la línea del punto que toca revisar ahora: blanco azulado.")]
+        [Tooltip("Núcleo de la línea en el podio: blanco azulado. En el vehículo manda InspectionOutlineStyle.")]
         [SerializeField] private Color _activeColor = new Color(.9f, .95f, 1f, 1f);
-
-        [Tooltip("Color de un punto ya resuelto. El mismo que el signo.")]
-        [SerializeField] private Color _resolvedColor = new Color(.46f, .83f, .54f, .9f);
 
         // Uno por pieza, en el mismo orden que _parts.
         private readonly List<Transform> _parts = new List<Transform>();
@@ -80,7 +77,13 @@ namespace RideSafe.Module01
         private bool _resolved;
         private bool _obscured;
         private bool _focused;
+        private bool _dimmed;
         private WorldObjectTaskEntity _entity;
+
+        // Lo que se está dibujando y su fundido de entrada (T6): -1 = sin fundido en curso.
+        private OutlineLook _look;
+        private bool _lit;
+        private float _fadeElapsed = -1f;
 
         /// <summary>
         /// El rayo del control está sobre el punto o sobre su pieza. Solo entonces se delinea el
@@ -96,6 +99,30 @@ namespace RideSafe.Module01
         }
 
         public bool IsFocused => _focused;
+
+        /// <summary>¿Se ve algún contorno de este punto? Para que un test afirme sin mirar la pantalla.</summary>
+        public bool IsOutlineVisible
+        {
+            get
+            {
+                foreach (MeshRenderer outline in _outlines)
+                    if (outline != null && outline.enabled)
+                        return true;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Otro punto tiene el foco (G8): lo revisado baja a ×<see cref="RideSafe.UI.UITokens.DimResolvedFactor"/>,
+        /// al instante. Lo pendiente no tiene contorno sin foco, así que no hay nada más que atenuar.
+        /// </summary>
+        public void SetDimmed(bool value)
+        {
+            if (_dimmed == value)
+                return;
+            _dimmed = value;
+            Repaint();
+        }
 
         // También desde BindParts: en modo edición (tests, montador) no hay OnEnable.
         private void HookEntity()
@@ -118,6 +145,12 @@ namespace RideSafe.Module01
         /// de la bici: el manubrio entero, <c>frenos.fbx</c>). Lo pone <c>VehicleStage</c>.
         /// </summary>
         public GameObject PodiumModel { get; set; }
+
+        /// <summary>
+        /// Lo que se delinea en el modelo del podio (revisión 24-11, T7): las manetas de los frenos, el
+        /// kit de arrastre. Vacío = el podio no se delinea. Lo pone <c>VehicleStage</c> desde el perfil.
+        /// </summary>
+        public IReadOnlyList<string> PodiumOutlineParts { get; set; } = new string[0];
 
         /// <summary>El contorno de la primera pieza, o null si este punto no tiene pieza.</summary>
         public Renderer Outline => _outlines.Count > 0 ? _outlines[0] : null;
@@ -204,14 +237,20 @@ namespace RideSafe.Module01
         /// punto: en <c>frenos.fbx</c>, solo las manetas y no el manubrio (cliente, 2026-11-11). Van
         /// con el color de «por revisar» y se destruyen con el modelo.
         /// </summary>
-        public int OutlinePodium(GameObject podium)
+        public int OutlinePodium(GameObject podium, IEnumerable<string> partNames = null)
         {
             if (podium == null)
                 return 0;
+            // Con nombres declarados, exactamente esos (la transmisión: cadena y platos, no los
+            // pedales que delinea en la bici); sin ellos, los de las piezas del punto.
             HashSet<string> names = new HashSet<string>();
-            foreach (Transform part in _parts)
-                if (part != null)
-                    names.Add(part.name);
+            if (partNames != null)
+                foreach (string partName in partNames)
+                    names.Add(partName);
+            else
+                foreach (Transform part in _parts)
+                    if (part != null)
+                        names.Add(part.name);
             int count = 0;
             foreach (MeshFilter filter in podium.GetComponentsInChildren<MeshFilter>(true))
             {
@@ -221,11 +260,7 @@ namespace RideSafe.Module01
                 Paint(outline, _activeColor, ActiveGlow);
                 // Más fino que en el vehículo: el grosor va en metros, y 3,5 cm de halo sobre unas
                 // manetas de 7 cm en el podio las tapaban (captura 2026-11-18).
-                MaterialPropertyBlock block = new MaterialPropertyBlock();
-                outline.GetPropertyBlock(block);
-                block.SetFloat(OutlineWidthId, PodiumOutlineWidth);
-                block.SetFloat(GlowWidthId, PodiumGlowWidth);
-                outline.SetPropertyBlock(block);
+                SetWidths(outline, PodiumOutlineWidth, PodiumGlowWidth);
                 outline.enabled = true;
                 count++;
             }
@@ -277,6 +312,8 @@ namespace RideSafe.Module01
             _outlines.Clear();
             _areas.Clear();
             _parts.Clear();
+            _lit = false;
+            _fadeElapsed = -1f;
             if (Bound.Remove(this))
                 RefreshAreas();
         }
@@ -366,20 +403,79 @@ namespace RideSafe.Module01
         }
 
         /// <summary>
-        /// Se delinean los ya resueltos, en verde, y el punto de la zona en curso solo mientras se
-        /// le apunta (cliente, 2026-11-19). Delinear las cinco piezas a la vez es no señalar ninguna.
+        /// Plan de la revisión del 24-11, T6 (<see cref="InspectionOutlineStyle"/>): lo pendiente no se
+        /// delinea hasta que se le apunta, y entonces solo esa pieza, en azul fino; lo revisado queda en
+        /// cyan fino y translúcido, se apunte o no. Delinear las cinco piezas a la vez es no señalar
+        /// ninguna (cliente, 2026-11-19).
+        /// <para>
+        /// Al encenderse funde de 0 a 1 en <see cref="FeedbackTiming.OutlineFade"/>; al apagarse, de
+        /// golpe (G8: solo anima lo que entra). Pasar de azul a cyan no vuelve a fundir: ya se veía.
+        /// </para>
         /// </summary>
         private void Repaint()
         {
             RefreshAreas();
+            _look = InspectionOutlineStyle.For(_focused && _highlighted && !_resolved, _resolved);
+            bool visible = !_obscured && _look.Visible && _outlines.Count > 0;
+            if (visible && !_lit)
+                _fadeElapsed = 0f;
+            if (!visible)
+                _fadeElapsed = -1f;
+            _lit = visible;
+            foreach (MeshRenderer outline in _outlines)
+                if (outline != null)
+                    outline.enabled = visible;
+            PaintOutlines();
+        }
+
+        /// <summary>Colores y anchos del estado, con el atenuado (G8) y el fundido de entrada aplicados.</summary>
+        private void PaintOutlines()
+        {
+            if (!_lit)
+                return;
+            float fade = _fadeElapsed < 0f ? 1f : RideSafe.UI.UITokens.Motion.EaseOut(_fadeElapsed / FeedbackTiming.OutlineFade);
+            float dim = _dimmed && _resolved ? RideSafe.UI.UITokens.DimResolvedFactor : 1f;
+            Color core = _look.Core, glow = _look.Glow;
+            core.a *= fade * dim;
+            glow.a *= fade * dim;
             foreach (MeshRenderer outline in _outlines)
             {
                 if (outline == null)
                     continue;
-                outline.enabled = !_obscured && (_resolved || (_highlighted && _focused));
-                Color glow = _resolved ? new Color(_resolvedColor.r, _resolvedColor.g, _resolvedColor.b, _resolvedColor.a * .45f) : ActiveGlow;
-                Paint(outline, _resolved ? _resolvedColor : _activeColor, glow);
+                Paint(outline, core, glow);
+                SetWidths(outline, _look.Width, _look.GlowWidth);
             }
+        }
+
+        private void LateUpdate()
+        {
+            if (_fadeElapsed >= 0f)
+                AdvanceFade(Time.unscaledDeltaTime);
+        }
+
+        private void AdvanceFade(float seconds)
+        {
+            if (_fadeElapsed < 0f)
+                return;
+            _fadeElapsed += seconds;
+            if (_fadeElapsed >= FeedbackTiming.OutlineFade)
+                _fadeElapsed = -1f;
+            PaintOutlines();
+        }
+
+        /// <summary>Avanza el fundido como si pasaran <paramref name="seconds"/>. Para tests.</summary>
+        public void TickForTests(float seconds) => AdvanceFade(seconds);
+
+        /// <summary>¿Está fundiendo la entrada? En reposo, nunca.</summary>
+        public bool IsFading => _fadeElapsed >= 0f;
+
+        private static void SetWidths(Renderer outline, float width, float glowWidth)
+        {
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            outline.GetPropertyBlock(block);
+            block.SetFloat(OutlineWidthId, width);
+            block.SetFloat(GlowWidthId, glowWidth);
+            outline.SetPropertyBlock(block);
         }
 
         private static void Paint(Renderer outline, Color core, Color glow)
@@ -413,11 +509,9 @@ namespace RideSafe.Module01
         }
 
         /// <summary>Solo para tests y para el montador de escena.</summary>
-        public void ConfigureForTests(Material outlineMaterial, Color active, Color resolved)
+        public void ConfigureForTests(Material outlineMaterial)
         {
             _outlineMaterial = outlineMaterial;
-            _activeColor = active;
-            _resolvedColor = resolved;
             Repaint();
         }
     }

@@ -28,6 +28,7 @@ namespace RideSafe.Module01
         private readonly List<WorldObjectTaskEntity> _entities = new List<WorldObjectTaskEntity>();
         private readonly HashSet<string> _resolved = new HashSet<string>();
         private ZoneSO _zone;
+        private WorldObjectTaskEntity _focus;
         private ILocalizationProvider _localization;
         private bool _subscribed;
         private bool _listSubscribed;
@@ -88,12 +89,6 @@ namespace RideSafe.Module01
         /// <summary>Pregunta del popup cuando el elemento ya está elegido.</summary>
         public const string RemoveQuestionKey = "M1/Remove_Question";
 
-        /// <summary>
-        /// ¿Se delinea en el podio lo que toca revisar? Solo en los frenos de la bici: va el manubrio
-        /// entero y las manetas solas no se distinguían (2026-11-18). La dirección y la transmisión,
-        /// no: lo del podio no se resalta, ya se mueve (PO, 2026-11-19).
-        /// </summary>
-        public static bool OutlinedOnPodium(string itemId) => itemId == "point_brakes";
 
         private void RemoveSelection(string id) => Ledger.Remove(id);
         private void OnDestroy()
@@ -109,10 +104,12 @@ namespace RideSafe.Module01
                 if (entity != null)
                 {
                     entity.SelectionConfirmed -= HandleEntityConfirmed;
+                    entity.FocusChanged -= HandleEntityFocus;
                     Mark(entity, highlighted: false);
                 }
             }
             _entities.Clear();
+            _focus = null;
 
             if (_zone == null)
                 return;
@@ -127,10 +124,65 @@ namespace RideSafe.Module01
                 if (!registry.TryGetEntity(id, out WorldObjectTaskEntity entity))
                     continue;
                 entity.SelectionConfirmed += HandleEntityConfirmed;
+                entity.FocusChanged += HandleEntityFocus;
                 _entities.Add(entity);
-                // Solo laten y se encienden en naranja los puntos de la zona en curso: si
-                // latieran todos, ninguno diria "este".
+                // Cada aviso con nombre enseña el exacto de su elemento al apuntarlo (T5, G3).
+                foreach (IInspectionLabel label in entity.GetComponents<IInspectionLabel>())
+                    label.SetLabel(item.NameKey);
+                // Solo se encienden los puntos de la zona en curso: si se vieran todos, ninguno
+                // diria "este".
                 Mark(entity, highlighted: true);
+            }
+
+            // Si se entra con el puntero ya encima de un punto, ese es el foco.
+            foreach (WorldObjectTaskEntity entity in _entities)
+                if (entity.IsFocused)
+                {
+                    ApplyFocus(entity);
+                    break;
+                }
+        }
+
+        /// <summary>
+        /// Jerarquía del foco (G8): con un punto apuntado, los demás de la estación se atenúan al
+        /// instante; al soltarlo vuelven. Con dos manos manda la última que entra, y si suelta, la
+        /// que siga dentro.
+        /// </summary>
+        private void HandleEntityFocus(ITaskEntity entity, bool focused)
+        {
+            if (!(entity is WorldObjectTaskEntity world))
+                return;
+            if (focused)
+            {
+                ApplyFocus(world);
+                return;
+            }
+            if (world != _focus)
+                return;
+            _focus = null;
+            foreach (WorldObjectTaskEntity other in _entities)
+                if (other != null && other != world && other.IsFocused)
+                {
+                    ApplyFocus(other);
+                    return;
+                }
+            DimAllBut(null);
+        }
+
+        private void ApplyFocus(WorldObjectTaskEntity entity)
+        {
+            _focus = entity;
+            DimAllBut(entity);
+        }
+
+        private void DimAllBut(WorldObjectTaskEntity focus)
+        {
+            foreach (WorldObjectTaskEntity entity in _entities)
+            {
+                if (entity == null)
+                    continue;
+                foreach (IInspectionCue cue in entity.GetComponents<IInspectionCue>())
+                    cue.SetDimmed(focus != null && entity != focus);
             }
         }
 
@@ -170,6 +222,9 @@ namespace RideSafe.Module01
                 // marcado en verde de una zona anterior se queda visible y, al girar el
                 // vehiculo, acaba cruzandose con el punto que toca revisar ahora. El aviso
                 // habla de la zona en curso y de ninguna otra.
+                // Y sin foco, etiqueta ni atenuado colgados de la estación anterior (T5, paso 5).
+                cue.SetDimmed(false);
+                cue.SetFocused(highlighted && entity.IsFocused);
                 cue.SetHighlighted(highlighted);
                 cue.SetResolved(false);
             }
@@ -202,8 +257,10 @@ namespace RideSafe.Module01
                     if (highlight != null && highlight.PodiumModel != null)
                     {
                         shown = _inspector.PresentModel(item, highlight.PodiumModel, question);
-                        if (OutlinedOnPodium(item.ItemId))
-                            highlight.OutlinePodium(shown);
+                        // Solo lo que el perfil declara (revisión 24-11, T7): las manetas de los frenos y
+                        // el kit de arrastre; lo demás del podio no se resalta, ya se mueve (PO, 2026-11-19).
+                        if (highlight.PodiumOutlineParts.Count > 0)
+                            highlight.OutlinePodium(shown, highlight.PodiumOutlineParts);
                     }
                     else if (highlight != null && highlight.Parts.Count > 0)
                         shown = _inspector.PresentParts(item, highlight.Parts, question);
@@ -265,6 +322,9 @@ namespace RideSafe.Module01
             if (_resolved.Count >= _zone.Items.Count)
                 ZoneCompleted?.Invoke(_zone);
         }
+
+        /// <summary>Solo para tests: un elemento entra en la lista sin pasar por el popup.</summary>
+        public void RaiseSelectedForTests(SafetyItemSO item) => Selected?.Invoke(item);
 
         /// <summary>Solo para tests: inyecta las dependencias sin pasar por el inspector.</summary>
         public void ConfigureForTests(ItemInspector inspector, Module01Binding binding)

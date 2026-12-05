@@ -43,8 +43,8 @@ namespace RideSafe.Module01.Tests
         [Test]
         public void Los_tiempos_estan_en_los_rangos_de_la_gramatica()
         {
-            Assert.That(UITokens.Motion.PanelEnter, Is.InRange(.18f, .22f));
-            Assert.That(UITokens.Motion.PanelExit, Is.InRange(.12f, .16f));
+            Assert.That(UITokens.Motion.PanelEnter, Is.InRange(.30f, .40f), "pantallas suaves (PO, 2026-12-04)");
+            Assert.That(UITokens.Motion.PanelExit, Is.InRange(.25f, .35f));
             Assert.That(UITokens.Motion.CalloutLine, Is.InRange(.15f, .20f));
             Assert.That(UITokens.Motion.OutlineFade, Is.InRange(.12f, .18f));
             Assert.AreEqual(.96f, UITokens.Motion.PanelEnterScale, 1e-4f);

@@ -113,6 +113,7 @@ namespace RideSafe.Module01
                 if (highlight != null)
                 {
                     highlight.PodiumModel = profile.PodiumModelFor(point.ItemId);
+                    highlight.PodiumOutlineParts = profile.PodiumOutlinePartsFor(point.ItemId);
                     // Todas las piezas del punto: la e-bike de 2026-10-21 trae frenos, ruedas y
                     // luces en dos (Cindy: delinear las dos). La esfera va a la primera.
                     List<Transform> parts = new List<Transform>();
@@ -133,7 +134,12 @@ namespace RideSafe.Module01
                         MoveToPart(point, highlight.Part);
                 }
 
-                marker?.SetSuppressed(false);
+                if (marker != null)
+                {
+                    marker.SetSuppressed(false);
+                    // El callout sale hacia fuera de este centro (G3): no tapa la pieza ni el vehículo.
+                    marker.SetVehicleCenter(model);
+                }
             }
         }
 

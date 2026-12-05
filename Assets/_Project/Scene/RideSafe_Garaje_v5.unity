@@ -609,7 +609,7 @@ Transform:
   m_GameObject: {fileID: 50322434}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.6015302, y: 0.8750506, z: 0.24256003}
+  m_LocalPosition: {x: -0.36025986, y: 1.0843887, z: 0.27899566}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -668,6 +668,9 @@ GameObject:
   - component: {fileID: 79577065}
   - component: {fileID: 79577066}
   - component: {fileID: 79577067}
+  - component: {fileID: 79577069}
+  - component: {fileID: 79577068}
+  - component: {fileID: 79577070}
   m_Layer: 0
   m_Name: Module01
   m_TagString: Untagged
@@ -830,6 +833,7 @@ MonoBehaviour:
   _allItems: {fileID: 11400000, guid: fc15b1d0aed6184449ef8cb1de5c10e0, type: 2}
   _theater: {fileID: 79577066}
   _focus: {fileID: 250726841}
+  _wallLogo: {fileID: 6819375185363106115}
   _result: {fileID: 1702476888}
   _finalScorePanel: {fileID: 911789257}
   _finalAverageText: {fileID: 1611579034}
@@ -1204,16 +1208,88 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 37d0abd5716c0ea41abb36592a794f2d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.ExamFeedback
-  _runner: {fileID: 79577058}
-  _inspector: {fileID: 79577059}
   _experience: {fileID: 79577062}
   _camera: {fileID: 1595799038}
-  _check: {fileID: 1940749145425523460, guid: 7d2f4a81c6e94b0fa3e5d8c2b1a09f64, type: 3}
   _cross: {fileID: 1940749145425523460, guid: f7c399c160a1cd04c8103090bebae529, type: 3}
-  _checkScale: 0.3
   _crossScale: 0.5
   _crossDistance: 1.2
   _lifetime: 5
+--- !u!114 &79577068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 79577054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4adf53b310eec2a49a336fb0600051ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.Module01HapticCues
+  _cues: {fileID: 79577069}
+  _hapticsSource: {fileID: 79577070}
+--- !u!114 &79577069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 79577054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 995bac388fc9a6b4b923c134441935b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.Module01SoundCues
+  _runner: {fileID: 79577058}
+  _inspector: {fileID: 79577059}
+  _experience: {fileID: 79577062}
+  _binding: {fileID: 79577060}
+  _markers:
+  - {fileID: 925018694}
+  - {fileID: 1457766964}
+  - {fileID: 609381113}
+  - {fileID: 1897487661}
+  - {fileID: 1404026895}
+  - {fileID: 254529484}
+  _buttons:
+  - {fileID: 763094603}
+  - {fileID: 763094602}
+  - {fileID: 763094601}
+  - {fileID: 763094600}
+  - {fileID: 763094599}
+  - {fileID: 763094598}
+  - {fileID: 763094597}
+  - {fileID: 763094596}
+  - {fileID: 763094595}
+  - {fileID: 763094594}
+  - {fileID: 763094593}
+  - {fileID: 763094592}
+  - {fileID: 763094591}
+  - {fileID: 763094590}
+  - {fileID: 763094589}
+  - {fileID: 763094588}
+  - {fileID: 763094587}
+  - {fileID: 763094586}
+  - {fileID: 763094585}
+  - {fileID: 2012853574}
+  - {fileID: 432890339}
+  - {fileID: 1070639149}
+  - {fileID: 1580291210}
+  - {fileID: 1575377466}
+  - {fileID: 765831249}
+  - {fileID: 1249536855}
+--- !u!114 &79577070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 79577054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24ffb09d417dc974383da5844d6cb1fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Tutorial.AutoHand::RideSafe.Tutorial.AutoHand.AutoHandHapticFeedback
 --- !u!1001 &81465417
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7452,7 +7528,7 @@ Transform:
   m_GameObject: {fileID: 229895657}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.92323923, y: 0.69109464, z: 0}
+  m_LocalPosition: {x: -0.38217402, y: 0.8995594, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -12891,7 +12967,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionHighlight
   _outlineMaterial: {fileID: 2100000, guid: 1b1247947d9cb0841942036080de922e, type: 2}
   _activeColor: {r: 0.9, g: 0.95, b: 1, a: 1}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
 --- !u!114 &254529484
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12904,13 +12979,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a82aaca657586274298c28ade0751a02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionMarker
+  _labelFont: {fileID: 11400000, guid: a02cb74a0661fad4fa5f14336a070bb3, type: 2}
+  _pillSprite: {fileID: 424334464, guid: d235fc59425bf3940b67373d1ca8a1cd, type: 3}
   _glyph: {fileID: 539579380}
   _billboard: {fileID: 822118690}
-  _activeColor: {r: 1, g: 0.42, b: 0.05, a: 1}
-  _idleColor: {r: 1, g: 1, b: 1, a: 0.35}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
-  _pulse: 0.14
-  _pulseSpeed: 1.6
   _clickSize: {x: 0.08, y: 0.2}
 --- !u!114 &254529485
 MonoBehaviour:
@@ -18094,7 +18166,7 @@ MonoBehaviour:
   _resourceFolder: Sounds/M1
   _lines:
   - M01_WelcomeController
-  _fallbackLanguage: "Espa\xF1ol"
+  _fallbackLanguage: English
   _gapSeconds: 0.4
   _audio: {fileID: 294940283}
   _subtitles: {fileID: 1413997483}
@@ -53593,7 +53665,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionHighlight
   _outlineMaterial: {fileID: 2100000, guid: 1b1247947d9cb0841942036080de922e, type: 2}
   _activeColor: {r: 0.9, g: 0.95, b: 1, a: 1}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
 --- !u!114 &609381113
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -53606,13 +53677,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a82aaca657586274298c28ade0751a02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionMarker
+  _labelFont: {fileID: 11400000, guid: a02cb74a0661fad4fa5f14336a070bb3, type: 2}
+  _pillSprite: {fileID: 424334464, guid: d235fc59425bf3940b67373d1ca8a1cd, type: 3}
   _glyph: {fileID: 1058556226}
   _billboard: {fileID: 110364115}
-  _activeColor: {r: 1, g: 0.42, b: 0.05, a: 1}
-  _idleColor: {r: 1, g: 1, b: 1, a: 0.35}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
-  _pulse: 0.14
-  _pulseSpeed: 1.6
   _clickSize: {x: 0.08, y: 0.2}
 --- !u!23 &609381114
 MeshRenderer:
@@ -54174,14 +54242,26 @@ MonoBehaviour:
   _lines:
   - M01_SelectionInstruction
   - M01_SelectionMechanic
-  _fallbackLanguage: "Espa\xF1ol"
+  _fallbackLanguage: English
   _gapSeconds: 0.4
   _audio: {fileID: 665161452}
   _subtitles: {fileID: 1413997483}
   _showWhilePlaying: []
   onStarted:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 79577062}
+        m_TargetAssemblyTypeName: RideSafe.Module01.Module01Experience, RideSafe.Module01
+        m_MethodName: HoldNavigation
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   onFinished:
     m_PersistentCalls:
       m_Calls:
@@ -54189,6 +54269,18 @@ MonoBehaviour:
         m_TargetAssemblyTypeName: RideSafe.Tutorial.Presentation.WelcomeTriggerHint,
           Tutorial.Presentation
         m_MethodName: Hide
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 79577062}
+        m_TargetAssemblyTypeName: RideSafe.Module01.Module01Experience, RideSafe.Module01
+        m_MethodName: ReleaseNavigation
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -55494,6 +55586,215 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 944fb6fe1468c004db276f1c9be3269c, type: 3}
   m_PrefabInstance: {fileID: 759868821}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &763094585 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5067586498295865188, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094586 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2290478167212898050, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094587 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5328665341466325617, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094588 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8777688972120935925, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094589 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 849117596846644202, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094590 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5920984762830425110, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094591 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5134668197494291593, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094592 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 61316753995600855, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094593 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3301481970942561891, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094594 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7243447503745683926, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094595 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6124159740272402917, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094596 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8615718257484070171, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094597 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1683743892318956006, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094598 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1904952370506799459, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094599 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3591262589138472996, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094600 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 240752589911751967, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094601 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1078796958134637667, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094602 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1044185282230969298, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &763094603 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7664866859687721775, guid: 9fe1b67e864c5dc4696676e7c944a11e, type: 3}
+  m_PrefabInstance: {fileID: 1773480266}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!1 &765831246
 GameObject:
   m_ObjectHideFlags: 0
@@ -66161,7 +66462,7 @@ MonoBehaviour:
   _resourceFolder: Sounds/M1
   _lines:
   - M01_Welcome
-  _fallbackLanguage: "Espa\xF1ol"
+  _fallbackLanguage: English
   _gapSeconds: 0.4
   _audio: {fileID: 832725106}
   _subtitles: {fileID: 1413997483}
@@ -67465,7 +67766,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionHighlight
   _outlineMaterial: {fileID: 2100000, guid: 1b1247947d9cb0841942036080de922e, type: 2}
   _activeColor: {r: 0.9, g: 0.95, b: 1, a: 1}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
 --- !u!114 &925018694
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -67478,13 +67778,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a82aaca657586274298c28ade0751a02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionMarker
+  _labelFont: {fileID: 11400000, guid: a02cb74a0661fad4fa5f14336a070bb3, type: 2}
+  _pillSprite: {fileID: 424334464, guid: d235fc59425bf3940b67373d1ca8a1cd, type: 3}
   _glyph: {fileID: 719674866}
   _billboard: {fileID: 1270964470}
-  _activeColor: {r: 1, g: 0.42, b: 0.05, a: 1}
-  _idleColor: {r: 1, g: 1, b: 1, a: 0.35}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
-  _pulse: 0.14
-  _pulseSpeed: 1.6
   _clickSize: {x: 0.08, y: 0.2}
 --- !u!114 &925018695
 MonoBehaviour:
@@ -67605,7 +67902,7 @@ Transform:
   m_GameObject: {fileID: 925399946}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.6049812, y: 0.5581024, z: 0.000000059604645}
+  m_LocalPosition: {x: -0.4947543, y: 0.77769625, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -72508,6 +72805,7 @@ Transform:
   - {fileID: 1728658876}
   - {fileID: 1312211122}
   - {fileID: 2120615152}
+  - {fileID: 1751318711}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &952160138
@@ -72885,7 +73183,7 @@ MonoBehaviour:
   _resourceFolder: Sounds/M1
   _lines:
   - M01_EppPassed
-  _fallbackLanguage: "Espa\xF1ol"
+  _fallbackLanguage: English
   _gapSeconds: 0.4
   _audio: {fileID: 969242556}
   _subtitles: {fileID: 1413997483}
@@ -81212,7 +81510,7 @@ MonoBehaviour:
   _resourceFolder: Sounds/M1
   _lines:
   - M01_VehicleRetry
-  _fallbackLanguage: "Espa\xF1ol"
+  _fallbackLanguage: English
   _gapSeconds: 0.4
   _audio: {fileID: 1312211124}
   _subtitles: {fileID: 1413997483}
@@ -82694,7 +82992,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionHighlight
   _outlineMaterial: {fileID: 2100000, guid: 1b1247947d9cb0841942036080de922e, type: 2}
   _activeColor: {r: 0.9, g: 0.95, b: 1, a: 1}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
 --- !u!114 &1404026895
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -82707,13 +83004,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a82aaca657586274298c28ade0751a02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionMarker
+  _labelFont: {fileID: 11400000, guid: a02cb74a0661fad4fa5f14336a070bb3, type: 2}
+  _pillSprite: {fileID: 424334464, guid: d235fc59425bf3940b67373d1ca8a1cd, type: 3}
   _glyph: {fileID: 582903806}
   _billboard: {fileID: 1105310077}
-  _activeColor: {r: 1, g: 0.42, b: 0.05, a: 1}
-  _idleColor: {r: 1, g: 1, b: 1, a: 0.35}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
-  _pulse: 0.14
-  _pulseSpeed: 1.6
   _clickSize: {x: 0.08, y: 0.2}
 --- !u!114 &1404026896
 MonoBehaviour:
@@ -83963,7 +84257,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionHighlight
   _outlineMaterial: {fileID: 2100000, guid: 1b1247947d9cb0841942036080de922e, type: 2}
   _activeColor: {r: 0.9, g: 0.95, b: 1, a: 1}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
 --- !u!114 &1457766964
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -83976,13 +84269,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a82aaca657586274298c28ade0751a02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionMarker
+  _labelFont: {fileID: 11400000, guid: a02cb74a0661fad4fa5f14336a070bb3, type: 2}
+  _pillSprite: {fileID: 424334464, guid: d235fc59425bf3940b67373d1ca8a1cd, type: 3}
   _glyph: {fileID: 1433274924}
   _billboard: {fileID: 1108572986}
-  _activeColor: {r: 1, g: 0.42, b: 0.05, a: 1}
-  _idleColor: {r: 1, g: 1, b: 1, a: 0.35}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
-  _pulse: 0.14
-  _pulseSpeed: 1.6
   _clickSize: {x: 0.08, y: 0.2}
 --- !u!114 &1457766965
 MonoBehaviour:
@@ -89182,7 +89472,7 @@ Transform:
   m_GameObject: {fileID: 1509782901}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.10076356, y: 0.34139803, z: 0.22528008}
+  m_LocalPosition: {x: 0.14044596, y: 0.3262985, z: 0.18977123}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -106312,7 +106602,7 @@ Transform:
   m_GameObject: {fileID: 1710734109}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.78584015, y: 0.90378106, z: 0.019349992}
+  m_LocalPosition: {x: 0.616109, y: 0.699926, z: 0.030688584}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -106368,14 +106658,26 @@ MonoBehaviour:
   _lines:
   - M02_Welcome
   - M02_InspectMechanic
-  _fallbackLanguage: "Espa\xF1ol"
+  _fallbackLanguage: English
   _gapSeconds: 0.4
   _audio: {fileID: 1712484323}
   _subtitles: {fileID: 1413997483}
   _showWhilePlaying: []
   onStarted:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 79577062}
+        m_TargetAssemblyTypeName: RideSafe.Module01.Module01Experience, RideSafe.Module01
+        m_MethodName: HoldNavigation
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   onFinished:
     m_PersistentCalls:
       m_Calls:
@@ -106383,6 +106685,18 @@ MonoBehaviour:
         m_TargetAssemblyTypeName: RideSafe.Tutorial.Presentation.WelcomeTriggerHint,
           Tutorial.Presentation
         m_MethodName: Hide
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 79577062}
+        m_TargetAssemblyTypeName: RideSafe.Module01.Module01Experience, RideSafe.Module01
+        m_MethodName: ReleaseNavigation
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -106735,7 +107049,7 @@ MonoBehaviour:
   _resourceFolder: Sounds/M1
   _lines:
   - M01_EppRetry
-  _fallbackLanguage: "Espa\xF1ol"
+  _fallbackLanguage: English
   _gapSeconds: 0.4
   _audio: {fileID: 1728658878}
   _subtitles: {fileID: 1413997483}
@@ -106968,6 +107282,248 @@ Transform:
   m_Children:
   - {fileID: 609428375}
   m_Father: {fileID: 1679023014}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1751318707
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1751318711}
+  - component: {fileID: 1751318710}
+  - component: {fileID: 1751318709}
+  - component: {fileID: 1751318708}
+  m_Layer: 0
+  m_Name: SoundEnviorementManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!82 &1751318708
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1751318707}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!82 &1751318709
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1751318707}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &1751318710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1751318707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 631ccd85e98059d4fb67db2f9ea17599, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SoundSystem::SoundEnviorementManager
+  _audioSource: {fileID: 1751318709}
+  _audioSourceAmbiental: {fileID: 1751318708}
+--- !u!4 &1751318711
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1751318707}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 950295642}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1773480266
 PrefabInstance:
@@ -124330,7 +124886,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionHighlight
   _outlineMaterial: {fileID: 2100000, guid: 1b1247947d9cb0841942036080de922e, type: 2}
   _activeColor: {r: 0.9, g: 0.95, b: 1, a: 1}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
 --- !u!114 &1897487661
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -124343,13 +124898,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a82aaca657586274298c28ade0751a02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RideSafe.Module01::RideSafe.Module01.InspectionMarker
+  _labelFont: {fileID: 11400000, guid: a02cb74a0661fad4fa5f14336a070bb3, type: 2}
+  _pillSprite: {fileID: 424334464, guid: d235fc59425bf3940b67373d1ca8a1cd, type: 3}
   _glyph: {fileID: 1301690394}
   _billboard: {fileID: 703472730}
-  _activeColor: {r: 1, g: 0.42, b: 0.05, a: 1}
-  _idleColor: {r: 1, g: 1, b: 1, a: 0.35}
-  _resolvedColor: {r: 0.46, g: 0.83, b: 0.54, a: 0.9}
-  _pulse: 0.14
-  _pulseSpeed: 1.6
   _clickSize: {x: 0.08, y: 0.2}
 --- !u!114 &1897487662
 MonoBehaviour:
@@ -124877,7 +125429,7 @@ Transform:
   m_GameObject: {fileID: 1945746845}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.08210158, y: 0.40294486, z: 0.30400002}
+  m_LocalPosition: {x: -0.239128, y: 1.029036, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -124964,7 +125516,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4284429063
   m_fontColor: {r: 0.02745098, g: 0.2, b: 0.37254903, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -132220,7 +132772,7 @@ MonoBehaviour:
   _resourceFolder: Sounds/M1
   _lines:
   - M01_ModuleComplete
-  _fallbackLanguage: "Espa\xF1ol"
+  _fallbackLanguage: English
   _gapSeconds: 0.4
   _audio: {fileID: 2120615154}
   _subtitles: {fileID: 1413997483}
@@ -133876,6 +134428,11 @@ Transform:
 --- !u!4 &6819375185363106114 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4283544492251393160, guid: 745625237bfd9364c968fd9db0171c01, type: 3}
+  m_PrefabInstance: {fileID: 6819375185363106112}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &6819375185363106115 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 8608008628572353832, guid: 745625237bfd9364c968fd9db0171c01, type: 3}
   m_PrefabInstance: {fileID: 6819375185363106112}
   m_PrefabAsset: {fileID: 0}
 --- !u!23 &7065174399432896942

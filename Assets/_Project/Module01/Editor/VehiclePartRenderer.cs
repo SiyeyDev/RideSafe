@@ -47,7 +47,8 @@ namespace RideSafe.Module01.Editor
                     foreach (SafetyItemSO item in zone.Items)
                     {
                         string path = $"{Folder}/RS_M1_{definition.AssetSuffix}_{item.ItemId}.png";
-                        Texture2D photo = Photograph(profile.Model, profile.PartNamesFor(item.ItemId), body, part);
+                        Texture2D photo = Photograph(profile.Model, profile.PartNamesFor(item.ItemId), body, part,
+                                                     definition.ShotFor(item.ItemId));
                         File.WriteAllBytes(path, photo.EncodeToPNG());
                         Object.DestroyImmediate(photo);
                         renders.Add((item.ItemId, Import(path)));
@@ -61,7 +62,8 @@ namespace RideSafe.Module01.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static Texture2D Photograph(GameObject prefab, IReadOnlyList<string> parts, Material body, Material part)
+        private static Texture2D Photograph(GameObject prefab, IReadOnlyList<string> parts, Material body, Material part,
+                                            PartShot? shot = null)
         {
             PreviewRenderUtility studio = new PreviewRenderUtility();
             try
@@ -93,6 +95,11 @@ namespace RideSafe.Module01.Editor
                 camera.transform.position = bounds.center + view * (bounds.extents.magnitude * 4f + 1f);
                 camera.orthographicSize = bounds.extents.magnitude;
 
+                // Encuadre propio del punto (T8): vista por yaw/elevación desde el morro, centrada en
+                // sus piezas de foco y con su tamaño. Sin él, el camino de siempre.
+                if (shot.HasValue && TryShot(model, bounds, shot.Value, camera, studio))
+                    return EppThumbnailRenderer.Shoot(studio);
+
                 // Lo pequeño (frenos, pantalla, luces) se encuadra de cerca: con el vehículo entero
                 // una maneta de 3 cm no se ve en la tarjeta.
                 if (lit.Count > 0)
@@ -116,6 +123,33 @@ namespace RideSafe.Module01.Editor
             {
                 studio.Cleanup();
             }
+        }
+
+        private static bool TryShot(GameObject model, Bounds bounds, PartShot shot, Camera camera, PreviewRenderUtility studio)
+        {
+            Renderer[] focus = model.GetComponentsInChildren<Transform>()
+                .Where(t => shot.FocusParts.Contains(t.name))
+                .Select(t => t.GetComponent<Renderer>()).Where(r => r != null).ToArray();
+            if (focus.Length == 0)
+            {
+                Debug.LogWarning($"[M1-BATCH] Encuadre sin piezas de foco ({string.Join(", ", shot.FocusParts)}): se usa el de siempre.");
+                return false;
+            }
+            Bounds target = focus[0].bounds;
+            foreach (Renderer r in focus)
+                target.Encapsulate(r.bounds);
+
+            // El morro: la bici trae el largo en X con el morro en la X baja; la patineta, en Z alta
+            // (VehicleProfiles.Definition.Zones).
+            Vector3 nose = bounds.size.x >= bounds.size.z ? Vector3.left : Vector3.forward;
+            Vector3 flat = Quaternion.AngleAxis(shot.Yaw, Vector3.up) * nose;
+            Vector3 view = (flat * Mathf.Cos(shot.Elevation) + Vector3.up * Mathf.Sin(shot.Elevation)).normalized;
+
+            EppThumbnailRenderer.Light(studio, view);
+            camera.transform.rotation = Quaternion.LookRotation(-view, Vector3.up);
+            camera.transform.position = target.center + view * (bounds.extents.magnitude * 4f + 1f);
+            camera.orthographicSize = shot.OrthoSize;
+            return true;
         }
 
         private static Sprite Import(string path)
