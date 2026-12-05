@@ -43,8 +43,9 @@ public static class Module01Review1204
         const string itemPath = "Assets/_Project/Module01/Data/Items/SO_Item_light_front.asset";
         var item = new SerializedObject(AssetDatabase.LoadAssetAtPath<SafetyItemSO>(itemPath));
         item.FindProperty("_displayPrefab").objectReferenceValue = lamp;
-        // Tres cuartos con la lente al frente; la lintarna la tiene en +X, el faro de la bici en −X.
-        item.FindProperty("_presentation.InitialYaw").floatValue = 145f;
+        // Abre en tres cuartos y el giro del pedestal (mismo sentido) lleva la lente al frente: con 145
+        // abría de perfil y a los 90° enseñaba la parte de atrás (video del 2026-12-05).
+        item.FindProperty("_presentation.InitialYaw").floatValue = 10f;
         item.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(item.targetObject);
         AssetDatabase.SaveAssets();
