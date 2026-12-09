@@ -46,6 +46,7 @@ namespace RideSafe.Module02.AutoHand
         private float _steering;
 
         public float Speed { get; private set; }
+        public Pose Pose => new Pose(Vehicle.position, Vehicle.rotation);
         public RideModeSO Mode => _modes[_modeIndex];
         /// <summary>De 0 (recto y a velocidad constante) a 1 (giro o cambio de velocidad fuerte).</summary>
         public float MotionIntensity { get; private set; }

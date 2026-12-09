@@ -98,7 +98,7 @@ public static class M02CoreBuild
     }
 
     /// <summary>Suelo invisible cuya cara superior va de un punto a otro.</summary>
-    private static BoxCollider AddSlab(string name, Vector3 from, Vector3 to)
+    internal static BoxCollider AddSlab(string name, Vector3 from, Vector3 to)
     {
         const float Thickness = 0.2f;
         var slab = new GameObject(name).AddComponent<BoxCollider>();
@@ -115,7 +115,7 @@ public static class M02CoreBuild
         return point;
     }
 
-    private static void Configure(RideRigSpike spike)
+    internal static void Configure(RideRigSpike spike)
     {
         var serialized = new SerializedObject(spike);
         serialized.FindProperty("_startOnBike").boolValue = true;
@@ -126,7 +126,7 @@ public static class M02CoreBuild
         panel.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void AddStartPoints(RideRigSpike spike, Transform[] points)
+    internal static void AddStartPoints(RideRigSpike spike, Transform[] points)
     {
         var component = spike.gameObject.AddComponent<RideStartPoints>();
         M02InputSpikeBuild.Set(component, "_spike", spike);
