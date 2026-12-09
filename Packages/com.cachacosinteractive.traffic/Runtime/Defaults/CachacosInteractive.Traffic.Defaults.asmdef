@@ -1,0 +1,26 @@
+{
+    "name": "CachacosInteractive.Traffic.Defaults",
+    "rootNamespace": "CachacosInteractive.Traffic.Defaults",
+    "references": [
+        "CachacosInteractive.Traffic.Core",
+        "CachacosInteractive.Traffic.Vehicles",
+        "CachacosInteractive.Traffic.Pedestrians",
+        "CachacosInteractive.Traffic.Evaluation",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "CACHACOS_INPUTSYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}

@@ -1,0 +1,22 @@
+{
+    "name": "CachacosInteractive.Traffic.Editor",
+    "rootNamespace": "CachacosInteractive.Traffic.Editor",
+    "references": [
+        "CachacosInteractive.Traffic.Core",
+        "CachacosInteractive.Traffic.Vehicles",
+        "CachacosInteractive.Traffic.Pedestrians",
+        "CachacosInteractive.Traffic.Evaluation",
+        "CachacosInteractive.Traffic.Defaults"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

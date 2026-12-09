@@ -1,0 +1,24 @@
+{
+  "name": "com.cachacosinteractive.traffic",
+  "version": "1.0.0",
+  "displayName": "Cachacos Traffic",
+  "description": "Self-contained AI traffic for Unity: lane-following vehicles, traffic signals, intersections, pedestrians with crosswalks, driver evaluation events (red light, failure to yield, collisions, near misses), editor authoring tools, procedural default content and a one-click demo scene. No external dependencies.",
+  "unity": "2022.3",
+  "author": {
+    "name": "Cachacos Interactive"
+  },
+  "keywords": [
+    "traffic",
+    "ai",
+    "vehicles",
+    "pedestrians",
+    "driving",
+    "simulation"
+  ],
+  "dependencies": {
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.ai": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0"
+  }
+}
