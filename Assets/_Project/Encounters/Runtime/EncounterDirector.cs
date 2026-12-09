@@ -26,8 +26,6 @@ namespace RideSafe.Encounters
         [SerializeField] private ScriptedActor _actor;
         [SerializeField] private GameObject _actorModel;
         [SerializeField] private Transform _checkpoint;
-        [Tooltip("Sesión de dos pasadas: el evento solo actúa en la suya. Sin sesión, siempre.")]
-        [SerializeField] private RunSession _session;
 
         [Header("Marcas de Daniel")]
         [SerializeField] private string _waitMark = "P2_Espera_AntesDeLaT";
@@ -144,7 +142,7 @@ namespace RideSafe.Encounters
 
         private void Update()
         {
-            if (!Ready || _vehicle == null || (_session != null && _session.Mode != _mode))
+            if (!Ready || _vehicle == null)
                 return;
             if (_presenter.Visible)
             {

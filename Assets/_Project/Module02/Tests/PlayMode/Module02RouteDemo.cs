@@ -11,7 +11,8 @@ namespace RideSafe.Module02.Tests
 {
     /// <summary>
     /// No es un test: graba la experiencia del M2 para enseñarla, como las demos del módulo 1. Un piloto automático
-    /// conduce como lo haría una persona —unas veces bien y otras mal, para que se vea la retroalimentación— y se
+    /// conduce la ruta entera de corrido, como lo haría una persona —unas veces bien y otras mal, para que se vea la
+    /// retroalimentación; tras un error vuelve al checkpoint del evento, como en la experiencia— y se
     /// guarda un JPG por frame con su instante real en Docs/verification/demo/m2; el mp4 lo arma ffmpeg.
     /// Solo corre si se pide por su nombre.
     /// </summary>
@@ -25,7 +26,6 @@ namespace RideSafe.Module02.Tests
         private RideRigSpike _spike;
         private IRideVehicle _vehicle;
         private DesktopRideInput _input;
-        private RunSession _session;
         private FreezeOverlay _overlay;
 
         [UnityTest, Explicit, Timeout(3600000)]
@@ -37,50 +37,64 @@ namespace RideSafe.Module02.Tests
             try
             {
                 yield return Hold(2f);
+                // Una sola pasada de corrido, en el orden de la calle (vídeo de Daniel): T1, T2, E1, E2, T3.
+                // Carril bici del tramo A (hacia +z) y del tramo B (hacia +x), leídos de las marcas.
+                float laneA = Mark("P2_Espera_AntesDeLaT").x;
+                float laneB = Mark("T2_Espera_AntesDeLaCebra").z;
 
-                // ── Entrenamiento ──
-                // T1 mal: sale sin parar antes de la acera. Después bien: para, se asoma, deja pasar el auto y sale.
-                yield return DriveTo(Mark("P1_Espera_PuntoObservacion"), Careful, until: () => Time.timeScale == 0f);
+                // T1 mal: sale con prisa a la calle sin esperar al auto que viene por la izquierda (despacio, el auto
+                // pasa antes y no hay conflicto).
+                Vector3 observation = Mark("P1_Espera_PuntoObservacion");
+                yield return DriveTo(observation + Vector3.left * 5f, Cruise, until: () => Time.timeScale == 0f);
                 yield return ReadAndRetry(ReadSeconds);
+                // T1 bien: para antes de la acera, se asoma, deja pasar el auto y gira a la derecha al carril más
+                // cercano, por fuera de los autos estacionados.
                 yield return DriveTo(Mark("P1_Espera_AntesDeLaAcera"), Careful, stop: true);
                 yield return Hold(1.5f);
-                yield return DriveTo(Mark("P1_Espera_PuntoObservacion"), 0.3f, stop: true);
+                yield return DriveTo(observation, 0.3f, stop: true);
                 yield return WaitPassed("T1");
-                Vector3 laneA = Mark("P2_Espera_AntesDeLaT");
-                yield return DriveTo(new Vector3(laneA.x, 0f, Mark("P1_Espera_PuntoObservacion").z + 10f), Careful);
-                yield return Hold(3f); // que se lea la confirmación
+                // El barrio no tiene carril bici y los autos estacionados ocupan x≈3: va por el carril de circulación
+                // hasta pasar C1, y ahí entra al carril bici de la avenida.
+                const float residentialLane = 1.2f;
+                float c1 = Mark("C1_Espera_LineaPare_STOP").z;
+                yield return Through(Careful, new Vector3(2f, 0f, 32.5f), new Vector3(residentialLane, 0f, 40f));
+                yield return DriveTo(new Vector3(residentialLane, 0f, c1 - 12f), Cruise);
 
-                // T2 mal y después bien (corte al checkpoint de T2, 60 m antes).
-                yield return Cut("Start_T2");
-                yield return FailThenYield("T2", laneA + Vector3.forward * 25f, "P2_Espera_AntesDeLaT", "P2_Conflicto_GiroIzquierda_T");
-                yield return DriveTo(laneA + Vector3.forward * 30f, Careful);
-                yield return Hold(2f);
+                // C1: STOP.
+                yield return StopAt(new Vector3(residentialLane, 0f, c1 - 1.5f), 1.5f);
+                yield return Through(Careful, new Vector3(residentialLane, 0f, c1 + 8f), new Vector3(laneA, 0f, c1 + 24f));
 
-                // T3 mal y después bien.
-                yield return Cut("Start_T3");
-                yield return FailThenYield("T3", Mark("P3_Conflicto_CruceEscolarElevado") + Vector3.right * 15f,
-                    "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
-                yield return DriveTo(Mark("P3_Conflicto_CruceEscolarElevado") + Vector3.right * 15f, Careful);
+                // T2 mal y después bien (vuelve a su checkpoint, 60 m antes).
+                yield return FailThenYield("T2", new Vector3(laneA, 0f, Mark("P2_Conflicto_GiroIzquierda_T").z + 25f),
+                    "P2_Espera_AntesDeLaT", "P2_Conflicto_GiroIzquierda_T");
 
-                // ── Salto a la evaluación (automático al superar T1–T3) ──
-                System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "T3"));
-                Set(0f, 0f, 0f); // suelta el acelerador: tras el salto la bici no arranca con él apretado
-                for (float end = Time.realtimeSinceStartup + 15f; _session.Mode == global::RideSafe.Encounters.RunMode.Training && Time.realtimeSinceStartup < end;)
-                    yield return null;
-                Assert.AreEqual(global::RideSafe.Encounters.RunMode.Evaluation, _session.Mode, "no saltó a la evaluación");
-                yield return Hold(2f);
-
-                // E1 bien: espera antes del acceso mientras sale el compacto (sin confirmación: es evaluación).
+                // E1 (evaluación, bien): espera antes del acceso mientras sale el compacto.
+                yield return DriveTo(new Vector3(laneA, 0f, Mark("T1_Espera_AntesDelAcceso").z - 8f), Cruise);
                 yield return DriveTo(Mark("T1_Espera_AntesDelAcceso"), Careful, stop: true);
                 yield return WaitPassed("E1");
-                yield return DriveTo(Mark("T1_Conflicto_SalidaComercial") + Vector3.forward * 15f, Careful);
+
+                // G: PARE en todas las vías y giro a la derecha al tramo B.
+                yield return StopAt(new Vector3(laneA, 0f, Mark("G_Espera_LineaPare_TodasLasVias").z - 1f), 1.5f);
+                // La esquina es en ángulo recto en (5,4; 554,5) (foto cenital, M02CityProbe.TopDown) y la bici gira con
+                // un radio mínimo de ~3,8 m (45°/s en modo Normal): no cabe girar directo al carril bici del tramo B.
+                // Como una bici real, pasa la esquina, abre el giro por el carril de autos y vuelve al carril bici.
+                yield return Through(0.3f, new Vector3(laneA - 0.3f, 0f, laneB + 1.2f), new Vector3(laneA + 2.3f, 0f, laneB + 3.3f),
+                    new Vector3(laneA + 7.3f, 0f, laneB + 3f));
+                yield return Through(Careful, new Vector3(laneA + 17f, 0f, laneB + 0.3f), new Vector3(25f, 0f, laneB));
+
+                // C3: semáforo. shortcut: el piloto para siempre 2 s, no lee la fase del semáforo.
+                yield return StopAt(new Vector3(Mark("C3_Espera_LineaPare_Semaforo").x - 1.2f, 0f, laneB), 2f);
 
                 // E2 mal (solo «Has tenido un accidente») y después bien.
-                yield return Cut("Start_E2");
-                yield return FailThenYield("E2", Mark("T2_Conflicto_CebraParque") + Vector3.right * 15f,
+                yield return FailThenYield("E2", new Vector3(Mark("T2_Conflicto_CebraParque").x + 15f, 0f, laneB),
                     "T2_Espera_AntesDeLaCebra", "T2_Conflicto_CebraParque", readSeconds: 4f);
-                yield return DriveTo(Mark("T2_Conflicto_CebraParque") + Vector3.right * 15f, Careful);
-                yield return Hold(1f);
+
+                // T3 mal y después bien: la zona escolar cierra el recorrido.
+                yield return FailThenYield("T3", new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 15f, 0f, laneB),
+                    "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
+                yield return DriveTo(new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 30f, 0f, laneB), Careful);
+                yield return Hold(2f);
+                System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "E1", "E2", "T3"));
             }
             finally
             {
@@ -95,7 +109,7 @@ namespace RideSafe.Module02.Tests
         {
             yield return Load();
             var log = new System.Text.StringBuilder();
-            yield return DriveTo(Mark("P1_Espera_PuntoObservacion"), Careful, until: () => Time.timeScale == 0f);
+            yield return DriveTo(Mark("P1_Espera_PuntoObservacion") + Vector3.left * 5f, Cruise, until: () => Time.timeScale == 0f);
             log.AppendLine("T1 fallo: timeScale=" + Time.timeScale + " " + Phases("T1"));
             yield return ReadAndRetry(1f);
             yield return DriveTo(Mark("P1_Espera_AntesDeLaAcera"), Careful, stop: true);
@@ -143,7 +157,21 @@ namespace RideSafe.Module02.Tests
             yield return Hold(1.5f);
         }
 
-        /// <summary>Corte de edición: salta al checkpoint del siguiente evento (en VR se llega conduciendo).</summary>
+        /// <summary>Pasa por cada punto sin detenerse.</summary>
+        private IEnumerator Through(float throttle, params Vector3[] points)
+        {
+            foreach (Vector3 point in points)
+                yield return DriveTo(point, throttle);
+        }
+
+        /// <summary>Para antes de una línea (STOP, PARE, semáforo), espera y sigue.</summary>
+        private IEnumerator StopAt(Vector3 point, float seconds)
+        {
+            yield return DriveTo(point, Careful, stop: true);
+            yield return Hold(seconds);
+        }
+
+        /// <summary>Solo para el diagnóstico: salta al checkpoint de un evento. La demo va de corrido.</summary>
         private IEnumerator Cut(string checkpoint)
         {
             Transform point = GameObject.Find(checkpoint).transform;
@@ -181,7 +209,6 @@ namespace RideSafe.Module02.Tests
 #endif
             _spike = Object.FindAnyObjectByType<RideRigSpike>();
             _vehicle = _spike.GetComponent<RideRigVehicle>();
-            _session = Object.FindAnyObjectByType<RunSession>();
             _overlay = Object.FindAnyObjectByType<FreezeOverlay>();
             var loader = Object.FindAnyObjectByType<AdditiveSceneLoader>();
             for (float end = Time.realtimeSinceStartup + 240f; !(loader.IsLoaded && AllReady()) && Time.realtimeSinceStartup < end;)
@@ -204,7 +231,7 @@ namespace RideSafe.Module02.Tests
         private static Vector3 Mark(string name) => GameObject.Find(name).transform.position;
 
         /// <summary>Persecución pura hacia el punto; frena al llegar si se pide. Se corta si <paramref name="until"/>.</summary>
-        private IEnumerator DriveTo(Vector3 target, float throttle, bool stop = false, System.Func<bool> until = null)
+        private IEnumerator DriveTo(Vector3 target, float throttle, bool stop = false, System.Func<bool> until = null, float reach = 2f)
         {
             for (float end = Time.realtimeSinceStartup + 120f; Time.realtimeSinceStartup < end;)
             {
@@ -213,7 +240,7 @@ namespace RideSafe.Module02.Tests
                 Pose pose = _vehicle.Pose;
                 Vector3 to = Vector3.ProjectOnPlane(target - pose.position, Vector3.up);
                 float distance = to.magnitude;
-                if (distance < (stop ? 0.6f : 2f))
+                if (distance < (stop ? 0.6f : reach))
                     break;
                 float angle = Vector3.SignedAngle(pose.rotation * Vector3.forward, to, Vector3.up);
                 // Frena a fondo con margen (v²/2a con a = 4 m/s², más 1,5 m), como quien cede de verdad.

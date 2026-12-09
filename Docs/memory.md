@@ -1,8 +1,9 @@
 # RideSafe — estado del proyecto
 
 > Documento vivo. Se actualiza a medida que avanza el trabajo.
-> Última actualización: 2026-12-09 — **módulo 2: los cinco eventos (T1–T3 entrenamiento, E1–E2 evaluación) en dos
-> pasadas sobre la ciudad de Daniel (`M02_Ruta`)**, congelando antes de cualquier contacto (§11).
+> Última actualización: 2026-12-09 (tarde) — **módulo 2: los cinco eventos en una sola pasada de corrido, en el orden
+> de la calle (T1 → T2 → E1 → E2 → T3), y T1 se juzga al salir a la calle** (apuntes de Charlie, §11).
+> Antes, 2026-12-09 — los cinco eventos en dos pasadas sobre la ciudad de Daniel (`M02_Ruta`).
 > Antes, 2026-12-08 — **módulo 2: la e-bike se conduce por la ciudad de Daniel** en
 > Quest 2 y en PC, con carros, semáforo y 62 peatones 3D que caen al golpearlos. FPS en Quest 2:
 > media 65; la avenida a 72, el barrio de la casa a 43–57 (§11).
@@ -1249,6 +1250,24 @@ entidad sirve a los dos. Por eso ambos perfiles pueden apuntar a las mismas 3 zo
 ---
 
 ## 11. Bitácora
+
+### 2026-12-09 (tarde) — módulo 2: una sola pasada de corrido y T1 al salir a la calle
+
+Apuntes de Charlie tras la demo: el vídeo va **de corrido**; el recorrido completo es el del vuelo de Daniel
+(`Downloads/ridesafe_context_module2/WhatsApp Video 2026-12-08 at 9.36.25 PM.mp4`); **T1 estaba mal** (el evento es
+al salir a la calle, no antes); lo que se evalúa son los eventos del GDD v2.5 y del minuto a minuto con sus imágenes.
+
+- Se borró `RunSession` (dos pasadas y salto, tecla E): cada evento actúa cuando el alumno llega a él y su modo
+  decide si explica (práctica) o solo avisa (evaluación). Orden: T1 → C1 → T2 → E1 → G → C3 → E2 → T3.
+- T1 sin la regla de la acera (y sin `FB_T1_DidNotStopBeforeSidewalk`): congela al salir a la calle sin hueco. A toda
+  velocidad congela en x≈6 (1 m antes del punto de observación) con el auto a 8 m: ya no puede parar.
+- Demo (`Module02RouteDemo.Demo_video_m2_completo`) de corrido, sin `Cut`: barrio por el carril de circulación
+  (x=1,2; no hay carril bici y los autos estacionados están en x≈3), STOP en C1, carril bici x=4,7 tras C1, PARE en G
+  con giro abierto (esquina en ángulo recto en (5,4; 554,5) y radio mínimo de la bici ~3,8 m: con puntos a 0,7 m
+  se quedó 2 min dando vueltas), C3 parando 2 s. Vídeo: `Docs/verification/RideSafe_M2_recorrido_2026-12-09.mp4` (5:53).
+- `M02CityProbe.TopDown` (RIDESAFE_TOP="x,z,lado"): foto cenital con rejilla de 1 m para trazar sin adivinar bordillos.
+- Pruebas: EditMode 89/89; PlayMode del módulo 2 en verde (la nueva `T1_freezes_when_leaving_into_the_street_not_at_the_sidewalk`
+  incluida). Ojo: con `-assemblyNames` en batch también corren los tests `[Explicit]` (la demo y el diagnóstico).
 
 ### 2026-12-09 — módulo 2: eventos de entrenamiento y evaluación (noche antes de la reunión con Esteban)
 

@@ -20,7 +20,6 @@ namespace RideSafe.Module02.Tests
 
         private RideRigSpike _spike;
         private IRideVehicle _vehicle;
-        private RunSession _session;
         private FreezeOverlay _overlay;
 
         [UnitySetUp]
@@ -33,7 +32,6 @@ namespace RideSafe.Module02.Tests
 #endif
             _spike = Object.FindAnyObjectByType<RideRigSpike>();
             _vehicle = _spike.GetComponent<RideRigVehicle>();
-            _session = Object.FindAnyObjectByType<RunSession>();
             _overlay = Object.FindAnyObjectByType<FreezeOverlay>();
             var loader = Object.FindAnyObjectByType<AdditiveSceneLoader>();
             for (float end = Time.realtimeSinceStartup + 240f; !(loader.IsLoaded && AllReady()) && Time.realtimeSinceStartup < end;)
@@ -59,7 +57,6 @@ namespace RideSafe.Module02.Tests
             Vector3 bike = _vehicle.Pose.position;
             Assert.Less(Planar(bike, mark), 1f, "en el garaje");
             Assert.AreEqual(GameObject.Find("Start_Garaje").transform.position.y, bike.y, 0.2f, "sobre el suelo");
-            Assert.AreEqual(global::RideSafe.Encounters.RunMode.Training, _session.Mode, "empieza por el entrenamiento");
         }
 
         [UnityTest]
@@ -77,7 +74,7 @@ namespace RideSafe.Module02.Tests
 
         private static IEnumerable<TestCaseData> EncounterCases()
         {
-            yield return new TestCaseData("T1", "Start_Garaje", false, 0.9f).SetName("T1_garage_exit_without_stopping_freezes_at_the_sidewalk");
+            yield return new TestCaseData("T1", "Start_Garaje", false, 0.9f).SetName("T1_leaving_into_the_street_with_the_car_freezes_before_contact");
             yield return new TestCaseData("T2", "Start_T2", false, 0.9f).SetName("T2_turning_car_freezes_before_contact");
             yield return new TestCaseData("T3", "Start_T3", false, 1.5f).SetName("T3_school_crossing_freezes_before_contact");
             yield return new TestCaseData("E1", "Start_E1", true, 0.9f).SetName("E1_commercial_exit_freezes_as_an_accident");
@@ -90,8 +87,6 @@ namespace RideSafe.Module02.Tests
         {
             string id = (string)encounter.Arguments[0];
             bool evaluation = (bool)encounter.Arguments[2];
-            if (evaluation)
-                _session.StartEvaluation();
             EncounterDirector director = Director(id);
 
             yield return RideStraightFrom((string)encounter.Arguments[1]);
@@ -163,12 +158,17 @@ namespace RideSafe.Module02.Tests
         }
 
         [UnityTest]
-        public IEnumerator T1_crossing_the_sidewalk_without_stopping_is_explained()
+        public IEnumerator T1_freezes_when_leaving_into_the_street_not_at_the_sidewalk()
         {
             yield return RideStraightFrom("Start_Garaje");
 
             Assert.AreEqual(0f, Time.timeScale, "congelado");
-            StringAssert.Contains("Cruzaste la acera sin detenerte", _overlay.GetComponentInChildren<TMP_Text>().text);
+            StringAssert.Contains("sin esperar a que pasara el auto", _overlay.GetComponentInChildren<TMP_Text>().text);
+            // El garaje mira a −x. Congela pasada la acera, cuando ya no puede parar antes del auto que llega (antes
+            // congelaba en la acera con el auto lejos): es la salida a la calle lo que se juzga.
+            float sidewalkX = GameObject.Find("P1_Espera_AntesDeLaAcera").transform.position.x;
+            Assert.Less(_vehicle.Pose.position.x, sidewalkX - 1f, "pasada la acera");
+            Assert.Less(Planar(_vehicle.Pose.position, Director("T1").Actor.transform.position), 10f, "con el auto encima");
         }
 
         [UnityTest]
@@ -188,28 +188,6 @@ namespace RideSafe.Module02.Tests
         }
 
         [UnityTest]
-        public IEnumerator Evaluation_events_do_nothing_during_training()
-        {
-            EncounterDirector e1 = Director("E1");
-            yield return RideStraightFrom("Start_E1", 12f);
-
-            Assert.AreEqual(global::RideSafe.Encounters.RunMode.Training, _session.Mode);
-            Assert.AreEqual(EncounterPhase.Idle, e1.Run.Phase, "E1 no se arma en el entrenamiento");
-            Assert.AreEqual(1f, Time.timeScale);
-        }
-
-        [UnityTest]
-        public IEnumerator Passing_all_training_jumps_to_the_evaluation_start()
-        {
-            _session.StartEvaluation();
-            yield return null;
-
-            Assert.AreEqual(global::RideSafe.Encounters.RunMode.Evaluation, _session.Mode);
-            Assert.Less(Vector3.Distance(_vehicle.Pose.position, Point("Start_E1").position), 0.3f, "en el inicio de E1");
-        }
-
-
-        [UnityTest]
         public IEnumerator Holding_the_brakes_through_the_freeze_does_not_skip_the_feedback()
         {
             yield return RideStraightFrom("Start_T2");
@@ -225,22 +203,6 @@ namespace RideSafe.Module02.Tests
             yield return new WaitForSecondsRealtime(1.5f);
             Assert.IsFalse(_overlay.Visible, "soltar y volver a mantener los frenos confirma");
             Assert.AreEqual(1f, Time.timeScale);
-        }
-
-        [UnityTest]
-        public IEnumerator Jumping_to_the_evaluation_while_frozen_is_ignored()
-        {
-            yield return RideStraightFrom("Start_T2");
-            Assert.AreEqual(0f, Time.timeScale, "congelado");
-
-            _session.StartEvaluation();
-
-            Assert.AreEqual(global::RideSafe.Encounters.RunMode.Training, _session.Mode, "no salta con la pantalla gris");
-            _overlay.Confirm();
-            yield return null;
-            yield return null;
-            Assert.AreEqual(1f, Time.timeScale, "la sesión sigue viva");
-            Assert.IsFalse(_overlay.Visible);
         }
 
         [UnityTest]

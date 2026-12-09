@@ -45,4 +45,47 @@ public static class M02CityProbe
         File.WriteAllText(output, report.ToString());
         Debug.Log("[M02CityProbe] " + output);
     }
+
+    /// <summary>
+    /// Foto cenital de un trozo de la ciudad para trazar recorridos sin adivinar bordillos. Centro y lado en
+    /// RIDESAFE_TOP="x,z,lado" (m); PNG en RIDESAFE_PROBE_OUT. 10 px por metro, con rejilla cada metro y
+    /// líneas gruesas cada 5. -executeMethod M02CityProbe.TopDown
+    /// </summary>
+    public static void TopDown()
+    {
+        string[] arg = (System.Environment.GetEnvironmentVariable("RIDESAFE_TOP") ?? "5,555,40").Split(',');
+        float x = float.Parse(arg[0], System.Globalization.CultureInfo.InvariantCulture);
+        float z = float.Parse(arg[1], System.Globalization.CultureInfo.InvariantCulture);
+        float side = float.Parse(arg[2], System.Globalization.CultureInfo.InvariantCulture);
+        EditorSceneManager.OpenScene(CityPath, OpenSceneMode.Single);
+
+        var camera = new GameObject("TopDown").AddComponent<Camera>();
+        camera.orthographic = true;
+        camera.orthographicSize = side / 2f;
+        camera.transform.SetPositionAndRotation(new Vector3(x, 80f, z), Quaternion.Euler(90f, 0f, 0f)); // +z arriba, +x a la derecha
+        camera.farClipPlane = 200f;
+        int pixels = Mathf.RoundToInt(side * 10f);
+        var target = new RenderTexture(pixels, pixels, 24);
+        camera.targetTexture = target;
+        camera.Render();
+        RenderTexture.active = target;
+        var image = new Texture2D(pixels, pixels, TextureFormat.RGB24, false);
+        image.ReadPixels(new Rect(0, 0, pixels, pixels), 0, 0);
+        for (int m = 0; m <= Mathf.FloorToInt(side); m++)
+        {
+            int p = m * 10;
+            float wx = x - side / 2f + m, wz = z - side / 2f + m;
+            Color line = Mathf.Approximately(Mathf.Repeat(wx, 5f), 0f) ? Color.red : new Color(1f, 1f, 0f, 1f);
+            Color lineZ = Mathf.Approximately(Mathf.Repeat(wz, 5f), 0f) ? Color.red : new Color(1f, 1f, 0f, 1f);
+            for (int i = 0; i < pixels; i++)
+            {
+                if (p < pixels) image.SetPixel(p, i, Color.Lerp(image.GetPixel(p, i), line, 0.5f));
+                if (p < pixels) image.SetPixel(i, p, Color.Lerp(image.GetPixel(i, p), lineZ, 0.5f));
+            }
+        }
+        string output = System.Environment.GetEnvironmentVariable("RIDESAFE_PROBE_OUT") ?? "Logs/top-down.png";
+        File.WriteAllBytes(output, image.EncodeToPNG());
+        RenderTexture.active = null;
+        Debug.Log("[M02CityProbe] " + output + " esquina inferior izquierda = (" + (x - side / 2f) + ", " + (z - side / 2f) + ")");
+    }
 }

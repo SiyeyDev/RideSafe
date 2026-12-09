@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// Monta los eventos del M2 en la escena que se está generando: el velo gris con su texto (presentador
-/// provisional hasta la interfaz de Cindy), la sesión de dos pasadas y cada evento con su actor. Nada se coloca
+/// provisional hasta la interfaz de Cindy) y cada evento con su actor. Nada se coloca
 /// a mano: los eventos leen las marcas de Daniel por nombre al cargar la ciudad. Los números son valores
 /// iniciales de prototipo (se calibran en el visor).
 /// </summary>
@@ -87,15 +87,6 @@ public static class M02EncountersBuild
         return overlay;
     }
 
-    public static RunSession AddSession(MonoBehaviour vehicle, Transform evaluationStart, params EncounterDirector[] training)
-    {
-        var session = new GameObject("RunSession").AddComponent<RunSession>();
-        M02InputSpikeBuild.Set(session, "_vehicleBehaviour", vehicle);
-        M02InputSpikeBuild.Set(session, "_evaluationStart", evaluationStart);
-        M02InputSpikeBuild.SetArray(session, "_training", training);
-        return session;
-    }
-
     public static EncounterDirector Add(Spec spec, MonoBehaviour vehicle, FreezeOverlay overlay, Transform checkpoint)
     {
         var actor = new GameObject(spec.Id + "_Actor").AddComponent<ScriptedActor>();
@@ -146,12 +137,6 @@ public static class M02EncountersBuild
             line.FindPropertyRelative("Feedback").objectReferenceValue = lines[i].Feedback;
         }
         data.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    public static void Join(RunSession session, params EncounterDirector[] directors)
-    {
-        foreach (EncounterDirector director in directors)
-            M02InputSpikeBuild.Set(director, "_session", session);
     }
 
     public static EncounterFeedbackSO Feedback(string name, string key, string did, string todo, string why, string wellDone = "")

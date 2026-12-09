@@ -12,7 +12,7 @@ using RunMode = RideSafe.Encounters.RunMode;
 
 /// <summary>
 /// Crea M02_Ruta: el montaje de M02_Core (equipo de VR, bici, cargador) sobre la ciudad del recorrido de Daniel,
-/// con los cinco eventos del M2 en dos pasadas (entrenamiento T1–T3 y, tras un salto, evaluación E1–E2).
+/// con los cinco eventos del M2 en una sola pasada, en el orden de la calle: T1, T2, E1, E2, T3 (Charlie, 09-12).
 /// Las poses salen de las marcas de la ciudad al generar; nada se coloca a mano. M02_Core sigue intacta con su
 /// ciudad y su tráfico. -executeMethod M02RouteBuild.CreateScene
 /// </summary>
@@ -93,8 +93,9 @@ public static class M02RouteBuild
     private static void AddEncounters(MonoBehaviour vehicle, FreezeOverlay overlay, Transform garage, Transform t2Start,
         Transform t3Start, Transform e1Start, Transform e2Start)
     {
-        // T1: auto por el carril más cercano, viniendo por la izquierda de quien sale del garaje. Hay que parar
-        // antes de la acera; el auto sale cuando el alumno llega a ella y arranca a ~28 m del cruce.
+        // T1: auto por el carril más cercano, viniendo por la izquierda de quien sale del garaje. El evento es la
+        // salida a la calle (GDD P1, paso 2): se congela si entra sin hueco, no antes (Charlie, 09-12: la acera no
+        // se juzga). El auto sale cuando el alumno llega a la acera y arranca a ~28 m del cruce.
         M02EncountersBuild.Spec t1 = M02EncountersBuild.Car("T1", RunMode.Training, SidewalkMark, ObservationMark,
             "P1_Actor_TraficoPorIzquierda", new Vector3(-3.3f, 0f, 0f), new Vector3(0f, 0f, 100f), 0.1f, 9f,
             new Vector2(7f, 13f), "PF_Car_Vesta");
@@ -104,18 +105,7 @@ public static class M02RouteBuild
             "Saliste a la calle sin esperar a que pasara el auto que venía por la izquierda.",
             "Desde el punto de observación, mira a la izquierda y espera un hueco antes de girar a la derecha al carril más cercano.",
             "Desde el garaje la vista es incompleta: hasta que no ves la calle, no sabes quién viene.",
-            "Bien: paraste antes de la acera, te asomaste y esperaste a que pasara el auto antes de salir.");
-        t1.StopLines = new[]
-        {
-            new EncounterDirector.StopLine
-            {
-                Mark = SidewalkMark,
-                Feedback = M02EncountersBuild.Feedback("FB_T1_DidNotStopBeforeSidewalk", "M2/T1/DidNotStopBeforeSidewalk",
-                    "Cruzaste la acera sin detenerte.",
-                    "Detente antes de la acera y mira a los dos lados: por ahí pasan peatones que el garaje y los autos estacionados te tapan.",
-                    "Desde el garaje no ves quién viene por la acera: detenerte te da tiempo para verlo y cederle el paso.")
-            }
-        };
+            "Bien: te asomaste y esperaste a que pasara el auto antes de salir a la calle.");
 
         // T2: auto de frente que gira a la izquierda en la T sin semáforo y cruza el ciclocarril.
         M02EncountersBuild.Spec t2 = M02EncountersBuild.Car("T2", RunMode.Training, T2WaitMark, T2ConflictMark,
@@ -145,20 +135,12 @@ public static class M02RouteBuild
         M02EncountersBuild.Spec e2 = M02EncountersBuild.Walker("E2", RunMode.Evaluation, E2WaitMark, E2ConflictMark,
             "T2_Actor_AdultoTrasQuiosco", new Vector3(9.75f, 0f, 0f), new Vector3(-24f, 0f, 0f), "PF_Person_Ch22");
 
-        EncounterDirector[] training =
-        {
-            M02EncountersBuild.Add(t1, vehicle, overlay, garage),
-            M02EncountersBuild.Add(t2, vehicle, overlay, t2Start),
-            M02EncountersBuild.Add(t3, vehicle, overlay, t3Start)
-        };
-        EncounterDirector[] evaluation =
-        {
-            M02EncountersBuild.Add(e1, vehicle, overlay, e1Start),
-            M02EncountersBuild.Add(e2, vehicle, overlay, e2Start)
-        };
-        RunSession session = M02EncountersBuild.AddSession(vehicle, e1Start, training);
-        M02EncountersBuild.Join(session, training);
-        M02EncountersBuild.Join(session, evaluation);
+        // Una sola pasada: cada evento actúa cuando el alumno llega a él. Su modo decide si explica o solo avisa.
+        M02EncountersBuild.Add(t1, vehicle, overlay, garage);
+        M02EncountersBuild.Add(t2, vehicle, overlay, t2Start);
+        M02EncountersBuild.Add(e1, vehicle, overlay, e1Start);
+        M02EncountersBuild.Add(e2, vehicle, overlay, e2Start);
+        M02EncountersBuild.Add(t3, vehicle, overlay, t3Start);
     }
 
     /// <summary>Abre la ciudad un momento para leer dónde tocan el suelo las marcas pedidas.</summary>

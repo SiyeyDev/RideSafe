@@ -47,6 +47,14 @@ el código, los ids de las marcas de Daniel se leen tal cual.
 
 ## 2. La experiencia (decidido con Charlie)
 
+> **Cambio, 09-12-2026 (Charlie, tras ver la demo):** ya no hay dos pasadas ni salto. Es **una sola pasada
+> de corrido** por la calle, con los eventos en el orden en que están en la ciudad, como el vuelo de Daniel
+> (`Downloads/ridesafe_context_module2/WhatsApp Video 2026-12-08 at 9.36.25 PM.mp4`): T1 (P1) → C1 → T2 (P2)
+> → E1 (T1) → G → C3 → E2 (T2) → T3 (P3). Cada evento conserva su modo: los de práctica explican; los de
+> evaluación solo dicen «Has tenido un accidente». Y **T1 se juzga al salir a la calle** (paso 2 del guion
+> del GDD, «verificar el tráfico»): la regla de parar antes de la acera se quitó, no congela ni se registra.
+> Lo que sigue en esta sección sobre pasadas y salto queda como historia.
+
 **Dos pasadas, cada una un recorrido continuo.** Solo hay un salto: de la última T a la primera E.
 
 - **Pasada 1 · Entrenamiento (T1 → T2 → T3).** Empieza en el garaje (`Salto_1_Inicio_P1`) y recorre
