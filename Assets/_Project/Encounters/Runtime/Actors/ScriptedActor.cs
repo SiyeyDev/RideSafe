@@ -4,30 +4,35 @@ using UnityEngine;
 namespace RideSafe.Encounters
 {
     /// <summary>
-    /// Auto que sigue su propia trayectoria a velocidad fija, sin IA ni física: siempre hace lo mismo, así que la
-    /// pista sale igual en cada intento. Para el tiempo a colisión se ve como dos círculos (delante y detrás).
+    /// Actor de un evento (auto o peatón): sigue su propia trayectoria, sin IA ni física, así que la pista sale igual
+    /// en cada intento. Para el tiempo a colisión se ve como dos círculos, delante y detrás (un peatón: los dos en el
+    /// mismo sitio). Si el modelo tiene Animator con «Speed», camina a su ritmo.
     /// </summary>
-    public class ScriptedCar : MonoBehaviour
+    public class ScriptedActor : MonoBehaviour
     {
-        private const float HalfLength = 1.1f;
-        private const float Radius = 1f;
+        private static readonly int SpeedId = Animator.StringToHash("Speed");
 
         [SerializeField] private Vector3[] _path = Array.Empty<Vector3>();
         [SerializeField] private float _speed = 7f;
+        [Tooltip("Distancia del centro a cada círculo de contacto: 1.1 un auto, 0 un peatón.")]
+        [SerializeField] private float _halfLength = 1.1f;
+        [SerializeField] private float _radius = 1f;
 
         private float[] _cumulative = Array.Empty<float>();
         private float _distance;
+        private Animator _animator;
+        private bool _animates;
 
         public bool Moving { get; private set; }
         public float Length => _cumulative.Length > 0 ? _cumulative[_cumulative.Length - 1] : 0f;
         public float PathProgress => Length > 0f ? _distance / Length : 0f;
         public float Speed => _speed;
         public Vector3 Velocity => Moving ? transform.forward * _speed : Vector3.zero;
-        public Mover Front => Mover.FromWorld(transform.position + transform.forward * HalfLength, Velocity, Radius);
-        public Mover Rear => Mover.FromWorld(transform.position - transform.forward * HalfLength, Velocity, Radius);
+        public Mover Front => Mover.FromWorld(transform.position + transform.forward * _halfLength, Velocity, _radius);
+        public Mover Rear => Mover.FromWorld(transform.position - transform.forward * _halfLength, Velocity, _radius);
         public event Action Finished;
 
-        /// <summary>El modelo se instancia apagado y sin sus scripts: es solo la carrocería.</summary>
+        /// <summary>El modelo se instancia apagado y sin sus scripts: es solo el cuerpo (y su Animator).</summary>
         public void Configure(Vector3[] path, float speed, GameObject model)
         {
             _path = path;
@@ -48,6 +53,7 @@ namespace RideSafe.Encounters
             _distance = 0f;
             BuildDistances();
             Place();
+            Animate();
         }
 
         /// <summary>Metros de trayectoria que le faltan para pasar por el punto de ella más cercano a <paramref name="point"/>.</summary>
@@ -76,9 +82,19 @@ namespace RideSafe.Encounters
             _distance = Mathf.Min(Length, _distance + _speed * Time.deltaTime);
             Place();
             if (_distance < Length)
+            {
+                Animate();
                 return;
+            }
             Moving = false;
+            Animate();
             Finished?.Invoke();
+        }
+
+        private void Animate()
+        {
+            if (_animates)
+                _animator.SetFloat(SpeedId, Moving ? _speed : 0f);
         }
 
         private void BuildDistances()
@@ -114,6 +130,12 @@ namespace RideSafe.Encounters
             foreach (Rigidbody rigidbody in body.GetComponentsInChildren<Rigidbody>(true))
                 rigidbody.isKinematic = true;
             holder.SetActive(true);
+            _animator = body.GetComponentInChildren<Animator>();
+            _animates = false;
+            if (_animator == null || _animator.runtimeAnimatorController == null)
+                return;
+            foreach (AnimatorControllerParameter parameter in _animator.parameters)
+                _animates |= parameter.nameHash == SpeedId && parameter.type == AnimatorControllerParameterType.Float;
         }
     }
 }

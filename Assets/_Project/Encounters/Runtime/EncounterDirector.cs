@@ -5,9 +5,10 @@ using UnityEngine;
 namespace RideSafe.Encounters
 {
     /// <summary>
-    /// Conduce un evento de auto que cruza el camino del alumno: lee las marcas de la ciudad por nombre, arma el
-    /// evento al acercarse, suelta el auto para que llegue al cruce un poco antes que el alumno (así la pista
-    /// siempre se ve) y congela antes del contacto. Al confirmar, vuelve al checkpoint y reinicia el auto.
+    /// Conduce un evento en el que un actor (auto o peatón) cruza el camino del alumno: lee las marcas de la ciudad
+    /// por nombre, arma el evento al acercarse, suelta al actor y ajusta su ritmo para que llegue al cruce un poco
+    /// antes que el alumno (así la pista siempre se ve) y congela antes del contacto. En entrenamiento explica el
+    /// error; en evaluación solo dice que hubo un accidente. Al confirmar, vuelve al checkpoint y reinicia al actor.
     /// </summary>
     public class EncounterDirector : MonoBehaviour
     {
@@ -18,9 +19,11 @@ namespace RideSafe.Encounters
         [Header("Escena")]
         [SerializeField] private MonoBehaviour _vehicleBehaviour;
         [SerializeField] private MonoBehaviour _presenterBehaviour;
-        [SerializeField] private ScriptedCar _car;
-        [SerializeField] private GameObject _carModel;
+        [SerializeField] private ScriptedActor _actor;
+        [SerializeField] private GameObject _actorModel;
         [SerializeField] private Transform _checkpoint;
+        [Tooltip("Sesión de dos pasadas: el evento solo actúa en la suya. Sin sesión, siempre.")]
+        [SerializeField] private RunSession _session;
 
         [Header("Marcas de Daniel")]
         [SerializeField] private string _waitMark = "P2_Espera_AntesDeLaT";
@@ -31,7 +34,7 @@ namespace RideSafe.Encounters
         [SerializeField] private RunMode _mode = RunMode.Training;
         [SerializeField] private EncounterFeedbackSO _feedback;
         [SerializeField] private string _accidentMessage = "Has tenido un accidente";
-        [SerializeField] private float _carSpeed = 7f;
+        [SerializeField] private float _actorSpeed = 7f;
         [Tooltip("Esquina de la trayectoria del actor, desde la marca de conflicto y en su marco.")]
         [SerializeField] private Vector3 _cornerOffset = new Vector3(-6.4f, 0f, 0f);
         [Tooltip("Final de la trayectoria, desde la esquina y en el marco de la marca de conflicto.")]
@@ -44,9 +47,11 @@ namespace RideSafe.Encounters
         [SerializeField] private float _minGoDistance = 12f;
         [SerializeField] private float _freezeAtSeconds = 0.6f;
         [Tooltip("Velocidades entre las que el auto se ajusta para llegar al cruce a la vez que el alumno.")]
-        [SerializeField] private Vector2 _carSpeedRange = new Vector2(4f, 12f);
+        [SerializeField] private Vector2 _actorSpeedRange = new Vector2(4f, 12f);
         [Tooltip("Metros antes del cruce a partir de los que el auto ya no ajusta su velocidad.")]
         [SerializeField] private float _commitDistance = 10f;
+        [Tooltip("Metros más allá del cruce a los que el actor ya lo despejó (la cola de un auto, un peatón).")]
+        [SerializeField] private float _clearDistance = 6f;
 
         private IRideVehicle _vehicle;
         private IEncounterPresenter _presenter;
@@ -55,14 +60,14 @@ namespace RideSafe.Encounters
 
         public EncounterRun Run { get; private set; }
         public bool Ready { get; private set; }
-        public ScriptedCar Car => _car;
+        public ScriptedActor Actor => _actor;
 
         private void Awake()
         {
             _vehicle = _vehicleBehaviour as IRideVehicle;
             _presenter = _presenterBehaviour as IEncounterPresenter;
             Run = new EncounterRun(_mode, _freezeAtSeconds);
-            _car.Finished += () => Run.ActorCleared();
+            _actor.Finished += () => Run.ActorCleared();
         }
 
         private IEnumerator Start()
@@ -75,18 +80,19 @@ namespace RideSafe.Encounters
                 actor = Find(_actorMark);
                 yield return new WaitForSecondsRealtime(0.5f);
             }
-            _car.Configure(BuildPath(actor.position), _carSpeed, _carModel);
+            _actor.Configure(BuildPath(actor.position), _actorSpeed, _actorModel);
             RouteMarks.HideDebugMarks();
             Ready = true;
         }
 
         private void Update()
         {
-            if (!Ready || _vehicle == null)
+            if (!Ready || _vehicle == null || (_session != null && _session.Mode != _mode))
                 return;
             if (_presenter.Visible)
             {
-                if (_presenter.ConfirmPressed)
+                // La pantalla gris es de todos los eventos: solo reanuda el que congeló.
+                if (Run.Phase == EncounterPhase.Frozen && _presenter.ConfirmPressed)
                     Resume();
                 return;
             }
@@ -102,26 +108,28 @@ namespace RideSafe.Encounters
                 case EncounterPhase.Approach:
                     if (ShouldRelease(pose.position))
                     {
-                        _car.Go();
+                        _actor.Go();
                         Run.CueShown();
                     }
                     break;
                 case EncounterPhase.Cue:
                 case EncounterPhase.Conflict:
                     Rendezvous(pose.position);
-                    Run.ActorInConflict(Planar(_car.transform.position, _conflict.position) < ConflictRadius);
+                    Run.ActorInConflict(Planar(_actor.transform.position, _conflict.position) < ConflictRadius);
                     var rider = Mover.FromWorld(pose.position + forward * RiderNoseOffset, forward * _vehicle.Speed, RiderRadius);
-                    float ttc = Mathf.Min(CollisionForecast.TimeToContact(rider, _car.Front),
-                        CollisionForecast.TimeToContact(rider, _car.Rear));
+                    float ttc = Mathf.Min(CollisionForecast.TimeToContact(rider, _actor.Front),
+                        CollisionForecast.TimeToContact(rider, _actor.Rear));
                     if (Run.Tick(ttc))
                         Freeze();
+                    else if (_actor.DistanceTo(_conflict.position) <= 0f && Planar(_actor.transform.position, _conflict.position) > _clearDistance)
+                        Run.ActorCleared(); // ya pasó la cola: el alumno puede seguir
                     break;
             }
         }
 
         private bool ShouldRelease(Vector3 rider)
         {
-            float carEta = _car.DistanceTo(_conflict.position) / _carSpeed;
+            float carEta = _actor.DistanceTo(_conflict.position) / _actorSpeed;
             float riderEta = Planar(rider, _conflict.position) / Mathf.Max(_vehicle.Speed, 0.5f);
             return riderEta <= carEta + _cueLead || Planar(rider, _wait.position) <= _minGoDistance;
         }
@@ -133,11 +141,11 @@ namespace RideSafe.Encounters
         /// </summary>
         private void Rendezvous(Vector3 rider)
         {
-            float carLeft = _car.DistanceTo(_conflict.position);
+            float carLeft = _actor.DistanceTo(_conflict.position);
             if (carLeft <= _commitDistance)
                 return;
             float riderEta = Planar(rider, _conflict.position) / Mathf.Max(_vehicle.Speed, 0.5f);
-            _car.SetSpeed(Mathf.Clamp(carLeft / Mathf.Max(riderEta - _cueLead, 0.3f), _carSpeedRange.x, _carSpeedRange.y));
+            _actor.SetSpeed(Mathf.Clamp(carLeft / Mathf.Max(riderEta - _cueLead, 0.3f), _actorSpeedRange.x, _actorSpeedRange.y));
         }
 
         private void Freeze()
@@ -154,8 +162,8 @@ namespace RideSafe.Encounters
             _presenter.Hide();
             Time.timeScale = 1f;
             _vehicle.PlaceAt(new Pose(_checkpoint.position, _checkpoint.rotation));
-            _car.ResetToStart();
-            _car.SetSpeed(_carSpeed);
+            _actor.ResetToStart();
+            _actor.SetSpeed(_actorSpeed);
             Run.Reset();
         }
 

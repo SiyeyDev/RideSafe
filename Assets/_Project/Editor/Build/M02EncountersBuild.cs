@@ -5,16 +5,49 @@ using UnityEngine;
 
 /// <summary>
 /// Monta los eventos del M2 en la escena que se está generando: el velo gris con su texto (presentador
-/// provisional hasta la interfaz de Cindy) y cada evento con su actor. Nada se coloca a mano: los eventos
-/// leen las marcas de Daniel por nombre al cargar la ciudad.
+/// provisional hasta la interfaz de Cindy), la sesión de dos pasadas y cada evento con su actor. Nada se coloca
+/// a mano: los eventos leen las marcas de Daniel por nombre al cargar la ciudad. Los números son valores
+/// iniciales de prototipo (se calibran en el visor).
 /// </summary>
 public static class M02EncountersBuild
 {
     private const string DataFolder = "Assets/_Project/Module02/Data/Encounters";
-    private const string CarModelPath = "Assets/_Project/Module02/Prefabs/Traffic/PF_Car_Red.prefab";
+    private const string TrafficFolder = "Assets/_Project/Module02/Prefabs/Traffic/";
     private const string FontPath = "Assets/_Project/UI/Fonts/Inter-SemiBold SDF.asset";
     private const float VeilDistance = 0.8f;
     private const float TextDistance = 0.7f;
+
+    /// <summary>Ficha de un evento. Esquina y salida van en el marco de la marca de conflicto.</summary>
+    public struct Spec
+    {
+        public string Id;
+        public RunMode Mode;
+        public string Wait, Conflict, Actor;
+        public Vector3 Corner, Exit;
+        public float TurnRadius;
+        public float Speed;
+        public Vector2 SpeedRange;
+        public float HalfLength, ActorRadius;
+        public string Model;
+        public float ArmDistance, MinGoDistance, CueLead, CommitDistance, ClearDistance;
+        public EncounterFeedbackSO Feedback;
+    }
+
+    public static Spec Car(string id, RunMode mode, string wait, string conflict, string actor, Vector3 corner, Vector3 exit,
+        float turnRadius, float speed, Vector2 range, string model) => new Spec
+    {
+        Id = id, Mode = mode, Wait = wait, Conflict = conflict, Actor = actor, Corner = corner, Exit = exit,
+        TurnRadius = turnRadius, Speed = speed, SpeedRange = range, HalfLength = 1.1f, ActorRadius = 1f, Model = model,
+        ArmDistance = 50f, MinGoDistance = 12f, CueLead = 0.3f, CommitDistance = 10f, ClearDistance = 6f
+    };
+
+    public static Spec Walker(string id, RunMode mode, string wait, string conflict, string actor, Vector3 corner, Vector3 exit,
+        string model) => new Spec
+    {
+        Id = id, Mode = mode, Wait = wait, Conflict = conflict, Actor = actor, Corner = corner, Exit = exit,
+        TurnRadius = 1f, Speed = 1.4f, SpeedRange = new Vector2(1.1f, 1.8f), HalfLength = 0f, ActorRadius = 0.45f,
+        Model = model, ArmDistance = 60f, MinGoDistance = 15f, CueLead = 0.2f, CommitDistance = 3f, ClearDistance = 2.5f
+    };
 
     public static FreezeOverlay AddOverlay(Camera head, MonoBehaviour vehicle)
     {
@@ -48,24 +81,57 @@ public static class M02EncountersBuild
         return overlay;
     }
 
-    /// <summary>T2: el auto de frente gira a la izquierda en la T sin semáforo y cruza el ciclocarril.</summary>
-    public static EncounterDirector AddTurningCar(MonoBehaviour vehicle, FreezeOverlay overlay, Transform checkpoint)
+    public static RunSession AddSession(MonoBehaviour vehicle, Transform evaluationStart, params EncounterDirector[] training)
     {
-        var car = new GameObject("T2_AutoQueGira").AddComponent<ScriptedCar>();
-        var director = new GameObject("T2_Director").AddComponent<EncounterDirector>();
+        var session = new GameObject("RunSession").AddComponent<RunSession>();
+        M02InputSpikeBuild.Set(session, "_vehicleBehaviour", vehicle);
+        M02InputSpikeBuild.Set(session, "_evaluationStart", evaluationStart);
+        M02InputSpikeBuild.SetArray(session, "_training", training);
+        return session;
+    }
+
+    public static EncounterDirector Add(Spec spec, MonoBehaviour vehicle, FreezeOverlay overlay, Transform checkpoint)
+    {
+        var actor = new GameObject(spec.Id + "_Actor").AddComponent<ScriptedActor>();
+        var actorData = new SerializedObject(actor);
+        actorData.FindProperty("_halfLength").floatValue = spec.HalfLength;
+        actorData.FindProperty("_radius").floatValue = spec.ActorRadius;
+        actorData.ApplyModifiedPropertiesWithoutUndo();
+
+        var director = new GameObject(spec.Id + "_Director").AddComponent<EncounterDirector>();
         M02InputSpikeBuild.Set(director, "_vehicleBehaviour", vehicle);
         M02InputSpikeBuild.Set(director, "_presenterBehaviour", overlay);
-        M02InputSpikeBuild.Set(director, "_car", car);
-        M02InputSpikeBuild.Set(director, "_carModel", AssetDatabase.LoadAssetAtPath<GameObject>(CarModelPath));
+        M02InputSpikeBuild.Set(director, "_actor", actor);
+        M02InputSpikeBuild.Set(director, "_actorModel", AssetDatabase.LoadAssetAtPath<GameObject>(TrafficFolder + spec.Model + ".prefab"));
         M02InputSpikeBuild.Set(director, "_checkpoint", checkpoint);
-        M02InputSpikeBuild.Set(director, "_feedback", Feedback("FB_T2_EnteredTurningPath", "M2/T2/EnteredTurningPath",
-            "Seguiste hacia el cruce mientras el auto de frente empezaba a girar hacia tu carril.",
-            "Al ver que sus ruedas giran y que frena, baja la velocidad y espera antes de su trayectoria hasta que pase la parte trasera.",
-            "Que el auto tenga que cederte no significa que te haya visto: lo que cuenta es lo que hace."));
+        if (spec.Feedback != null) // la evaluación no explica: solo dice que hubo un accidente
+            M02InputSpikeBuild.Set(director, "_feedback", spec.Feedback);
+        var data = new SerializedObject(director);
+        data.FindProperty("_waitMark").stringValue = spec.Wait;
+        data.FindProperty("_conflictMark").stringValue = spec.Conflict;
+        data.FindProperty("_actorMark").stringValue = spec.Actor;
+        data.FindProperty("_mode").enumValueIndex = (int)spec.Mode;
+        data.FindProperty("_actorSpeed").floatValue = spec.Speed;
+        data.FindProperty("_actorSpeedRange").vector2Value = spec.SpeedRange;
+        data.FindProperty("_cornerOffset").vector3Value = spec.Corner;
+        data.FindProperty("_exitOffset").vector3Value = spec.Exit;
+        data.FindProperty("_turnRadius").floatValue = spec.TurnRadius;
+        data.FindProperty("_armDistance").floatValue = spec.ArmDistance;
+        data.FindProperty("_minGoDistance").floatValue = spec.MinGoDistance;
+        data.FindProperty("_cueLead").floatValue = spec.CueLead;
+        data.FindProperty("_commitDistance").floatValue = spec.CommitDistance;
+        data.FindProperty("_clearDistance").floatValue = spec.ClearDistance;
+        data.ApplyModifiedPropertiesWithoutUndo();
         return director;
     }
 
-    private static EncounterFeedbackSO Feedback(string name, string key, string did, string todo, string why)
+    public static void Join(RunSession session, params EncounterDirector[] directors)
+    {
+        foreach (EncounterDirector director in directors)
+            M02InputSpikeBuild.Set(director, "_session", session);
+    }
+
+    public static EncounterFeedbackSO Feedback(string name, string key, string did, string todo, string why)
     {
         if (!AssetDatabase.IsValidFolder(DataFolder))
             AssetDatabase.CreateFolder("Assets/_Project/Module02/Data", "Encounters");

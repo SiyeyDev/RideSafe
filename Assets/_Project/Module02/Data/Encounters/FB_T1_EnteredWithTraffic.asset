@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ebff0b4bb25bf64b9a1248c6465c2ef, type: 3}
+  m_Name: FB_T1_EnteredWithTraffic
+  m_EditorClassIdentifier: RideSafe.Encounters::RideSafe.Encounters.EncounterFeedbackSO
+  Key: M2/T1/EnteredWithTraffic
+  WhatYouDid: "Saliste a la calle sin esperar a que pasara el auto que ven\xEDa por
+    la izquierda."
+  WhatToDo: "Para antes de la acera, avanza despacio hasta ver la calle y espera
+    un hueco antes de girar a la derecha al carril m\xE1s cercano."
+  Why: "Desde el garaje la vista es incompleta: hasta que no ves la calle, no sabes
+    qui\xE9n viene."
