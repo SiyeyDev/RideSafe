@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RideSafe.Encounters;
 using RideSafe.Module02.AutoHand;
@@ -75,7 +77,7 @@ namespace RideSafe.Module02.Tests
 
         private static IEnumerable<TestCaseData> EncounterCases()
         {
-            yield return new TestCaseData("T1", "Start_Garaje", false, 0.9f).SetName("T1_garage_exit_without_stopping_freezes_before_contact");
+            yield return new TestCaseData("T1", "Start_Garaje", false, 0.9f).SetName("T1_garage_exit_without_stopping_freezes_at_the_sidewalk");
             yield return new TestCaseData("T2", "Start_T2", false, 0.9f).SetName("T2_turning_car_freezes_before_contact");
             yield return new TestCaseData("T3", "Start_T3", false, 1.5f).SetName("T3_school_crossing_freezes_before_contact");
             yield return new TestCaseData("E1", "Start_E1", true, 0.9f).SetName("E1_commercial_exit_freezes_as_an_accident");
@@ -204,6 +206,83 @@ namespace RideSafe.Module02.Tests
 
             Assert.AreEqual(global::RideSafe.Encounters.RunMode.Evaluation, _session.Mode);
             Assert.Less(Vector3.Distance(_vehicle.Pose.position, Point("Start_E1").position), 0.3f, "en el inicio de E1");
+        }
+
+
+        [UnityTest]
+        public IEnumerator Holding_the_brakes_through_the_freeze_does_not_skip_the_feedback()
+        {
+            yield return RideStraightFrom("Start_T2");
+            Assert.AreEqual(0f, Time.timeScale, "congelado");
+
+            Brakes(true); // frenó al ver el auto y no suelta
+            yield return new WaitForSecondsRealtime(3f);
+            Assert.IsTrue(_overlay.Visible, "la explicación sigue: mantener los frenos no la salta");
+
+            Brakes(false);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Brakes(true);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.IsFalse(_overlay.Visible, "soltar y volver a mantener los frenos confirma");
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator Jumping_to_the_evaluation_while_frozen_is_ignored()
+        {
+            yield return RideStraightFrom("Start_T2");
+            Assert.AreEqual(0f, Time.timeScale, "congelado");
+
+            _session.StartEvaluation();
+
+            Assert.AreEqual(global::RideSafe.Encounters.RunMode.Training, _session.Mode, "no salta con la pantalla gris");
+            _overlay.Confirm();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1f, Time.timeScale, "la sesión sigue viva");
+            Assert.IsFalse(_overlay.Visible);
+        }
+
+        [UnityTest]
+        public IEnumerator A_missing_mark_is_reported_and_the_event_disabled()
+        {
+            EncounterDirector clone = Object.Instantiate(Director("T2").gameObject).GetComponent<EncounterDirector>();
+            const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+            typeof(EncounterDirector).GetField("_waitMark", Private).SetValue(clone, "Marca_Que_No_Existe");
+            typeof(EncounterDirector).GetField("_marksTimeout", Private).SetValue(clone, 1f);
+            LogAssert.Expect(LogType.Error, new Regex("Marca_Que_No_Existe"));
+
+            yield return new WaitForSecondsRealtime(2.5f);
+
+            Assert.IsFalse(clone.Ready);
+            Assert.IsFalse(clone.enabled, "el evento queda desactivado");
+        }
+
+        private void Brakes(bool held)
+        {
+            var desktop = _spike.GetComponent<DesktopRideInput>();
+            float value = held ? 1f : 0f;
+            desktop.Values = new RideInputState
+            {
+                FrontBrake = value, RearBrake = value, LeftTracked = true, RightTracked = true, MappingValid = true
+            };
+        }
+
+        [UnityTest]
+        public IEnumerator T3_yielding_lets_the_pedestrian_cross_without_freezing()
+        {
+            EncounterDirector t3 = Director("T3");
+            Transform wait = GameObject.Find("P3_Espera_AntesDeLaMeseta").transform;
+            Transform checkpoint = Point("Start_T3");
+            Vector3 back = (GameObject.Find("P3_Conflicto_CruceEscolarElevado").transform.position - wait.position).normalized;
+            Vector3 stop = wait.position - back * 1f;
+            _vehicle.PlaceAt(new Pose(new Vector3(stop.x, checkpoint.position.y, stop.z), checkpoint.rotation));
+
+            for (float end = Time.realtimeSinceStartup + 40f; t3.Run.Phase != EncounterPhase.Passed && Time.timeScale > 0f && Time.realtimeSinceStartup < end;)
+                yield return null;
+
+            Assert.AreEqual(1f, Time.timeScale, "esperando antes de la meseta no se congela");
+            Assert.AreEqual(EncounterPhase.Passed, t3.Run.Phase, "la persona cruzó");
         }
 
         private IEnumerator RideStraightFrom(string point, float seconds = 40f)

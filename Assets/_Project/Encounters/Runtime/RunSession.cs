@@ -41,10 +41,24 @@ namespace RideSafe.Encounters
                 StartEvaluation();
         }
 
+        /// <summary>
+        /// Salta al inicio de la evaluación. Con un evento de entrenamiento congelado no se salta: ese evento es el
+        /// único que puede reanudar, y al cambiar de pasada quedaría la pantalla gris para siempre.
+        /// </summary>
         public void StartEvaluation()
         {
+            if (Mode != RunMode.Training || AnyFrozen())
+                return;
             Mode = RunMode.Evaluation;
             _vehicle.PlaceAt(new Pose(_evaluationStart.position, _evaluationStart.rotation));
+        }
+
+        private bool AnyFrozen()
+        {
+            foreach (EncounterDirector director in _training)
+                if (director.Run != null && director.Run.Phase == EncounterPhase.Frozen)
+                    return true;
+            return false;
         }
 
         private bool AllPassed()

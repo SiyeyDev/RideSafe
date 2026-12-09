@@ -8,7 +8,7 @@ namespace RideSafe.Encounters
     /// en cada intento. Para el tiempo a colisión se ve como dos círculos, delante y detrás (un peatón: los dos en el
     /// mismo sitio). Si el modelo tiene Animator con «Speed», camina a su ritmo.
     /// </summary>
-    public class ScriptedActor : MonoBehaviour
+    public class ScriptedActor : MonoBehaviour, IPathMover
     {
         private static readonly int SpeedId = Animator.StringToHash("Speed");
 
@@ -17,9 +17,13 @@ namespace RideSafe.Encounters
         [Tooltip("Distancia del centro a cada círculo de contacto: 1.1 un auto, 0 un peatón.")]
         [SerializeField] private float _halfLength = 1.1f;
         [SerializeField] private float _radius = 1f;
+        [Tooltip("m/s² con que cambia de velocidad: sin tirones al ajustarse al alumno.")]
+        [SerializeField] private float _acceleration = 4f;
 
         private float[] _cumulative = Array.Empty<float>();
         private float _distance;
+        private float _targetSpeed;
+        private GameObject _body;
         private Animator _animator;
         private bool _animates;
 
@@ -30,13 +34,15 @@ namespace RideSafe.Encounters
         public Vector3 Velocity => Moving ? transform.forward * _speed : Vector3.zero;
         public Mover Front => Mover.FromWorld(transform.position + transform.forward * _halfLength, Velocity, _radius);
         public Mover Rear => Mover.FromWorld(transform.position - transform.forward * _halfLength, Velocity, _radius);
+        public float HalfLength => _halfLength;
+        public float Radius => _radius;
         public event Action Finished;
 
         /// <summary>El modelo se instancia apagado y sin sus scripts: es solo el cuerpo (y su Animator).</summary>
         public void Configure(Vector3[] path, float speed, GameObject model)
         {
             _path = path;
-            _speed = speed;
+            _speed = _targetSpeed = speed;
             if (model != null)
                 AddBody(model);
             ResetToStart();
@@ -45,13 +51,25 @@ namespace RideSafe.Encounters
         public void Go() => Moving = _path.Length > 1;
 
         /// <summary>Cambia la velocidad sobre la marcha (para llegar al cruce a la vez que el alumno).</summary>
-        public void SetSpeed(float metersPerSecond) => _speed = metersPerSecond;
+        public void SetSpeed(float metersPerSecond) => _targetSpeed = metersPerSecond;
+
+        /// <summary>Velocidad de inmediato, sin rampa (al reiniciar).</summary>
+        public void SetSpeedNow(float metersPerSecond) => _speed = _targetSpeed = metersPerSecond;
+
+        /// <summary>Dónde estará su punto a <paramref name="along"/> m dentro de <paramref name="seconds"/> s si sigue igual.</summary>
+        public Vector2 PositionAfter(float seconds, float along)
+        {
+            Vector3 p = PointAt(_distance + (Moving ? _speed * seconds : 0f) + along);
+            return new Vector2(p.x, p.z);
+        }
 
         public void ResetToStart()
         {
             Moving = false;
             _distance = 0f;
             BuildDistances();
+            if (_body != null)
+                _body.SetActive(true);
             Place();
             Animate();
         }
@@ -92,6 +110,7 @@ namespace RideSafe.Encounters
         {
             if (!Moving)
                 return;
+            _speed = Mathf.MoveTowards(_speed, _targetSpeed, _acceleration * Time.deltaTime);
             _distance = Mathf.Min(Length, _distance + _speed * Time.deltaTime);
             Place();
             if (_distance < Length)
@@ -101,6 +120,8 @@ namespace RideSafe.Encounters
             }
             Moving = false;
             Animate();
+            if (_body != null)
+                _body.SetActive(false); // terminó su recorrido: no se queda plantado en el carril
             Finished?.Invoke();
         }
 
@@ -121,13 +142,33 @@ namespace RideSafe.Encounters
         {
             if (_path.Length < 2)
                 return;
-            int i = 1;
-            while (i < _path.Length - 1 && _cumulative[i] < _distance)
-                i++;
-            Vector3 a = _path[i - 1], b = _path[i];
+            int i = Segment(_distance);
+            Vector3 heading = _path[i] - _path[i - 1];
+            transform.position = PointAt(_distance);
+            if (heading.sqrMagnitude > 1e-6f) // un tramo de longitud cero no tiene dirección
+                transform.rotation = Quaternion.LookRotation(heading, Vector3.up);
+        }
+
+        /// <summary>Punto de la trayectoria a <paramref name="distance"/> m del inicio (fuera de ella, en sus extremos).</summary>
+        private Vector3 PointAt(float distance)
+        {
+            if (_path.Length == 0)
+                return transform.position;
+            if (_path.Length == 1)
+                return _path[0];
+            distance = Mathf.Clamp(distance, 0f, Length);
+            int i = Segment(distance);
             float segment = _cumulative[i] - _cumulative[i - 1];
-            float t = segment > 0f ? (_distance - _cumulative[i - 1]) / segment : 0f;
-            transform.SetPositionAndRotation(Vector3.Lerp(a, b, t), Quaternion.LookRotation(b - a, Vector3.up));
+            float t = segment > 0f ? (distance - _cumulative[i - 1]) / segment : 0f;
+            return Vector3.Lerp(_path[i - 1], _path[i], t);
+        }
+
+        private int Segment(float distance)
+        {
+            int i = 1;
+            while (i < _path.Length - 1 && _cumulative[i] < distance)
+                i++;
+            return i;
         }
 
         private void AddBody(GameObject model)
@@ -139,10 +180,11 @@ namespace RideSafe.Encounters
             body.transform.localPosition = Vector3.zero;
             body.transform.localRotation = Quaternion.identity;
             foreach (MonoBehaviour script in body.GetComponentsInChildren<MonoBehaviour>(true))
-                DestroyImmediate(script);
+                DestroyImmediate(script); // inmediato: con Destroy, al activar el cuerpo en este mismo cuadro ya correrían su Awake
             foreach (Rigidbody rigidbody in body.GetComponentsInChildren<Rigidbody>(true))
                 rigidbody.isKinematic = true;
             holder.SetActive(true);
+            _body = holder;
             _animator = body.GetComponentInChildren<Animator>();
             _animates = false;
             if (_animator == null || _animator.runtimeAnimatorController == null)

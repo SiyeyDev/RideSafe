@@ -17,6 +17,8 @@ namespace RideSafe.Encounters
         private const float ConflictRadius = 4f;
         /// <summary>Más allá de la distancia de armado por este factor, el evento se desarma.</summary>
         private const float DisarmFactor = 1.5f;
+        private const float ForecastExtraSeconds = 1f;
+        private const float ForecastStep = 0.05f;
 
         [Header("Escena")]
         [SerializeField] private MonoBehaviour _vehicleBehaviour;
@@ -50,6 +52,10 @@ namespace RideSafe.Encounters
         [Tooltip("Si el alumno está así de cerca de la espera, el auto sale aunque vaya despacio.")]
         [SerializeField] private float _minGoDistance = 12f;
         [SerializeField] private float _freezeAtSeconds = 0.6f;
+        [Tooltip("Frenada máxima del vehículo (m/s²): con ella se decide si el alumno aún puede parar a tiempo.")]
+        [SerializeField] private float _brakeDeceleration = 4f;
+        [Tooltip("Segundos de espera a que aparezcan las marcas de la ciudad antes de dar el evento por roto.")]
+        [SerializeField] private float _marksTimeout = 60f;
         [Tooltip("Velocidades entre las que el auto se ajusta para llegar al cruce a la vez que el alumno.")]
         [SerializeField] private Vector2 _actorSpeedRange = new Vector2(4f, 12f);
         [Tooltip("Metros antes del cruce a partir de los que el auto ya no ajusta su velocidad.")]
@@ -78,6 +84,7 @@ namespace RideSafe.Encounters
         private StopBeforeLine[] _lines = System.Array.Empty<StopBeforeLine>();
         private bool _actorCleared;
         private Vector3 _crossing;
+        private bool _yielded = true;
 
         public EncounterRun Run { get; private set; }
         public bool Ready { get; private set; }
@@ -88,14 +95,23 @@ namespace RideSafe.Encounters
             _vehicle = _vehicleBehaviour as IRideVehicle;
             _presenter = _presenterBehaviour as IEncounterPresenter;
             Run = new EncounterRun(_mode, _freezeAtSeconds);
+            if (_vehicle == null || _presenter == null || _actor == null || _checkpoint == null)
+            {
+                Debug.LogError("[Encounters] " + name + ": falta el vehículo, el presentador, el actor o el checkpoint. Evento desactivado.");
+                enabled = false;
+                return;
+            }
             _actor.Finished += () => _actorCleared = true;
             Run.PhaseChanged += Confirm;
         }
 
-        /// <summary>En entrenamiento, superar el evento se confirma (el GDD: «una confirmación breve»); en evaluación, nada.</summary>
+        /// <summary>
+        /// En entrenamiento, superar el evento se confirma (el GDD: «una confirmación breve»), pero solo si el alumno
+        /// de verdad cedió: si cruzó antes que el actor, no se le felicita. En evaluación, nunca.
+        /// </summary>
         private void Confirm(EncounterPhase phase)
         {
-            if (phase == EncounterPhase.Passed && Run.Mode == RunMode.Training && _feedback != null
+            if (phase == EncounterPhase.Passed && _yielded && Run.Mode == RunMode.Training && _feedback != null
                 && !string.IsNullOrEmpty(_feedback.WellDone))
                 _presenter.ShowConfirmation(_feedback.WellDone);
         }
@@ -103,8 +119,16 @@ namespace RideSafe.Encounters
         private IEnumerator Start()
         {
             Transform actor = null;
+            float giveUp = Time.realtimeSinceStartup + _marksTimeout;
             while (_wait == null || _conflict == null || actor == null)
             {
+                if (Time.realtimeSinceStartup > giveUp)
+                {
+                    Debug.LogError("[Encounters] " + name + ": no aparecen las marcas " + Missing(actor)
+                                   + " en la ciudad. Evento desactivado.");
+                    enabled = false;
+                    yield break;
+                }
                 _wait = Find(_waitMark);
                 _conflict = Find(_conflictMark);
                 actor = Find(_actorMark);
@@ -160,18 +184,25 @@ namespace RideSafe.Encounters
                 case EncounterPhase.Conflict:
                     Rendezvous(pose.position);
                     Run.ActorInConflict(Planar(_actor.transform.position, _crossing) < ConflictRadius);
-                    var rider = Mover.FromWorld(pose.position + forward * RiderNoseOffset, forward * _vehicle.Speed, RiderRadius);
-                    float ttc = Mathf.Min(CollisionForecast.TimeToContact(rider, _actor.Front),
-                        CollisionForecast.TimeToContact(rider, _actor.Rear));
-                    if (Run.Tick(ttc))
+                    // Solo se congela si el contacto ya es inevitable aunque frene a fondo desde ahora (M2-C1):
+                    // mientras pueda parar a tiempo, no se le interrumpe.
+                    Vector3 nose = pose.position + forward * RiderNoseOffset;
+                    float contact = PathForecast.UnavoidableContact(_actor, new Vector2(nose.x, nose.z),
+                        new Vector2(forward.x, forward.z).normalized, _vehicle.Speed, RiderRadius, _brakeDeceleration,
+                        ForecastExtraSeconds, ForecastStep);
+                    if (Run.Tick(float.IsPositiveInfinity(contact) ? contact : 0f))
                     {
                         Freeze(_feedback);
                         break;
                     }
                     // Ya pasó la cola: el alumno puede seguir. El evento se supera cuando, además, el alumno ya
                     // cruzó sus líneas de parada (si espera dentro del garaje, la acera aún está por juzgar).
-                    _actorCleared |= _actor.DistanceTo(_crossing) <= 0f
-                                     && Planar(_actor.transform.position, _crossing) > _clearDistance;
+                    if (!_actorCleared && _actor.DistanceTo(_crossing) <= 0f
+                        && Planar(_actor.transform.position, _crossing) > _clearDistance)
+                    {
+                        _actorCleared = true;
+                        _yielded = Approach.IsBefore(pose.position, _crossing, _conflict.position - _wait.position);
+                    }
                     if (_actorCleared && AllStopLinesJudged())
                         Run.ActorCleared();
                     break;
@@ -220,10 +251,11 @@ namespace RideSafe.Encounters
         private void Disarm()
         {
             _actor.ResetToStart();
-            _actor.SetSpeed(_actorSpeed);
+            _actor.SetSpeedNow(_actorSpeed);
             foreach (StopBeforeLine line in _lines)
                 line?.Reset();
             _actorCleared = false;
+            _yielded = true;
             Run.Reset();
         }
 
@@ -275,8 +307,34 @@ namespace RideSafe.Encounters
             Vector3 corner = _conflict.position + frame * _cornerOffset;
             Vector3 end = corner + frame * _exitOffset;
             Vector3 start = actor + Vector3.ClampMagnitude(Vector3.ProjectOnPlane(corner - actor, Vector3.up), _startOffset);
-            return TurnPath.Build(new Vector3(start.x, y, start.z), new Vector3(corner.x, y, corner.z),
+            Vector3[] path = TurnPath.Build(new Vector3(start.x, y, start.z), new Vector3(corner.x, y, corner.z),
                 new Vector3(end.x, y, end.z), _turnRadius);
+            OnGround(path, y);
+            return path;
+        }
+
+
+        private string Missing(Transform actor)
+        {
+            var missing = new System.Collections.Generic.List<string>();
+            if (_wait == null) missing.Add(_waitMark);
+            if (_conflict == null) missing.Add(_conflictMark);
+            if (actor == null) missing.Add(_actorMark);
+            return string.Join(", ", missing);
+        }
+
+        /// <summary>Cada punto apoyado en lo que haya debajo (calzada, acera, meseta); si no hay nada, a la altura de la vía.</summary>
+        private static void OnGround(Vector3[] path, float fallback)
+        {
+            for (int i = 0; i < path.Length; i++)
+            {
+                Vector3 p = path[i];
+                // El impacto más bajo es el suelo: arriba puede haber techos de autos estacionados, copas o farolas.
+                float ground = float.MaxValue;
+                foreach (RaycastHit hit in Physics.RaycastAll(p + Vector3.up * 1.5f, Vector3.down, 3f))
+                    ground = Mathf.Min(ground, hit.point.y);
+                path[i].y = ground < float.MaxValue ? ground : fallback;
+            }
         }
 
         private bool Ahead(Vector3 rider) => Vector3.Dot(_wait.position - rider, _wait.position - _checkpoint.position) > 0f;

@@ -20,6 +20,9 @@ namespace RideSafe.Encounters
         private const float ConfirmationLift = 0.12f;
         private const float BrakeHeld = 0.8f;
         private const float HoldSeconds = 1f;
+        /// <summary>Segundos mínimos de lectura antes de aceptar la confirmación (explicación / accidente).</summary>
+        private const float MinReadFeedback = 3f;
+        private const float MinReadAccident = 1f;
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         [SerializeField] private Renderer _veil;
@@ -32,6 +35,8 @@ namespace RideSafe.Encounters
         private float _shown;
         private float _held;
         private float _confirmUntil;
+        private float _readUntil;
+        private bool _brakesArmed;
 
         public bool Visible { get; private set; }
         public bool ConfirmPressed { get; private set; }
@@ -47,11 +52,11 @@ namespace RideSafe.Encounters
         }
 
         public void ShowTrainingFeedback(string whatYouDid, string whatToDo, string why) =>
-            Show("<b>Qué hiciste</b>\n" + whatYouDid + "\n\n<b>Qué debías hacer</b>\n" + whatToDo + "\n\n<i>" + why
-                 + "</i>\n\n<size=70%>Mantén los dos frenos para volver a intentarlo</size>");
+            Show(MinReadFeedback, "<b>Qué hiciste</b>\n" + whatYouDid + "\n\n<b>Qué debías hacer</b>\n" + whatToDo
+                 + "\n\n<i>" + why + "</i>\n\n<size=70%>Suelta y mantén los dos frenos para volver a intentarlo</size>");
 
         public void ShowAccident(string message) =>
-            Show("<b>" + message + "</b>\n\n<size=70%>Mantén los dos frenos para continuar</size>");
+            Show(MinReadAccident, "<b>" + message + "</b>\n\n<size=70%>Suelta y mantén los dos frenos para continuar</size>");
 
         public void ShowConfirmation(string message)
         {
@@ -76,7 +81,7 @@ namespace RideSafe.Encounters
                 ConfirmPressed = true;
         }
 
-        private void Show(string text)
+        private void Show(float minRead, string text)
         {
             Confirming = false;
             _text.text = text;
@@ -84,6 +89,8 @@ namespace RideSafe.Encounters
             Visible = true;
             ConfirmPressed = false;
             _held = 0f;
+            _readUntil = Time.unscaledTime + minRead;
+            _brakesArmed = false; // quien frenó al ver el peligro tiene que soltar antes: si no, se saltaría la explicación
         }
 
         private void Update()
@@ -97,8 +104,10 @@ namespace RideSafe.Encounters
             if (!Visible || _shown < 1f)
                 return;
             bool brakes = _vehicle != null && _vehicle.FrontBrake >= BrakeHeld && _vehicle.RearBrake >= BrakeHeld;
+            _brakesArmed |= !brakes;
+            brakes &= _brakesArmed && Time.unscaledTime >= _readUntil;
             _held = brakes ? _held + dt : 0f;
-            bool enter = Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame;
+            bool enter = Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame && Time.unscaledTime >= _readUntil;
             ConfirmPressed |= enter || _held >= HoldSeconds;
         }
 

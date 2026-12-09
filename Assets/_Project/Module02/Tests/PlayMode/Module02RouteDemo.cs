@@ -63,6 +63,7 @@ namespace RideSafe.Module02.Tests
                 yield return DriveTo(Mark("P3_Conflicto_CruceEscolarElevado") + Vector3.right * 15f, Careful);
 
                 // ── Salto a la evaluación (automático al superar T1–T3) ──
+                System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "T3"));
                 for (float end = Time.realtimeSinceStartup + 15f; _session.Mode == global::RideSafe.Encounters.RunMode.Training && Time.realtimeSinceStartup < end;)
                     yield return null;
                 Assert.AreEqual(global::RideSafe.Encounters.RunMode.Evaluation, _session.Mode, "no saltó a la evaluación");
@@ -117,6 +118,14 @@ namespace RideSafe.Module02.Tests
             Set(0f, 0f, 0f);
             _vehicle.PlaceAt(new Pose(point.position, point.rotation));
             yield return Hold(1f);
+        }
+
+        private static string Phases(params string[] ids)
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (string id in ids)
+                text.AppendLine(id + " " + GameObject.Find(id + "_Director").GetComponent<EncounterDirector>().Run.Phase);
+            return text.ToString();
         }
 
         private IEnumerator WaitPassed(string id)
