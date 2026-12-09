@@ -1,7 +1,9 @@
 # RideSafe — estado del proyecto
 
 > Documento vivo. Se actualiza a medida que avanza el trabajo.
-> Última actualización: 2026-12-08 — **módulo 2: la e-bike se conduce por la ciudad de Daniel** en
+> Última actualización: 2026-12-09 — **módulo 2: los cinco eventos (T1–T3 entrenamiento, E1–E2 evaluación) en dos
+> pasadas sobre la ciudad de Daniel (`M02_Ruta`)**, congelando antes de cualquier contacto (§11).
+> Antes, 2026-12-08 — **módulo 2: la e-bike se conduce por la ciudad de Daniel** en
 > Quest 2 y en PC, con carros, semáforo y 62 peatones 3D que caen al golpearlos. FPS en Quest 2:
 > media 65; la avenida a 72, el barrio de la casa a 43–57 (§11).
 > Antes, 2026-12-05 — lo que el video del 04-12 dejó a medias de la revisión de diseño
@@ -1247,6 +1249,61 @@ entidad sirve a los dos. Por eso ambos perfiles pueden apuntar a las mismas 3 zo
 ---
 
 ## 11. Bitácora
+
+### 2026-12-09 — módulo 2: eventos de entrenamiento y evaluación (noche antes de la reunión con Esteban)
+
+Rama `feat/m2-eventos` (local). Diseño: `Docs/superpowers/specs/2026-12-09-m2-eventos-entrenamiento-evaluacion-design.md`;
+plan y registro: `Docs/superpowers/plans/2026-12-09-m2-noche-demo-t2.md`. Fuentes: minuto a minuto (manda),
+GDD v2.5 §7.2 y narrativa v2.5 §5, en `Downloads/ridesafe_context_module2/`.
+
+**Reparto (Charlie):** Daniel nivel y horneado (y los NPC niños); Cindy las interfaces; nosotros manejo, confort y
+eventos, modulares para M3–M5. Nombres de Charlie: **T1–T3 entrenamiento** (P1–P3 del documento) y **E1–E2
+evaluación** (T1–T2 del documento).
+
+**Cómo probarlo:** `Assets/_Project/Module02/Scenes/M02_Ruta.unity` → Play. Montar: mantener S y espacio 2 s.
+Vídeo: test explícito `Module02RouteDemo.Demo_video_m2_completo` (PlayMode, batchmode) y después
+`Docs/tools/make_demo_video.sh Docs/verification/demo/m2 Docs/verification/<nombre>.mp4`.
+W acelera, A/D giran, S y espacio frenan, Enter continúa tras la pantalla gris, E salta a la evaluación,
+N cambia de checkpoint (con la bici parada). Vídeo: `Docs/verification/RideSafe_M2_eventos_2026-12-09.mp4`.
+
+**Qué hay**
+- `M02_Ruta` (generada por `M02RouteBuild.CreateScene`): lo de `M02_Core` (equipo de VR, bici) sobre la ciudad de
+  Daniel `prueba modulo 2 ciudad 1`. **`M02_Core` de Cindy no se tocó** (sus tests van atados a `CITY PARTE 1`).
+  Sin tráfico de ambiente todavía (la red de Cindy es de la ciudad vieja).
+- `RideSafe.Riding` (`IRideVehicle` + adaptador `RideRigVehicle` sobre `RideRigSpike`) y `RideSafe.Encounters`:
+  `EncounterRun` (fases y congelado, C# puro), `CollisionForecast` (tiempo a colisión), `TurnPath`,
+  `StopBeforeLine`, `ScriptedActor` (autos y peatones), `EncounterDirector`, `RunSession` (dos pasadas),
+  `IEncounterPresenter` + `FreezeOverlay` (provisional hasta la interfaz de Cindy).
+- Cada evento es una ficha de datos (`M02EncountersBuild.Spec`) que lee las marcas de Daniel por nombre; los
+  actores llegan al cruce a la vez que el alumno (ajustan su velocidad) para que la pista salga siempre.
+- Nunca hay choque: se congela antes del contacto. Entrenamiento: «qué hiciste / qué debías hacer / por qué» y
+  vuelta al checkpoint; al acertar, «Bien: …» sin congelar. Evaluación: solo «Has tenido un accidente».
+- T1 exige parar antes de la acera (a menos de 2,5 m de ella). Peatones con zona de no paso de 1,5 m (M2-C4).
+- Solo se congela cuando el contacto ya es inevitable aunque el alumno frene a fondo (4 m/s²), avanzando al actor
+  por su trayectoria (M2-C1). Quien cede a tiempo nunca ve la pantalla gris.
+
+**Pruebas (09-12, 04:35):** EditMode 89/89 (`RideSafe.Encounters.Tests` y `RideSafe.Module02.Tests`); PlayMode 55/55
+(todo `RideSafe.Module02.PlayModeTests`: lo de Cindy en `M02_Core` y los 18 de la ruta). Revisión
+independiente de la rama: sin críticos; sus 5 importantes corregidos con test (congelar solo si el contacto es
+inevitable frenando a fondo, frenos mantenidos, tecla E con pantalla gris, marca que falta, felicitar solo si cedió).
+
+**Trampas**
+- `RunMode` existe en `RideSafe.Module02` (`CheckpointTracker`): en el espacio `RideSafe.Module02.*` hay que
+  escribir `global::RideSafe.Encounters.RunMode` (un alias `using` pierde contra el espacio padre).
+- En batchmode `WaitForEndOfFrame` no llega: la grabadora de la demo avanza con `yield return null`.
+- `RideRigSpike` no acelera tras reaparecer (`MoveTo`/`Mount`) hasta que se suelta el acelerador: un piloto
+  automático tiene que soltarlo antes de confirmar la pantalla gris.
+- ffmpeg (Windows) no entiende rutas `/d/...` de Git Bash y el demuxer concat resuelve relativo a la lista:
+  rutas absolutas con `cygpath -am`.
+- Una regla de línea juzgada en toda su prolongación convierte cualquier checkpoint lejano en «cruzó sin parar»:
+  `StopBeforeLine` solo cuenta cruces de verdad cerca de su marca.
+
+**Pendiente (revisión evento por evento contra el minuto a minuto)**
+- Más reglas: mirar a los lados (cabeza, nunca sola), no salirse del ciclocarril, velocidad en zona escolar,
+  acelerar tras la cebra, volver a mirar tras pasar la cola.
+- Repetición en dos partes del GDD; resumen de evaluación M2-C1…C4 y regla de dos intentos.
+- Niño en T3 (Daniel), peatón en la acera en T1, segundo auto en T2, ruedas y direccional como pista.
+- Textos en I2 y voz (Daniela/Alice); interfaz de Cindy; flechas de ruta; tráfico de ambiente; patineta; Quest.
 
 ### 2026-12-08 — módulo 2: e-bike por la ciudad, tráfico y peatones 3D
 

@@ -64,6 +64,7 @@ namespace RideSafe.Module02.Tests
 
                 // ── Salto a la evaluación (automático al superar T1–T3) ──
                 System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "T3"));
+                Set(0f, 0f, 0f); // suelta el acelerador: tras el salto la bici no arranca con él apretado
                 for (float end = Time.realtimeSinceStartup + 15f; _session.Mode == global::RideSafe.Encounters.RunMode.Training && Time.realtimeSinceStartup < end;)
                     yield return null;
                 Assert.AreEqual(global::RideSafe.Encounters.RunMode.Evaluation, _session.Mode, "no saltó a la evaluación");
@@ -162,8 +163,13 @@ namespace RideSafe.Module02.Tests
         private IEnumerator WaitPassed(string id)
         {
             EncounterDirector director = GameObject.Find(id + "_Director").GetComponent<EncounterDirector>();
-            for (float end = Time.realtimeSinceStartup + 40f; director.Run.Phase != EncounterPhase.Passed && Time.realtimeSinceStartup < end;)
+            for (float end = Time.realtimeSinceStartup + 40f; director.Run.Phase != EncounterPhase.Passed && Time.timeScale > 0f && Time.realtimeSinceStartup < end;)
                 yield return null;
+            if (Time.timeScale == 0f) // un congelado inesperado: se lee y se sigue, para no quedarse parado
+            {
+                Debug.Log("[Demo] " + id + ": congelado inesperado al esperar que se supere");
+                yield return ReadAndRetry(4f);
+            }
         }
 
         private IEnumerator Load()
@@ -210,8 +216,11 @@ namespace RideSafe.Module02.Tests
                 if (distance < (stop ? 0.6f : 2f))
                     break;
                 float angle = Vector3.SignedAngle(pose.rotation * Vector3.forward, to, Vector3.up);
-                bool braking = stop && distance < Mathf.Max(2f, _vehicle.Speed * _vehicle.Speed / 6f);
-                Set(Mathf.Clamp(angle / 25f, -1f, 1f), braking ? 0f : throttle, braking ? 0.6f : 0f);
+                // Frena a fondo con margen (v²/2a con a = 4 m/s², más 1,5 m), como quien cede de verdad.
+                bool braking = stop && distance < _vehicle.Speed * _vehicle.Speed / 8f + 1.5f;
+                if (braking && _vehicle.Speed < 0.05f)
+                    break; // ya parado antes del punto: ahí se queda
+                Set(Mathf.Clamp(angle / 25f, -1f, 1f), braking ? 0f : throttle, braking ? 1f : 0f);
                 yield return null;
             }
             if (!stop)
@@ -248,9 +257,11 @@ namespace RideSafe.Module02.Tests
 
             private IEnumerator Start()
             {
-                if (System.IO.Directory.Exists(Folder))
-                    System.IO.Directory.Delete(Folder, true);
+                // Se vacía la carpeta, no se borra: si algún proceso la tiene abierta (una consola dentro de ella),
+                // borrarla falla y no se graba nada (09-12).
                 System.IO.Directory.CreateDirectory(Folder);
+                foreach (string old in System.IO.Directory.GetFiles(Folder))
+                    System.IO.File.Delete(old);
                 _frames = new System.IO.StreamWriter(Folder + "/frames.txt");
                 _t0 = Time.realtimeSinceStartup;
                 while (true)
