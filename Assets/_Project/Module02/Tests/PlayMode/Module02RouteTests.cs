@@ -94,7 +94,10 @@ namespace RideSafe.Module02.Tests
             Assert.AreEqual(0f, Time.timeScale, id + " congelado");
             Assert.AreEqual(EncounterPhase.Frozen, director.Run.Phase, id);
             Assert.IsTrue(_overlay.Visible, "pantalla gris");
-            string text = _overlay.GetComponentInChildren<TMP_Text>().text;
+            // La tarjeta del M1 que toca está en pantalla (no solo el texto en memoria).
+            Transform card = _overlay.transform.Find("EncounterUI/" + (evaluation ? "Accident" : "Feedback"));
+            Assert.IsTrue(card.gameObject.activeInHierarchy, id + ": tarjeta con la línea gráfica del M1");
+            string text = _overlay.ShownText;
             if (evaluation)
                 StringAssert.Contains("Has tenido un accidente", text, "en evaluación solo el accidente");
             else
@@ -152,7 +155,7 @@ namespace RideSafe.Module02.Tests
             yield return new WaitForSecondsRealtime(0.5f);
 
             Assert.IsTrue(_overlay.Confirming, "se confirma lo que hizo bien");
-            StringAssert.StartsWith("Bien", _overlay.GetComponentInChildren<TMP_Text>().text);
+            StringAssert.StartsWith("Bien", _overlay.ShownText);
             Assert.AreEqual(1f, Time.timeScale, "sin congelar");
             Assert.IsFalse(_overlay.Visible, "no pide confirmar: sigue conduciendo");
         }
@@ -163,7 +166,7 @@ namespace RideSafe.Module02.Tests
             yield return RideStraightFrom("Start_Garaje");
 
             Assert.AreEqual(0f, Time.timeScale, "congelado");
-            StringAssert.Contains("sin esperar a que pasara el auto", _overlay.GetComponentInChildren<TMP_Text>().text);
+            StringAssert.Contains("sin esperar a que pasara el auto", _overlay.ShownText);
             // El garaje mira a −x. Congela pasada la acera, cuando ya no puede parar antes del auto que llega (antes
             // congelaba en la acera con el auto lejos): es la salida a la calle lo que se juzga.
             float sidewalkX = GameObject.Find("P1_Espera_AntesDeLaAcera").transform.position.x;
@@ -184,7 +187,7 @@ namespace RideSafe.Module02.Tests
             yield return RideStraightFrom(null); // sale con el auto a 12 m
 
             Assert.AreEqual(0f, Time.timeScale, "congelado");
-            StringAssert.Contains("sin esperar a que pasara el auto", _overlay.GetComponentInChildren<TMP_Text>().text);
+            StringAssert.Contains("sin esperar a que pasara el auto", _overlay.ShownText);
         }
 
         [UnityTest]
@@ -245,6 +248,58 @@ namespace RideSafe.Module02.Tests
 
             Assert.AreEqual(1f, Time.timeScale, "esperando antes de la meseta no se congela");
             Assert.AreEqual(EncounterPhase.Passed, t3.Run.Phase, "la persona cruzó");
+        }
+
+        [UnityTest]
+        public IEnumerator Failing_the_evaluation_repeats_the_module()
+        {
+            // T2 (cebra del parque) mal al primer intento: accidente.
+            yield return RideStraightFrom("Start_E2");
+            Assert.AreEqual(0f, Time.timeScale, "accidente en la cebra");
+            Brakes(false);
+            _overlay.Confirm();
+            yield return null;
+            yield return null;
+
+            // Llega al final del recorrido: cede en el cruce escolar y la persona cruza.
+            EncounterDirector t3 = Director("T3");
+            Transform wait = GameObject.Find("P3_Espera_AntesDeLaMeseta").transform;
+            Vector3 back = (GameObject.Find("P3_Conflicto_CruceEscolarElevado").transform.position - wait.position).normalized;
+            Vector3 stop = wait.position - back * 1f;
+            Transform t3Start = Point("Start_T3");
+            _vehicle.PlaceAt(new Pose(new Vector3(stop.x, t3Start.position.y, stop.z), t3Start.rotation));
+            for (float end = Time.realtimeSinceStartup + 40f; t3.Run.Phase != EncounterPhase.Passed && Time.realtimeSinceStartup < end;)
+                yield return null;
+            Assert.AreEqual(EncounterPhase.Passed, t3.Run.Phase, "último evento superado");
+
+            ModuleClose close = Object.FindAnyObjectByType<ModuleClose>();
+            for (float end = Time.realtimeSinceStartup + 15f; close.Current != ModuleClose.Step.Summary && Time.realtimeSinceStartup < end;)
+                yield return null;
+            Assert.AreEqual(ModuleClose.Step.Summary, close.Current, "sale el resumen de la evaluación");
+            Assert.IsTrue(_overlay.transform.Find("EncounterUI/Summary").gameObject.activeInHierarchy, "el panel «Mi elección» del M1");
+            Assert.AreEqual(0f, Time.timeScale, "la escena se detiene");
+            Assert.AreEqual(false, close.Passed);
+            StringAssert.Contains("NO Ceder al peatón", _overlay.ShownText);
+
+            _overlay.Confirm();
+            yield return null;
+            Assert.AreEqual(ModuleClose.Step.End, close.Current);
+            Assert.IsTrue(_overlay.transform.Find("EncounterUI/End").gameObject.activeInHierarchy, "la tarjeta final del M1");
+            StringAssert.Contains("Intentémoslo de nuevo", _overlay.ShownText);
+            StringAssert.Contains("cebra del parque", _overlay.ShownText);
+
+            _overlay.Confirm();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ModuleClose.Step.Riding, close.Current, "repite el módulo");
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.Less(Vector3.Distance(_vehicle.Pose.position, Point("Start_Garaje").position), 0.5f, "de vuelta en el garaje");
+            foreach (EncounterDirector director in Object.FindObjectsByType<EncounterDirector>(FindObjectsSortMode.None))
+            {
+                // Reiniciado: nada superado ni congelado (T1 se arma enseguida porque la bici ya está en el garaje).
+                Assert.That(director.Run.Phase, Is.EqualTo(EncounterPhase.Idle).Or.EqualTo(EncounterPhase.Approach), director.name + " reiniciado");
+                Assert.IsNull(director.FirstAttempt, director.name + " olvida el primer intento");
+            }
         }
 
         private IEnumerator RideStraightFrom(string point, float seconds = 40f)

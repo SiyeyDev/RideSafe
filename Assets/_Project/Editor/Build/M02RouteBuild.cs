@@ -83,7 +83,27 @@ public static class M02RouteBuild
         FreezeOverlay overlay = M02EncountersBuild.AddOverlay(head, vehicle);
         AddEncounters(vehicle, overlay, start, t2Start, t3Start, e1Start, e2Start);
 
+        AddMusic();
         EditorSceneManager.SaveScene(scene, ScenePath);
+    }
+
+    /// <summary>
+    /// La misma música de fondo del M1, con sus mismos ajustes (Module01Meeting1111.WireNarrationAndMusic): en bucle,
+    /// muy suave, y baja con las voces (Charlie, 09-12: «que no se escuche tan vacío»).
+    /// </summary>
+    private static void AddMusic()
+    {
+        var music = new GameObject("BackgroundMusic");
+        var source = music.AddComponent<AudioSource>();
+        source.loop = true;
+        source.playOnAwake = true;
+        source.spatialBlend = 0f;
+        source.volume = 0.08f;
+        source.priority = 200;
+        source.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Module01Meeting1111.MusicClip);
+        if (source.clip == null)
+            throw new System.InvalidOperationException("[M02Route] Falta la música " + Module01Meeting1111.MusicClip);
+        music.AddComponent<RideSafe.Module01.BackgroundMusic>();
     }
 
     /// <summary>
@@ -136,11 +156,50 @@ public static class M02RouteBuild
             "T2_Actor_AdultoTrasQuiosco", new Vector3(9.75f, 0f, 0f), new Vector3(-24f, 0f, 0f), "PF_Person_Ch22");
 
         // Una sola pasada: cada evento actúa cuando el alumno llega a él. Su modo decide si explica o solo avisa.
-        M02EncountersBuild.Add(t1, vehicle, overlay, garage);
-        M02EncountersBuild.Add(t2, vehicle, overlay, t2Start);
-        M02EncountersBuild.Add(e1, vehicle, overlay, e1Start);
-        M02EncountersBuild.Add(e2, vehicle, overlay, e2Start);
-        M02EncountersBuild.Add(t3, vehicle, overlay, t3Start);
+        EncounterDirector[] all =
+        {
+            M02EncountersBuild.Add(t1, vehicle, overlay, garage),
+            M02EncountersBuild.Add(t2, vehicle, overlay, t2Start),
+            M02EncountersBuild.Add(e1, vehicle, overlay, e1Start),
+            M02EncountersBuild.Add(e2, vehicle, overlay, e2Start),
+            M02EncountersBuild.Add(t3, vehicle, overlay, t3Start)
+        };
+        AddModuleClose(vehicle, overlay, all, garage, e1: all[2], e2: all[3], last: all[4]);
+    }
+
+    /// <summary>
+    /// Cierre del módulo tras el último evento (T3): resumen de la evaluación por conducta crítica (narrativa v2.5
+    /// §5.11: E1 demuestra M2-C1…C3 y E2 M2-C4; cuenta el primer intento) y, si no aprueba, repetir el módulo.
+    /// </summary>
+    private static void AddModuleClose(MonoBehaviour vehicle, FreezeOverlay overlay, EncounterDirector[] all, Transform restart,
+        EncounterDirector e1, EncounterDirector e2, EncounterDirector last)
+    {
+        var close = new GameObject("ModuleClose").AddComponent<ModuleClose>();
+        M02InputSpikeBuild.Set(close, "_vehicleBehaviour", vehicle);
+        M02InputSpikeBuild.Set(close, "_presenter", overlay);
+        M02InputSpikeBuild.Set(close, "_last", last);
+        M02InputSpikeBuild.Set(close, "_restart", restart);
+        M02InputSpikeBuild.SetArray(close, "_all", all);
+        const string missedE1 = "en la salida comercial no esperaste a que el auto saliera del acceso";
+        const string missedE2 = "en la cebra del parque no le cediste el paso al peatón";
+        (string name, EncounterDirector source, string missed)[] criteria =
+        {
+            ("Margen para frenar · salida comercial", e1, missedE1),
+            ("Ver lo que tapa el muro · salida comercial", e1, missedE1),
+            ("Prever la trayectoria del auto · salida comercial", e1, missedE1),
+            ("Ceder al peatón · cebra del parque", e2, missedE2)
+        };
+        var data = new SerializedObject(close);
+        SerializedProperty list = data.FindProperty("_criteria");
+        list.arraySize = criteria.Length;
+        for (int i = 0; i < criteria.Length; i++)
+        {
+            SerializedProperty item = list.GetArrayElementAtIndex(i);
+            item.FindPropertyRelative("Name").stringValue = criteria[i].name;
+            item.FindPropertyRelative("Source").objectReferenceValue = criteria[i].source;
+            item.FindPropertyRelative("Missed").stringValue = criteria[i].missed;
+        }
+        data.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>Abre la ciudad un momento para leer dónde tocan el suelo las marcas pedidas.</summary>

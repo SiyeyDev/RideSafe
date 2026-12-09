@@ -87,6 +87,20 @@ namespace RideSafe.Encounters
         public EncounterRun Run { get; private set; }
         public bool Ready { get; private set; }
         public ScriptedActor Actor => _actor;
+        public RunMode Mode => _mode;
+
+        /// <summary>
+        /// Cómo salió el primer intento: <c>true</c> si se superó cediendo, <c>false</c> si congeló o cruzó antes que el
+        /// actor, <c>null</c> si aún no se ha hecho. En evaluación es lo único que califica (narrativa v2.5 §5.11).
+        /// </summary>
+        public bool? FirstAttempt { get; private set; }
+
+        /// <summary>Repetir el módulo: el evento vuelve a esperar al alumno y olvida el primer intento.</summary>
+        public void Restart()
+        {
+            Disarm();
+            FirstAttempt = null;
+        }
 
         private void Awake()
         {
@@ -110,6 +124,8 @@ namespace RideSafe.Encounters
         /// </summary>
         private void Confirm(EncounterPhase phase)
         {
+            if (phase == EncounterPhase.Passed && FirstAttempt == null)
+                FirstAttempt = _yielded;
             if (phase == EncounterPhase.Passed && _yielded && Run.Mode == RunMode.Training && _feedback != null
                 && !string.IsNullOrEmpty(_feedback.WellDone))
                 _presenter.ShowConfirmation(_feedback.WellDone);
@@ -232,6 +248,8 @@ namespace RideSafe.Encounters
         private void Freeze(EncounterFeedbackSO feedback)
         {
             Time.timeScale = 0f;
+            if (FirstAttempt == null)
+                FirstAttempt = false;
             Debug.Log("[Encounters] " + name + " congela (" + (feedback != null ? feedback.Key : "accidente") + "): alumno "
                       + _vehicle.Pose.position.ToString("F1") + " a " + _vehicle.Speed.ToString("F1") + " m/s, actor "
                       + _actor.transform.position.ToString("F1"));

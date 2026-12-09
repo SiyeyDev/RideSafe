@@ -13,9 +13,30 @@ public static class M02EncountersBuild
 {
     private const string DataFolder = "Assets/_Project/Module02/Data/Encounters";
     private const string TrafficFolder = "Assets/_Project/Module02/Prefabs/Traffic/";
-    private const string FontPath = "Assets/_Project/UI/Fonts/Inter-SemiBold SDF.asset";
+    private const string Module01UiPath = "Assets/_Project/UI/Prefabs/PF_Module01_UI.prefab";
+    private const string Module02UiPath = "Assets/_Project/UI/Prefabs/PF_Module02_UI.prefab";
     private const float VeilDistance = 0.8f;
-    private const float TextDistance = 0.7f;
+    /// <summary>El canvas del M1 va a 1,8 m y escala 0,002 (Module01PresentationBuilder).</summary>
+    private const float Module01CanvasDistance = 1.8f;
+    private const float Module01CanvasScale = 0.002f;
+    /// <summary>Delante del velo; con la escala ajustada se ve del mismo tamaño que el panel del M1.</summary>
+    private const float UiDistance = 0.7f;
+    /// <summary>
+    /// La cámara de la bici abarca más que la del M1: a la misma escala angular la tarjeta ocupaba 1/4 del
+    /// ancho del vídeo y en el del M1 ocupa 1/3. Se sube para que se vea igual que allí.
+    /// </summary>
+    private const float UiBoost = 1.3f;
+    /// <summary>Alto extra del texto de la explicación (qué hiciste, qué debías hacer y por qué), en px del canvas.</summary>
+    private const float BodyGrow = 170f;
+    /// <summary>La tarjeta final: dos líneas de texto cuando hay que repetir el módulo.</summary>
+    private const float EndBodyGrow = 40f;
+    /// <summary>El resumen («Mi elección» del M1) ocupa todo el canvas: se reduce para dejar libre el manubrio.</summary>
+    private const float SummaryScale = 0.78f;
+    private const float SummaryLift = 70f;
+    private const float HintFontSize = 14f;
+    private const float HintHeight = 22f;
+    private const float HintGap = 10f;
+    private const float ChipTextWidth = 520f;
     /// <summary>
     /// Zona de no paso del peatón (m alrededor de su centro): el alumno no puede entrar sin obligarlo a frenar o
     /// apartarse (M2-C4). Valor inicial de prototipo.
@@ -55,6 +76,12 @@ public static class M02EncountersBuild
         Model = model, ArmDistance = 60f, MinGoDistance = 15f, CueLead = 0.2f, CommitDistance = 3f, ClearDistance = 2.5f
     };
 
+    /// <summary>
+    /// Velo gris y, delante, un canvas en el mundo como el del M1 (1002×556 px a 0,002 y 1,8 m; aquí más cerca,
+    /// a la misma escala angular, para quedar delante del velo) con copias exactas de sus piezas: la tarjeta de
+    /// «Intentémoslo de nuevo» del M1 y la pastilla de confirmación del kit. Nada se redibuja: la línea gráfica es
+    /// la del M1 (guía aprobada por el cliente, Charlie 09-12).
+    /// </summary>
     public static FreezeOverlay AddOverlay(Camera head, MonoBehaviour vehicle)
     {
         var root = new GameObject("FreezeOverlay");
@@ -70,21 +97,135 @@ public static class M02EncountersBuild
         veilRenderer.sharedMaterial = M02InputSpikeBuild.LoadOrCreateMaterial("M_FreezeGray", "Sprites/Default", Color.white);
         veilRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-        var text = new GameObject("Text").AddComponent<TextMeshPro>();
-        text.transform.SetParent(root.transform, false);
-        text.transform.localPosition = new Vector3(0f, 0f, TextDistance);
-        text.rectTransform.sizeDelta = new Vector2(0.8f, 0.6f);
-        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-        text.fontSize = 0.3f;
-        text.alignment = TextAlignmentOptions.Center;
-        text.textWrappingMode = TextWrappingModes.Normal;
-        text.color = Color.white;
+        GameObject module01 = AssetDatabase.LoadAssetAtPath<GameObject>(Module01UiPath);
+        GameObject module02 = AssetDatabase.LoadAssetAtPath<GameObject>(Module02UiPath);
+        var canvasRect = (RectTransform)new GameObject("EncounterUI", typeof(RectTransform), typeof(Canvas)).transform;
+        // Sin GraphicRaycaster: las manos van en el manubrio y sus punteros caían sobre el botón (estado «hover», coral
+        // desvaído). Se confirma con los frenos o Enter, como pide el GDD (controles montados).
+        canvasRect.SetParent(root.transform, false);
+        canvasRect.localPosition = new Vector3(0f, 0f, UiDistance);
+        canvasRect.localScale = Vector3.one * (Module01CanvasScale * UiDistance / Module01CanvasDistance * UiBoost);
+        canvasRect.sizeDelta = ((RectTransform)module01.transform).sizeDelta;
+        var canvas = canvasRect.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        canvas.worldCamera = head;
+
+        FreezeOverlay.Card feedback = CopyCard(module01, canvasRect, "Feedback", BodyGrow);
+        FreezeOverlay.Card accident = CopyCard(module01, canvasRect, "Accident", null);
+        FreezeOverlay.Card end = CopyCard(module01, canvasRect, "End", EndBodyGrow, keepAward: true);
+
+        // Resumen de la evaluación: el panel «Mi elección» del M1 (barra de título, nota y una lista con el estado de
+        // cada fila). Su botón dice «Continuar» y debajo va la indicación de los frenos, como en las tarjetas.
+        GameObject summary = Object.Instantiate(module01.transform.Find("Comparison").gameObject, canvasRect, false);
+        summary.name = "Summary";
+        summary.SetActive(false);
+        // Es un panel de pantalla completa: un poco más pequeño y centrado, para que el botón no quede tras el manubrio.
+        var summaryRect = (RectTransform)summary.transform;
+        summaryRect.localScale = Vector3.one * SummaryScale;
+        summaryRect.anchoredPosition += new Vector2(0f, SummaryLift); // se escala sobre su centro; sube para que botón e indicación libren el manubrio
+        var summaryButton = summary.transform.Find("ExplainButton").GetComponent<UnityEngine.UI.Button>();
+        TMP_Text summaryHint = Object.Instantiate(feedback.Hint.gameObject, summaryButton.transform, false).GetComponent<TMP_Text>();
+        summaryHint.name = "Hint";
+        summaryHint.color = new Color(1f, 1f, 1f, 0.9f); // fuera de la tarjeta, sobre el velo gris
+        RectTransform hintRect = summaryHint.rectTransform;
+        hintRect.anchorMin = hintRect.anchorMax = new Vector2(0.5f, 0f);
+        hintRect.pivot = new Vector2(0.5f, 1f);
+        hintRect.anchoredPosition = new Vector2(0f, -HintGap);
+
+        GameObject chip = Object.Instantiate(module02.transform.Find("Familiarization/CompletionChip").gameObject, canvasRect, false);
+        chip.name = "Confirmation";
+        var chipText = chip.transform.Find("Text").GetComponent<TMP_Text>();
+        chipText.textWrappingMode = TextWrappingModes.Normal; // «Bien: …» es una frase: dos líneas, no una tira
+        chipText.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = ChipTextWidth;
+        SetLayer(canvasRect, head.gameObject.layer);
 
         var overlay = root.AddComponent<FreezeOverlay>();
         M02InputSpikeBuild.Set(overlay, "_veil", veilRenderer);
-        M02InputSpikeBuild.Set(overlay, "_text", text);
         M02InputSpikeBuild.Set(overlay, "_vehicleBehaviour", vehicle);
+        M02InputSpikeBuild.Set(overlay, "_confirmation", chip);
+        M02InputSpikeBuild.Set(overlay, "_confirmationText", chipText);
+        M02InputSpikeBuild.Set(overlay, "_summary", summary);
+        M02InputSpikeBuild.Set(overlay, "_summaryView", summary.GetComponent<RideSafe.UI.ComparisonView>());
+        M02InputSpikeBuild.Set(overlay, "_summaryButton", summaryButton);
+        M02InputSpikeBuild.Set(overlay, "_summaryButtonLabel", summaryButton.GetComponentInChildren<TMP_Text>(true));
+        M02InputSpikeBuild.Set(overlay, "_summaryHint", summaryHint);
+        M02InputSpikeBuild.Set(overlay, "_endAward", end.Root.transform.Find("EndCard/Award").gameObject);
+        var data = new SerializedObject(overlay);
+        WriteCard(data.FindProperty("_feedback"), feedback);
+        WriteCard(data.FindProperty("_accident"), accident);
+        WriteCard(data.FindProperty("_end"), end);
+        data.ApplyModifiedPropertiesWithoutUndo();
         return overlay;
+    }
+
+    /// <summary>
+    /// Copia el panel de logro/reintento del M1 (<c>Achievement</c>: punto coral + etiqueta del módulo, marca,
+    /// título, texto y botón coral) sin la insignia ni el subtítulo. Debajo del botón, con el estilo del texto,
+    /// la indicación de los frenos: en el visor las manos no sueltan el manubrio. La explicación del M2 es más
+    /// larga que la del M1, así que su caja crece hacia abajo; el accidente no lleva texto y la caja se acorta.
+    /// </summary>
+    private static FreezeOverlay.Card CopyCard(GameObject module01, RectTransform canvas, string name, float? bodyGrow, bool keepAward = false)
+    {
+        bool withBody = bodyGrow.HasValue;
+        GameObject panel = Object.Instantiate(module01.transform.Find("Achievement").gameObject, canvas, false);
+        panel.name = name;
+        panel.SetActive(false);
+        Object.DestroyImmediate(panel.transform.Find("Subtitle").gameObject);
+        var box = (RectTransform)panel.transform.Find("AchievementPanel");
+        box.name = name + "Card";
+        if (!keepAward)
+            Object.DestroyImmediate(box.Find("Award").gameObject);
+
+        var body = box.Find("Body").GetComponent<TMP_Text>();
+        var button = (RectTransform)box.Find("ContinueButton");
+        float grow = withBody ? bodyGrow.Value : -button.rect.height; // sin texto, el botón sube a donde estaba el texto
+        if (withBody)
+            body.rectTransform.sizeDelta += new Vector2(0f, grow);
+        else
+            body.gameObject.SetActive(false);
+        button.anchoredPosition -= new Vector2(0f, grow);
+
+        TMP_Text hint = Object.Instantiate(body.gameObject, box, false).GetComponent<TMP_Text>();
+        hint.name = "Hint";
+        hint.gameObject.SetActive(true);
+        hint.fontSize = HintFontSize;
+        hint.alignment = TextAlignmentOptions.Top;
+        hint.color = new Color(body.color.r, body.color.g, body.color.b, 0.75f);
+        RectTransform hintRect = hint.rectTransform;
+        hintRect.anchorMin = hintRect.anchorMax = hintRect.pivot = new Vector2(0.5f, 1f);
+        hintRect.sizeDelta = new Vector2(body.rectTransform.sizeDelta.x, HintHeight);
+        hintRect.anchoredPosition = new Vector2(0f, button.anchoredPosition.y - button.rect.height - HintGap);
+
+        box.sizeDelta += new Vector2(0f, grow + HintHeight + HintGap);
+        box.anchoredPosition = new Vector2(box.anchoredPosition.x, -(canvas.sizeDelta.y - box.sizeDelta.y) * 0.5f); // centrada en la vista
+
+        return new FreezeOverlay.Card
+        {
+            Root = panel,
+            Tag = box.Find("ModuleTag").GetComponent<TMP_Text>(),
+            Title = box.Find("Title").GetComponent<TMP_Text>(),
+            Body = body,
+            Hint = hint,
+            ButtonLabel = button.Find("Label").GetComponent<TMP_Text>(),
+            Button = button.GetComponent<UnityEngine.UI.Button>()
+        };
+    }
+
+    private static void WriteCard(SerializedProperty property, FreezeOverlay.Card card)
+    {
+        property.FindPropertyRelative("Root").objectReferenceValue = card.Root;
+        property.FindPropertyRelative("Tag").objectReferenceValue = card.Tag;
+        property.FindPropertyRelative("Title").objectReferenceValue = card.Title;
+        property.FindPropertyRelative("Body").objectReferenceValue = card.Body;
+        property.FindPropertyRelative("Hint").objectReferenceValue = card.Hint;
+        property.FindPropertyRelative("ButtonLabel").objectReferenceValue = card.ButtonLabel;
+        property.FindPropertyRelative("Button").objectReferenceValue = card.Button;
+    }
+
+    private static void SetLayer(Transform root, int layer)
+    {
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            t.gameObject.layer = layer;
     }
 
     public static EncounterDirector Add(Spec spec, MonoBehaviour vehicle, FreezeOverlay overlay, Transform checkpoint)

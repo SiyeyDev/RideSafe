@@ -1266,6 +1266,21 @@ al salir a la calle, no antes); lo que se evalúa son los eventos del GDD v2.5 y
   con giro abierto (esquina en ángulo recto en (5,4; 554,5) y radio mínimo de la bici ~3,8 m: con puntos a 0,7 m
   se quedó 2 min dando vueltas), C3 parando 2 s. Vídeo: `Docs/verification/RideSafe_M2_recorrido_2026-12-09.mp4` (5:53).
 - `M02CityProbe.TopDown` (RIDESAFE_TOP="x,z,lado"): foto cenital con rejilla de 1 m para trazar sin adivinar bordillos.
+- **Interfaz con la línea gráfica del M1** (Charlie: el M1 es la guía de diseño aprobada; todo en VR o simulación de VR).
+  `FreezeOverlay` ya no es velo + texto suelto: `M02EncountersBuild.AddOverlay` copia del prefab `PF_Module01_UI` el
+  panel `Achievement` (tarjeta de «Intentémoslo de nuevo»: etiqueta del módulo, marca, título, texto, botón coral) dos
+  veces —explicación de práctica, con la caja más alta, y accidente de evaluación, sin texto— y de `PF_Module02_UI` la
+  pastilla `CompletionChip` para el «Bien». Canvas en el mundo hijo de la cabeza, como el del M1 (1002×556 px; el M1
+  va a 1,8 m y 0,002), aquí a 0,7 m delante del velo y ×1,3 para que en el vídeo ocupe lo mismo que en el del M1.
+  Confirmación: dos frenos o Enter (el canvas no lleva GraphicRaycaster: los punteros de las manos dejaban el botón en «hover»). `Module02RouteDemo.Capture_m2_ui` saca fotos de las cinco pantallas.
+- **Cierre del módulo (`ModuleClose`)**: tras superar T3, resumen «Resultado de la evaluación» con el panel `Comparison` del
+  M1 (`ComparisonView.SetSingleList`, filas M2-C1…C3 de E1 y M2-C4 de E2, Correcto/Incorrecto del M1) según el primer
+  intento (`EncounterDirector.FirstAttempt`), y la tarjeta final del M1 (`Achievement` con insignia). Si no aprueba,
+  «Repetir el módulo»: `Restart()` de todos los eventos y vuelta al garaje. Trampa: `SetSingleList` mide la lista con
+  el layout; con el panel apagado mide 0 y no se ve ninguna fila (el M1 primero muestra y luego llena).
+- Dos vídeos: `Demo_video_m2_completo` (con errores; suspende y repite) y `Demo_video_m2_sin_errores` (aprueba).
+- Música: la del M1 (`Assets/_Project/Audio/Music/background.mp3`, `BackgroundMusic`, volumen 0,08) en `M02_Ruta`; en los
+  vídeos, `make_demo_video.sh <frames> <mp4> <música>` la pone en bucle con fundidos (MUSIC_VOLUME, 0,5 por defecto).
 - Pruebas: EditMode 89/89; PlayMode del módulo 2 en verde (la nueva `T1_freezes_when_leaving_into_the_street_not_at_the_sidewalk`
   incluida). Ojo: con `-assemblyNames` en batch también corren los tests `[Explicit]` (la demo y el diagnóstico).
 

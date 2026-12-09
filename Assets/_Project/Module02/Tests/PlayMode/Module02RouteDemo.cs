@@ -28,12 +28,19 @@ namespace RideSafe.Module02.Tests
         private DesktopRideInput _input;
         private FreezeOverlay _overlay;
 
+        /// <summary>Con errores: cada evento mal y después bien; suspende la evaluación y repite el módulo.</summary>
         [UnityTest, Explicit, Timeout(3600000)]
-        public IEnumerator Demo_video_m2_completo()
+        public IEnumerator Demo_video_m2_completo() => Route(true, "Docs/verification/demo/m2");
+
+        /// <summary>Sin errores: cada evento bien a la primera; aprueba la evaluación y completa el módulo.</summary>
+        [UnityTest, Explicit, Timeout(3600000)]
+        public IEnumerator Demo_video_m2_sin_errores() => Route(false, "Docs/verification/demo/m2_ok");
+
+        private IEnumerator Route(bool mistakes, string folder)
         {
             yield return Load();
             var recorder = new GameObject("DemoRecorder").AddComponent<FrameRecorder>();
-            recorder.Folder = System.IO.Path.GetFullPath("Docs/verification/demo/m2");
+            recorder.Folder = System.IO.Path.GetFullPath(folder);
             try
             {
                 yield return Hold(2f);
@@ -45,8 +52,11 @@ namespace RideSafe.Module02.Tests
                 // T1 mal: sale con prisa a la calle sin esperar al auto que viene por la izquierda (despacio, el auto
                 // pasa antes y no hay conflicto).
                 Vector3 observation = Mark("P1_Espera_PuntoObservacion");
-                yield return DriveTo(observation + Vector3.left * 5f, Cruise, until: () => Time.timeScale == 0f);
-                yield return ReadAndRetry(ReadSeconds);
+                if (mistakes)
+                {
+                    yield return DriveTo(observation + Vector3.left * 5f, Cruise, until: () => Time.timeScale == 0f);
+                    yield return ReadAndRetry(ReadSeconds);
+                }
                 // T1 bien: para antes de la acera, se asoma, deja pasar el auto y gira a la derecha al carril más
                 // cercano, por fuera de los autos estacionados.
                 yield return DriveTo(Mark("P1_Espera_AntesDeLaAcera"), Careful, stop: true);
@@ -65,7 +75,7 @@ namespace RideSafe.Module02.Tests
                 yield return Through(Careful, new Vector3(residentialLane, 0f, c1 + 8f), new Vector3(laneA, 0f, c1 + 24f));
 
                 // T2 mal y después bien (vuelve a su checkpoint, 60 m antes).
-                yield return FailThenYield("T2", new Vector3(laneA, 0f, Mark("P2_Conflicto_GiroIzquierda_T").z + 25f),
+                yield return Encounter(mistakes, "T2", new Vector3(laneA, 0f, Mark("P2_Conflicto_GiroIzquierda_T").z + 25f),
                     "P2_Espera_AntesDeLaT", "P2_Conflicto_GiroIzquierda_T");
 
                 // E1 (evaluación, bien): espera antes del acceso mientras sale el compacto.
@@ -86,21 +96,75 @@ namespace RideSafe.Module02.Tests
                 yield return StopAt(new Vector3(Mark("C3_Espera_LineaPare_Semaforo").x - 1.2f, 0f, laneB), 2f);
 
                 // E2 mal (solo «Has tenido un accidente») y después bien.
-                yield return FailThenYield("E2", new Vector3(Mark("T2_Conflicto_CebraParque").x + 15f, 0f, laneB),
+                yield return Encounter(mistakes, "E2", new Vector3(Mark("T2_Conflicto_CebraParque").x + 15f, 0f, laneB),
                     "T2_Espera_AntesDeLaCebra", "T2_Conflicto_CebraParque", readSeconds: 4f);
 
                 // T3 mal y después bien: la zona escolar cierra el recorrido.
-                yield return FailThenYield("T3", new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 15f, 0f, laneB),
+                yield return Encounter(mistakes, "T3", new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 15f, 0f, laneB),
                     "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
-                yield return DriveTo(new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 30f, 0f, laneB), Careful);
-                yield return Hold(2f);
-                System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "E1", "E2", "T3"));
+                Set(0f, 0f, 0f); // parado tras la zona escolar: el resumen congela la escena, el piloto no conduce
+
+                // Cierre del módulo: resumen de la evaluación y tarjeta final (y, si suspende, de vuelta al garaje).
+                ModuleClose close = Object.FindAnyObjectByType<ModuleClose>();
+                for (float end = Time.realtimeSinceStartup + 20f; close.Current != ModuleClose.Step.Summary && Time.realtimeSinceStartup < end;)
+                    yield return null;
+                Assert.AreEqual(ModuleClose.Step.Summary, close.Current, "no salió el resumen");
+                yield return Hold(ReadSeconds);
+                Set(0f, 0f, 0f);
+                _overlay.Confirm();
+                yield return Hold(ReadSeconds);
+                _overlay.Confirm();
+                yield return Hold(3f);
+                System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "E1", "E2", "T3") + "aprobado " + close.Passed);
+                Assert.AreEqual(!mistakes, close.Passed, "resultado de la evaluación");
             }
             finally
             {
                 Object.Destroy(recorder.gameObject);
                 Time.timeScale = 1f;
             }
+        }
+
+        /// <summary>
+        /// Fotos de las tres pantallas de los eventos (explicación, «Bien», accidente) para compararlas con el M1
+        /// sin grabar el vídeo entero. En RIDESAFE_DIAG_OUT (carpeta) o en Docs/verification/module02.
+        /// </summary>
+        [UnityTest, Explicit, Timeout(1800000)]
+        public IEnumerator Capture_m2_ui()
+        {
+            yield return Load();
+            string folder = System.Environment.GetEnvironmentVariable("RIDESAFE_DIAG_OUT") ?? "Docs/verification/module02";
+            System.IO.Directory.CreateDirectory(folder);
+            yield return Cut("Start_T2");
+            yield return DriveTo(Mark("P2_Conflicto_GiroIzquierda_T") + Vector3.forward * 25f, Cruise, until: () => Time.timeScale == 0f);
+            yield return Hold(1f);
+            FrameRecorder.Capture(folder + "/ui_explicacion.jpg");
+            Set(0f, 0f, 0f);
+            _overlay.Confirm();
+            yield return Hold(1.5f);
+            Vector3 w = Mark("P2_Espera_AntesDeLaT");
+            yield return DriveTo(w - (Mark("P2_Conflicto_GiroIzquierda_T") - w).normalized * 1f, Careful, stop: true);
+            yield return WaitPassed("T2");
+            yield return Hold(0.5f);
+            FrameRecorder.Capture(folder + "/ui_bien.jpg");
+            yield return Cut("Start_E2");
+            yield return DriveTo(Mark("T2_Conflicto_CebraParque") + Vector3.right * 15f, Cruise, until: () => Time.timeScale == 0f);
+            yield return Hold(1f);
+            FrameRecorder.Capture(folder + "/ui_accidente.jpg");
+            Set(0f, 0f, 0f);
+            _overlay.Confirm();
+            yield return Hold(1.5f);
+            yield return Cut("Start_T3");
+            yield return Encounter(false, "T3", Vector3.zero, "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
+            ModuleClose close = Object.FindAnyObjectByType<ModuleClose>();
+            for (float end = Time.realtimeSinceStartup + 20f; close.Current != ModuleClose.Step.Summary && Time.realtimeSinceStartup < end;)
+                yield return null;
+            yield return Hold(1f);
+            FrameRecorder.Capture(folder + "/ui_resumen.jpg");
+            _overlay.Confirm();
+            yield return Hold(1f);
+            FrameRecorder.Capture(folder + "/ui_final.jpg");
+            Time.timeScale = 1f;
         }
 
         /// <summary>Diagnóstico corto: T1 mal y bien, y T3 mal y bien, sin grabar. Escribe las fases.</summary>
@@ -130,6 +194,20 @@ namespace RideSafe.Module02.Tests
             log.AppendLine("T3 final: timeScale=" + Time.timeScale + " " + Phases("T3"));
             System.IO.File.WriteAllText(System.Environment.GetEnvironmentVariable("RIDESAFE_DIAG_OUT") ?? "Logs/diag-demo.txt", log.ToString());
             Time.timeScale = 1f;
+        }
+
+        /// <summary>Con errores, falla y repite cediendo; sin errores, cede a la primera.</summary>
+        private IEnumerator Encounter(bool mistakes, string id, Vector3 through, string wait, string conflict, float readSeconds = ReadSeconds)
+        {
+            if (mistakes)
+            {
+                yield return FailThenYield(id, through, wait, conflict, readSeconds);
+                yield break;
+            }
+            Vector3 w = Mark(wait);
+            yield return DriveTo(w - (Mark(conflict) - w).normalized * 1f, Careful, stop: true);
+            yield return WaitPassed(id);
+            yield return Hold(1f);
         }
 
         /// <summary>Va recto sin ceder hasta que congela, deja leer, confirma y lo repite cediendo.</summary>
@@ -307,7 +385,7 @@ namespace RideSafe.Module02.Tests
             }
 
             /// <summary>La cámara de la cabeza del alumno: lo que ve con el visor.</summary>
-            private static bool Capture(string path)
+            internal static bool Capture(string path)
             {
                 var player = Object.FindAnyObjectByType<Autohand.AutoHandPlayer>();
                 Camera cam = player != null ? player.headCamera : Camera.main;
