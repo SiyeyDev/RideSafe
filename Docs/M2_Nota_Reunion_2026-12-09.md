@@ -46,6 +46,11 @@ v2.5 y el minuto a minuto, con sus imágenes.
 
 ## Qué enseñar
 
+> **Para la reunión (15:22), con voces ES y cierre automático:** `Docs/verification/RideSafe_M2_sin_errores_2026-12-09.mp4`
+> (5:09, aprueba) y `Docs/verification/RideSafe_M2_con_errores_2026-12-09.mp4` (5:51, P1 y T2 mal, suspende y repite).
+> Los minutos de la tabla de abajo son del corte anterior, sin voces: con las tarjetas que esperan a la voz, los
+> momentos se desplazan unos segundos.
+
 **Un vídeo (5:29), de corrido y sin cortes:** `Docs/verification/RideSafe_M2_2026-12-09.mp4`. Desde la bici, en la
 ciudad de Daniel, con la música del M1 y la velocidad en la pantalla del manubrio. Es mixto, como pidió Charlie: unos
 eventos bien a la primera y otros mal, para que se vean la retroalimentación, los checkpoints y el cierre.
