@@ -28,16 +28,21 @@ namespace RideSafe.Module02.Tests
         private DesktopRideInput _input;
         private FreezeOverlay _overlay;
 
-        /// <summary>Con errores: cada evento mal y después bien; suspende la evaluación y repite el módulo.</summary>
+        /// <summary>
+        /// El vídeo de la entrega (Charlie, 09-12: uno solo, mixto): unos eventos bien a la primera y otros mal, para
+        /// que se vean la retroalimentación, los checkpoints y el cierre. T1 mal (explicación y vuelta al garaje), T2 y
+        /// E1 bien, E2 mal (accidente: suspende la evaluación), T3 bien; al final, repetir el módulo.
+        /// </summary>
         [UnityTest, Explicit, Timeout(3600000)]
-        public IEnumerator Demo_video_m2_completo() => Route(true, "Docs/verification/demo/m2");
+        public IEnumerator Demo_video_m2_completo() => Route("Docs/verification/demo/m2", "T1", "E2");
 
         /// <summary>Sin errores: cada evento bien a la primera; aprueba la evaluación y completa el módulo.</summary>
         [UnityTest, Explicit, Timeout(3600000)]
-        public IEnumerator Demo_video_m2_sin_errores() => Route(false, "Docs/verification/demo/m2_ok");
+        public IEnumerator Demo_video_m2_sin_errores() => Route("Docs/verification/demo/m2_ok");
 
-        private IEnumerator Route(bool mistakes, string folder)
+        private IEnumerator Route(string folder, params string[] wrong)
         {
+            bool Wrong(string id) => System.Array.IndexOf(wrong, id) >= 0;
             yield return Load();
             var recorder = new GameObject("DemoRecorder").AddComponent<FrameRecorder>();
             recorder.Folder = System.IO.Path.GetFullPath(folder);
@@ -52,7 +57,7 @@ namespace RideSafe.Module02.Tests
                 // T1 mal: sale con prisa a la calle sin esperar al auto que viene por la izquierda (despacio, el auto
                 // pasa antes y no hay conflicto).
                 Vector3 observation = Mark("P1_Espera_PuntoObservacion");
-                if (mistakes)
+                if (Wrong("T1"))
                 {
                     yield return DriveTo(observation + Vector3.left * 5f, Cruise, until: () => Time.timeScale == 0f);
                     yield return ReadAndRetry(ReadSeconds);
@@ -75,7 +80,7 @@ namespace RideSafe.Module02.Tests
                 yield return Through(Careful, new Vector3(residentialLane, 0f, c1 + 8f), new Vector3(laneA, 0f, c1 + 24f));
 
                 // T2 mal y después bien (vuelve a su checkpoint, 60 m antes).
-                yield return Encounter(mistakes, "T2", new Vector3(laneA, 0f, Mark("P2_Conflicto_GiroIzquierda_T").z + 25f),
+                yield return Encounter(Wrong("T2"), "T2", new Vector3(laneA, 0f, Mark("P2_Conflicto_GiroIzquierda_T").z + 25f),
                     "P2_Espera_AntesDeLaT", "P2_Conflicto_GiroIzquierda_T");
 
                 // E1 (evaluación, bien): espera antes del acceso mientras sale el compacto.
@@ -96,11 +101,11 @@ namespace RideSafe.Module02.Tests
                 yield return StopAt(new Vector3(Mark("C3_Espera_LineaPare_Semaforo").x - 1.2f, 0f, laneB), 2f);
 
                 // E2 mal (solo «Has tenido un accidente») y después bien.
-                yield return Encounter(mistakes, "E2", new Vector3(Mark("T2_Conflicto_CebraParque").x + 15f, 0f, laneB),
+                yield return Encounter(Wrong("E2"), "E2", new Vector3(Mark("T2_Conflicto_CebraParque").x + 15f, 0f, laneB),
                     "T2_Espera_AntesDeLaCebra", "T2_Conflicto_CebraParque", readSeconds: 4f);
 
                 // T3 mal y después bien: la zona escolar cierra el recorrido.
-                yield return Encounter(mistakes, "T3", new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 15f, 0f, laneB),
+                yield return Encounter(Wrong("T3"), "T3", new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 15f, 0f, laneB),
                     "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
                 Set(0f, 0f, 0f); // parado tras la zona escolar: el resumen congela la escena, el piloto no conduce
 
@@ -116,7 +121,7 @@ namespace RideSafe.Module02.Tests
                 _overlay.Confirm();
                 yield return Hold(3f);
                 System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "E1", "E2", "T3") + "aprobado " + close.Passed);
-                Assert.AreEqual(!mistakes, close.Passed, "resultado de la evaluación");
+                Assert.AreEqual(!Wrong("E1") && !Wrong("E2"), close.Passed, "resultado de la evaluación");
             }
             finally
             {

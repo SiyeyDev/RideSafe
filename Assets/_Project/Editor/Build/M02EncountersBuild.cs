@@ -57,6 +57,7 @@ public static class M02EncountersBuild
         public string Model;
         public float ArmDistance, MinGoDistance, CueLead, CommitDistance, ClearDistance, StartOffset;
         public EncounterDirector.StopLine[] StopLines;
+        public bool FreezePastConflictOnly;
         public EncounterFeedbackSO Feedback;
     }
 
@@ -260,6 +261,7 @@ public static class M02EncountersBuild
         data.FindProperty("_commitDistance").floatValue = spec.CommitDistance;
         data.FindProperty("_clearDistance").floatValue = spec.ClearDistance;
         data.FindProperty("_startOffset").floatValue = spec.StartOffset;
+        data.FindProperty("_freezePastConflictOnly").boolValue = spec.FreezePastConflictOnly;
         data.ApplyModifiedPropertiesWithoutUndo();
         if (spec.StopLines != null)
             SetStopLines(director, spec.StopLines);

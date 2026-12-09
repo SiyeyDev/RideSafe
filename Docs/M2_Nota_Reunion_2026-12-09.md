@@ -10,9 +10,13 @@ v2.5 y el minuto a minuto, con sus imágenes.
 - **Una sola pasada, sin saltos.** Los cinco eventos en el orden de la calle: T1 (P1) → C1 STOP → T2 (P2) → E1 (T1)
   → G PARE → C3 semáforo → E2 (T2) → T3 (P3). Los de práctica explican; los de evaluación solo dicen «Has tenido un
   accidente». Ya no hay salto a la evaluación ni tecla E.
-- **T1 se juzga al salir a la calle** (GDD P1, paso 2 «Verificar el tráfico»). Se quitó la regla de parar antes de la
-  acera: ya no congela ni se registra. Si sale con prisa, se congela en el borde de la calle cuando ya no puede parar
-  antes del auto que viene por la izquierda (en la prueba: 1 m antes del punto de observación, con el auto a 8 m).
+- **T1 se juzga al llegar a la calle** (GDD P1, paso 2 «Verificar el tráfico»). Se quitó la regla de parar antes de
+  la acera, y T1 solo congela con la bici ya en el borde de la calle (el punto de observación), aunque desde antes ya
+  no pudiera parar: antes congelaba en la rampa.
+- **Se ve la velocidad** en la pantalla del manubrio, como en la escena de Cindy (estaba oculta por la narrativa §5.2,
+  «sin velocímetro continuo»; Charlie la quiere visible).
+- **El guardabarros delantero gira con la rueda.** Venía pegado al cuadro: al girar parecía una segunda rueda mirando
+  al frente. Va con el tenedor (también en `M02_Core`, que usa la misma bici).
 
 - **Las pantallas del M2 con la línea gráfica del M1** (guía de diseño aprobada por el cliente). Lo que antes era
   un velo gris con texto suelto ahora es la tarjeta de «Intentémoslo de nuevo» del M1, copiada de su prefab:
@@ -35,38 +39,23 @@ v2.5 y el minuto a minuto, con sus imágenes.
 
 ## Qué enseñar
 
-Dos vídeos, de corrido y sin cortes, desde la bici en la ciudad de Daniel, con la música del M1 (minutos aproximados, ±2 s):
-
-**1 · Sin errores (5:05):** `Docs/verification/RideSafe_M2_sin_errores_2026-12-09.mp4`. Cada evento bien a la
-primera: sin congelados, solo las confirmaciones «Bien: …».
-
-| Momento | Qué pasa |
-|---|---|
-| 0:00–0:09 | **T1 (P1):** para, se asoma, deja pasar el auto de la izquierda → «Bien» → gira al carril más cercano |
-| 0:39–0:45 | **STOP en C1** |
-| 1:12–1:21 | **T2 (P2):** espera antes de la trayectoria del auto que gira → «Bien» |
-| 1:42–1:48 | **E1 · salida comercial (evaluación):** espera mientras el compacto sale tras el muro, sin mensajes |
-| 2:09–2:21 | **PARE en G** y giro al tramo B · ~3:09 semáforo **C3** |
-| 3:39–3:45 | **E2 · cebra del parque (evaluación):** cede al adulto que sale tras el quiosco |
-| 4:33–4:42 | **T3 (P3) · cruce escolar:** se detiene antes de la cebra → «Bien» |
-| 4:45 | **Resultado de la evaluación:** las cuatro conductas M2-C1…C4 en «Correcto» |
-| 4:54 | **«Módulo 2 completado»** con la insignia y «Continuar al módulo 3» |
-
-**2 · Con errores (6:01):** `Docs/verification/RideSafe_M2_con_errores_2026-12-09.mp4`. Cada evento primero mal y
-después bien (tras el error vuelve al checkpoint del evento, como en la experiencia); suspende la evaluación por la
-cebra del parque y repite el módulo.
+**Un vídeo (5:29), de corrido y sin cortes:** `Docs/verification/RideSafe_M2_2026-12-09.mp4`. Desde la bici, en la
+ciudad de Daniel, con la música del M1 y la velocidad en la pantalla del manubrio. Es mixto, como pidió Charlie: unos
+eventos bien a la primera y otros mal, para que se vean la retroalimentación, los checkpoints y el cierre.
 
 | Momento | Qué pasa |
 |---|---|
-| 0:03–0:10 | **T1 mal:** sale a la calle sin esperar → tarjeta «Intentémoslo de nuevo» con qué hizo, qué debía hacer y por qué → garaje |
-| ~0:18 | **T1 bien** → «Bien» |
-| 1:15–1:21 | **T2 mal** → tarjeta con la explicación → 60 m atrás · ~1:48 **T2 bien** → «Bien» |
-| 2:15–2:21 | **E1 bien** (cuenta como demostrada) |
-| 4:00–4:03 | **E2 mal:** solo «Has tenido un accidente» → checkpoint · 4:24–4:30 cede |
-| 4:57–5:03 | **T3 mal** → tarjeta con la explicación · ~5:36 **T3 bien** → «Bien» |
-| 5:42 | **Resultado de la evaluación:** M2-C1…C3 «Correcto», M2-C4 ceder al peatón «Incorrecto» |
-| 5:48 | **«Intentémoslo de nuevo»:** «no le cediste el paso al peatón en la cebra del parque…» → **«Repetir el módulo»** |
-| 5:57 | De vuelta en el garaje, con todos los eventos reiniciados |
+| 0:02–0:12 | **T1 (P1) mal:** sale a la calle sin esperar; congela al llegar al borde de la calle → tarjeta «Intentémoslo de nuevo» (qué hizo, qué debía hacer, por qué) → vuelve al garaje |
+| 0:15–0:24 | **T1 bien:** para, se asoma, deja pasar el auto → «Bien» → gira a la derecha al carril más cercano |
+| 0:51–0:57 | **STOP en C1** |
+| 1:24–1:33 | **T2 (P2) bien:** espera antes de la trayectoria del auto que gira → «Bien» |
+| 1:57–2:03 | **E1 · salida comercial (evaluación) bien:** espera mientras el compacto sale tras el muro, sin mensajes |
+| 2:21–2:30 | **PARE en G** y giro al tramo B · 3:21–3:27 semáforo **C3** |
+| 3:42–3:45 | **E2 · cebra del parque (evaluación) mal:** solo «Has tenido un accidente» → checkpoint · 4:06–4:12 cede |
+| 5:00–5:06 | **T3 (P3) · cruce escolar bien:** se detiene antes de la cebra → «Bien» |
+| 5:09 | **Resultado de la evaluación:** M2-C1…C3 «Correcto», M2-C4 ceder al peatón «Incorrecto» |
+| 5:18 | **«Intentémoslo de nuevo»:** no le cedió el paso al peatón en la cebra del parque → **«Repetir el módulo»** |
+| 5:27 | De vuelta en el garaje, con todos los eventos reiniciados |
 
 **Nunca hay choque.** Se congela solo cuando el contacto ya sería inevitable aunque frenara a fondo (GDD v2.5:
 «freezes or cuts away before impact»; M2-C1). Quien cede a tiempo no ve la pantalla gris.

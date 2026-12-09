@@ -63,7 +63,6 @@ public static class M02RouteBuild
         rig.transform.SetPositionAndRotation(start.position, start.rotation);
 
         RideBikeView bike = M02InputSpikeBuild.AddBike(start.position, start.rotation);
-        HideSpeed(bike);
         TextMeshPro label = M02InputSpikeBuild.AddLabel("Instructions", bike.transform, new Vector3(0f, 1.45f, 1.8f));
         label.alignment = TextAlignmentOptions.Center;
         label.color = Color.white;
@@ -121,6 +120,7 @@ public static class M02RouteBuild
             new Vector2(7f, 13f), "PF_Car_Vesta");
         t1.MinGoDistance = 4f; // en la acera o en el punto de observación (3,4 m), no dentro del garaje (4,3 m)
         t1.StartOffset = 17f;
+        t1.FreezePastConflictOnly = true; // la marca de conflicto es el punto de observación, en el borde de la calle
         t1.Feedback = M02EncountersBuild.Feedback("FB_T1_EnteredWithTraffic", "M2/T1/EnteredWithTraffic",
             "Saliste a la calle sin esperar a que pasara el auto que venía por la izquierda.",
             "Desde el punto de observación, mira a la izquierda y espera un hueco antes de girar a la derecha al carril más cercano.",
@@ -228,13 +228,6 @@ public static class M02RouteBuild
     {
         Vector3 along = Flat(conflict - wait).normalized;
         return AddPoint(name, wait - along * CheckpointBack, Quaternion.LookRotation(along));
-    }
-
-    private static void HideSpeed(RideBikeView bike)
-    {
-        var label = (Component)new SerializedObject(bike).FindProperty("_speedLabel").objectReferenceValue;
-        if (label != null)
-            label.gameObject.SetActive(false); // El M2 no muestra velocímetro (narrativa §5.2).
     }
 
     private static Transform AddPoint(string name, Vector3 position, Quaternion rotation)

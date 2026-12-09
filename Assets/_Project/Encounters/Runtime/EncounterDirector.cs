@@ -60,6 +60,8 @@ namespace RideSafe.Encounters
         [SerializeField] private float _commitDistance = 10f;
         [Tooltip("Metros más allá del cruce a los que el actor ya lo despejó (la cola de un auto, un peatón).")]
         [SerializeField] private float _clearDistance = 6f;
+        [Tooltip("Solo congela con el alumno ya pasada la marca de conflicto (T1: el borde de la calle). Si no, en cuanto el contacto es inevitable.")]
+        [SerializeField] private bool _freezePastConflictOnly;
 
         [Header("Reglas")]
         [Tooltip("Líneas antes de las que hay que detenerse (p. ej. la acera al salir del garaje), con su retroalimentación.")]
@@ -205,6 +207,9 @@ namespace RideSafe.Encounters
                     float contact = PathForecast.UnavoidableContact(_actor, new Vector2(nose.x, nose.z),
                         new Vector2(forward.x, forward.z).normalized, _vehicle.Speed, RiderRadius, _brakeDeceleration,
                         ForecastExtraSeconds, ForecastStep);
+                    // T1: el evento es llegar a la calle (Charlie, 09-12): antes del borde no se congela aunque ya no pueda parar.
+                    if (_freezePastConflictOnly && Approach.IsBefore(nose, _conflict.position, _conflict.position - _wait.position))
+                        contact = float.PositiveInfinity;
                     if (Run.Tick(float.IsPositiveInfinity(contact) ? contact : 0f))
                     {
                         Freeze(_feedback);

@@ -167,10 +167,10 @@ namespace RideSafe.Module02.Tests
 
             Assert.AreEqual(0f, Time.timeScale, "congelado");
             StringAssert.Contains("sin esperar a que pasara el auto", _overlay.ShownText);
-            // El garaje mira a −x. Congela pasada la acera, cuando ya no puede parar antes del auto que llega (antes
-            // congelaba en la acera con el auto lejos): es la salida a la calle lo que se juzga.
-            float sidewalkX = GameObject.Find("P1_Espera_AntesDeLaAcera").transform.position.x;
-            Assert.Less(_vehicle.Pose.position.x, sidewalkX - 1f, "pasada la acera");
+            // El garaje mira a −x. Congela al llegar a la calle (el punto de observación, en su borde) y no antes,
+            // aunque desde antes ya no pudiera parar (Charlie, 09-12).
+            float streetX = GameObject.Find("P1_Espera_PuntoObservacion").transform.position.x;
+            Assert.Less(_vehicle.Pose.position.x, streetX + 0.6f, "en el borde de la calle, no en la rampa");
             Assert.Less(Planar(_vehicle.Pose.position, Director("T1").Actor.transform.position), 10f, "con el auto encima");
         }
 
