@@ -32,6 +32,13 @@ v2.5 y el minuto a minuto, con sus imágenes.
   tarjeta final del M1: si aprueba, «Módulo 2 completado» con la insignia y «Continuar al módulo 3»; si no,
   «Intentémoslo de nuevo», qué no demostró y **«Repetir el módulo»**: vuelve al garaje con todos los eventos
   reiniciados (Charlie: si no pasa la evaluación, repite el módulo).
+- **Refuerzo auditivo en español e inglés con I2.** Cada tarjeta se locuta con las voces del M1 (Daniela en
+  español, Alice en inglés), generadas con la herramienta de siempre (ElevenLabs, `M02VoiceBatch`): las mismas frases
+  de las tarjetas, guardadas como términos `M2/…` de I2. Suenan después del veredicto, nunca mientras el alumno
+  decide (regla del M1). Son 9 locuciones por idioma: las tres explicaciones, los tres «Bien», el accidente y el
+  final (aprobado / repetir).
+- **La tarjeta se cierra sola:** se queda al menos 10 s, o lo que dure su voz (las explicaciones duran 20–24 s), y
+  se cierra. Con los frenos o Enter se puede adelantar.
 - **La música de fondo del M1** suena en el M2 con los mismos ajustes (en bucle, muy suave, baja con las voces), y los
   vídeos la llevan debajo (las capturas no graban audio: la pone ffmpeg al montarlos).
 - **Sirve en VR y en la simulación de PC:** canvas en el mundo delante de la cabeza, como el del M1, y confirmación

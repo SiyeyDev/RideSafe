@@ -31,6 +31,12 @@ namespace RideSafe.Encounters
         private const float MinReadFeedback = 3f;
         private const float MinReadAccident = 1f;
         private const float MinReadSummary = 4f;
+        /// <summary>
+        /// La tarjeta se queda mientras habla la voz y se cierra sola (Charlie, 09-12): al menos estos segundos, o lo
+        /// que dure la locución y un respiro. Con los frenos o Enter se puede adelantar tras la lectura mínima.
+        /// </summary>
+        private const float AutoCloseSeconds = 10f;
+        private const float AfterVoiceSeconds = 1f;
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         /// <summary>Una tarjeta del M1 copiada: sus textos y su botón.</summary>
@@ -57,6 +63,24 @@ namespace RideSafe.Encounters
         [SerializeField] private TMP_Text _summaryButtonLabel;
         [SerializeField] private TMP_Text _summaryHint;
 
+        /// <summary>Una locución: el nombre de su término M2/… y su audio en cada idioma.</summary>
+        [System.Serializable]
+        public class Voice
+        {
+            public string Name;
+            public AudioClip Spanish, English;
+        }
+
+        [SerializeField] private AudioSource _voice;
+        [SerializeField] private Voice[] _voices = System.Array.Empty<Voice>();
+        [Tooltip("Idioma de la locución. Lo fija el idioma del alumno (I2) al empezar.")]
+        [SerializeField] private bool _english;
+
+        /// <summary>Para el vídeo de la demo: qué locución empieza (nombre del clip).</summary>
+        public static event System.Action<string> VoiceStarted;
+
+        public bool English { get => _english; set => _english = value; }
+
         [Header("Textos (provisionales en español; claves I2 después)")]
         [SerializeField] private string _practiceTag = "Módulo 2 · Práctica";
         [SerializeField] private string _evaluationTag = "Módulo 2 · Evaluación";
@@ -75,6 +99,7 @@ namespace RideSafe.Encounters
         private float _confirmUntil;
         private float _readUntil;
         private bool _brakesArmed;
+        private float _autoCloseAt;
 
         public bool Visible { get; private set; }
         public bool ConfirmPressed { get; private set; }
@@ -150,6 +175,23 @@ namespace RideSafe.Encounters
                 yield return (entry.Status == ItemStatus.Selected ? "OK " : "NO ") + entry.Title;
         }
 
+        public void Speak(string voice)
+        {
+            Voice line = System.Array.Find(_voices, v => v.Name == voice);
+            AudioClip clip = line == null ? null : (_english ? line.English : line.Spanish);
+            if (clip == null || _voice == null)
+                return;
+            _voice.Stop();
+            _voice.clip = clip;
+            _voice.Play();
+            VoiceStarted?.Invoke(clip.name);
+            float until = Time.unscaledTime + clip.length + AfterVoiceSeconds;
+            if (Visible)
+                _autoCloseAt = Mathf.Max(_autoCloseAt, until);
+            else if (Confirming)
+                _confirmUntil = Mathf.Max(_confirmUntil, until);
+        }
+
         public void ShowConfirmation(string message)
         {
             if (Visible)
@@ -161,6 +203,8 @@ namespace RideSafe.Encounters
 
         public void Hide()
         {
+            if (_voice != null)
+                _voice.Stop();
             if (_currentRoot != null)
                 _currentRoot.SetActive(false);
             Visible = false;
@@ -200,6 +244,7 @@ namespace RideSafe.Encounters
             ConfirmPressed = false;
             _held = 0f;
             _readUntil = Time.unscaledTime + minRead;
+            _autoCloseAt = Time.unscaledTime + AutoCloseSeconds;
             _brakesArmed = false; // quien frenó al ver el peligro tiene que soltar antes: si no, se saltaría la explicación
         }
 
@@ -217,7 +262,7 @@ namespace RideSafe.Encounters
             brakes &= _brakesArmed && Time.unscaledTime >= _readUntil;
             _held = brakes ? _held + dt : 0f;
             bool enter = Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame && Time.unscaledTime >= _readUntil;
-            ConfirmPressed |= enter || _held >= HoldSeconds;
+            ConfirmPressed |= enter || _held >= HoldSeconds || Time.unscaledTime >= _autoCloseAt;
         }
 
         private void Apply(float amount)

@@ -120,6 +120,7 @@ public static class M02RouteBuild
             new Vector2(7f, 13f), "PF_Car_Vesta");
         t1.MinGoDistance = 4f; // en la acera o en el punto de observación (3,4 m), no dentro del garaje (4,3 m)
         t1.StartOffset = 17f;
+        t1.Voice = "T1";
         t1.FreezePastConflictOnly = true; // la marca de conflicto es el punto de observación, en el borde de la calle
         t1.Feedback = M02EncountersBuild.Feedback("FB_T1_EnteredWithTraffic", "M2/T1/EnteredWithTraffic",
             "Saliste a la calle sin esperar a que pasara el auto que venía por la izquierda.",
@@ -130,6 +131,7 @@ public static class M02RouteBuild
         // T2: auto de frente que gira a la izquierda en la T sin semáforo y cruza el ciclocarril.
         M02EncountersBuild.Spec t2 = M02EncountersBuild.Car("T2", RunMode.Training, T2WaitMark, T2ConflictMark,
             "P2_Actor_AutoDeFrente", new Vector3(-6.4f, 0f, 0f), new Vector3(30f, 0f, 0f), 6f, 7f, new Vector2(4f, 12f), "PF_Car_Red");
+        t2.Voice = "T2";
         t2.Feedback = M02EncountersBuild.Feedback("FB_T2_EnteredTurningPath", "M2/T2/EnteredTurningPath",
             "Seguiste hacia el cruce mientras el auto de frente empezaba a girar hacia tu carril.",
             "Al ver que sus ruedas giran y que frena, baja la velocidad y espera antes de su trayectoria hasta que pase la parte trasera.",
@@ -140,6 +142,7 @@ public static class M02RouteBuild
         M02EncountersBuild.Spec t3 = M02EncountersBuild.Walker("T3", RunMode.Training, "P3_Espera_AntesDeLaMeseta",
             "P3_Conflicto_CruceEscolarElevado", "P3_Actor_AdultoYMenorTrasSeto", new Vector3(9.25f, 0f, 0f),
             new Vector3(-24f, 0f, 0f), "PF_Person_Ch07");
+        t3.Voice = "T3";
         t3.Feedback = M02EncountersBuild.Feedback("FB_T3_DidNotYield", "M2/T3/DidNotYieldToPedestrians",
             "Seguiste hacia el cruce escolar cuando una persona ya iba a cruzar: habría tenido que frenar o apartarse por ti.",
             "Baja la velocidad antes de la meseta, mira los dos accesos y detente antes de la cebra si alguien va a cruzar.",

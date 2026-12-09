@@ -58,6 +58,7 @@ public static class M02EncountersBuild
         public float ArmDistance, MinGoDistance, CueLead, CommitDistance, ClearDistance, StartOffset;
         public EncounterDirector.StopLine[] StopLines;
         public bool FreezePastConflictOnly;
+        public string Voice;
         public EncounterFeedbackSO Feedback;
     }
 
@@ -151,7 +152,22 @@ public static class M02EncountersBuild
         M02InputSpikeBuild.Set(overlay, "_summaryButtonLabel", summaryButton.GetComponentInChildren<TMP_Text>(true));
         M02InputSpikeBuild.Set(overlay, "_summaryHint", summaryHint);
         M02InputSpikeBuild.Set(overlay, "_endAward", end.Root.transform.Find("EndCard/Award").gameObject);
+        // La locución de las tarjetas (M02VoiceBatch): una fuente 2D que también suena con la escena congelada.
+        var voice = root.AddComponent<AudioSource>();
+        voice.playOnAwake = false;
+        voice.spatialBlend = 0f;
+        M02InputSpikeBuild.Set(overlay, "_voice", voice);
         var data = new SerializedObject(overlay);
+        SerializedProperty voices = data.FindProperty("_voices");
+        voices.arraySize = M02VoiceBatch.Lines.Length;
+        for (int i = 0; i < M02VoiceBatch.Lines.Length; i++)
+        {
+            string name = M02VoiceBatch.Lines[i].Name;
+            SerializedProperty item = voices.GetArrayElementAtIndex(i);
+            item.FindPropertyRelative("Name").stringValue = name;
+            item.FindPropertyRelative("Spanish").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(M02VoiceBatch.Folder + "/Español/" + name + ".mp3");
+            item.FindPropertyRelative("English").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(M02VoiceBatch.Folder + "/English/" + name + ".mp3");
+        }
         WriteCard(data.FindProperty("_feedback"), feedback);
         WriteCard(data.FindProperty("_accident"), accident);
         WriteCard(data.FindProperty("_end"), end);
@@ -262,6 +278,7 @@ public static class M02EncountersBuild
         data.FindProperty("_clearDistance").floatValue = spec.ClearDistance;
         data.FindProperty("_startOffset").floatValue = spec.StartOffset;
         data.FindProperty("_freezePastConflictOnly").boolValue = spec.FreezePastConflictOnly;
+        data.FindProperty("_voice").stringValue = spec.Voice ?? string.Empty;
         data.ApplyModifiedPropertiesWithoutUndo();
         if (spec.StopLines != null)
             SetStopLines(director, spec.StopLines);

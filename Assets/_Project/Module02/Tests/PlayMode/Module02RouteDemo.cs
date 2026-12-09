@@ -114,11 +114,11 @@ namespace RideSafe.Module02.Tests
                 for (float end = Time.realtimeSinceStartup + 20f; close.Current != ModuleClose.Step.Summary && Time.realtimeSinceStartup < end;)
                     yield return null;
                 Assert.AreEqual(ModuleClose.Step.Summary, close.Current, "no salió el resumen");
-                yield return Hold(ReadSeconds);
                 Set(0f, 0f, 0f);
-                _overlay.Confirm();
-                yield return Hold(ReadSeconds);
-                _overlay.Confirm();
+                // El resumen y la tarjeta final se cierran solos (la final, al acabar su voz).
+                for (float end = Time.realtimeSinceStartup + 60f; close.Current != ModuleClose.Step.Riding && close.Current != ModuleClose.Step.Done
+                     && Time.realtimeSinceStartup < end;)
+                    yield return null;
                 yield return Hold(3f);
                 System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "E1", "E2", "T3") + "aprobado " + close.Passed);
                 Assert.AreEqual(!Wrong("E1") && !Wrong("E2"), close.Passed, "resultado de la evaluación");
@@ -220,10 +220,7 @@ namespace RideSafe.Module02.Tests
         {
             yield return DriveTo(through, Cruise, until: () => Time.timeScale == 0f);
             Assert.AreEqual(0f, Time.timeScale, id + " no congeló");
-            yield return Hold(readSeconds);
-            Set(0f, 0f, 0f); // suelta el acelerador: la bici no vuelve a arrancar con él apretado (RideRigSpike)
-            _overlay.Confirm();
-            yield return Hold(1.5f);
+            yield return WaitClosed();
             Vector3 w = Mark(wait);
             yield return DriveTo(w - (Mark(conflict) - w).normalized * 1f, Careful, stop: true);
             yield return WaitPassed(id);
@@ -234,9 +231,19 @@ namespace RideSafe.Module02.Tests
         private IEnumerator ReadAndRetry(float readSeconds)
         {
             Assert.AreEqual(0f, Time.timeScale, "no congeló");
-            yield return Hold(readSeconds);
-            Set(0f, 0f, 0f); // suelta el acelerador: la bici no vuelve a arrancar con él apretado (RideRigSpike)
-            _overlay.Confirm();
+            yield return WaitClosed();
+        }
+
+        /// <summary>
+        /// Suelta el acelerador (la bici no vuelve a arrancar con él apretado, RideRigSpike) y deja que la tarjeta se
+        /// cierre sola cuando acaba la voz, como en la experiencia (Charlie, 09-12).
+        /// </summary>
+        private IEnumerator WaitClosed()
+        {
+            Set(0f, 0f, 0f);
+            for (float end = Time.realtimeSinceStartup + 60f; _overlay.Visible && Time.realtimeSinceStartup < end;)
+                yield return null;
+            Assert.IsFalse(_overlay.Visible, "la tarjeta no se cerró sola");
             yield return Hold(1.5f);
         }
 
@@ -373,6 +380,9 @@ namespace RideSafe.Module02.Tests
                 foreach (string old in System.IO.Directory.GetFiles(Folder))
                     System.IO.File.Delete(old);
                 _frames = new System.IO.StreamWriter(Folder + "/frames.txt");
+                // Cuándo empieza cada locución, con el mismo reloj que los fotogramas: el vídeo la mezcla ahí.
+                _voices = new System.IO.StreamWriter(Folder + "/voces.txt");
+                FreezeOverlay.VoiceStarted += OnVoice;
                 _t0 = Time.realtimeSinceStartup;
                 while (true)
                 {
@@ -411,7 +421,17 @@ namespace RideSafe.Module02.Tests
                 return true;
             }
 
-            private void OnDestroy() => _frames?.Close();
+            private System.IO.StreamWriter _voices;
+
+            private void OnVoice(string clip) =>
+                _voices.WriteLine((Time.realtimeSinceStartup - _t0).ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + " " + clip);
+
+            private void OnDestroy()
+            {
+                FreezeOverlay.VoiceStarted -= OnVoice;
+                _frames?.Close();
+                _voices?.Close();
+            }
         }
     }
 }

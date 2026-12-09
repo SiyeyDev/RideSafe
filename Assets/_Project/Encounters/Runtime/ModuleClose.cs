@@ -99,9 +99,15 @@ namespace RideSafe.Encounters
         {
             _presenter.Hide();
             if (Passed == true)
+            {
                 _presenter.ShowEnd(null, _passedTitle, null, _passedButton, true);
+                _presenter.Speak("Module_Passed");
+            }
             else
+            {
                 _presenter.ShowEnd(_tag, _failedTitle, string.Format(_failedBody, Missed()), _failedButton, false);
+                _presenter.Speak("Module_Failed");
+            }
             Current = Step.End;
         }
 

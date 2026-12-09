@@ -62,6 +62,8 @@ namespace RideSafe.Encounters
         [SerializeField] private float _clearDistance = 6f;
         [Tooltip("Solo congela con el alumno ya pasada la marca de conflicto (T1: el borde de la calle). Si no, en cuanto el contacto es inevitable.")]
         [SerializeField] private bool _freezePastConflictOnly;
+        [Tooltip("Prefijo de su locución (T1 → T1_Feedback, T1_WellDone). Vacío: sin voz propia.")]
+        [SerializeField] private string _voice;
 
         [Header("Reglas")]
         [Tooltip("Líneas antes de las que hay que detenerse (p. ej. la acera al salir del garaje), con su retroalimentación.")]
@@ -130,7 +132,10 @@ namespace RideSafe.Encounters
                 FirstAttempt = _yielded;
             if (phase == EncounterPhase.Passed && _yielded && Run.Mode == RunMode.Training && _feedback != null
                 && !string.IsNullOrEmpty(_feedback.WellDone))
+            {
                 _presenter.ShowConfirmation(_feedback.WellDone);
+                _presenter.Speak(_voice + "_WellDone");
+            }
         }
 
         private IEnumerator Start()
@@ -259,9 +264,15 @@ namespace RideSafe.Encounters
                       + _vehicle.Pose.position.ToString("F1") + " a " + _vehicle.Speed.ToString("F1") + " m/s, actor "
                       + _actor.transform.position.ToString("F1"));
             if (Run.Mode == RunMode.Training && feedback != null)
+            {
                 _presenter.ShowTrainingFeedback(feedback.WhatYouDid, feedback.WhatToDo, feedback.Why);
+                _presenter.Speak(_voice + "_Feedback");
+            }
             else
+            {
                 _presenter.ShowAccident(_accidentMessage);
+                _presenter.Speak("Accident");
+            }
         }
 
         private void Resume()

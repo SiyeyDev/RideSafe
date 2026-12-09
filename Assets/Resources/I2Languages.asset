@@ -2610,6 +2610,106 @@ MonoBehaviour:
       - "Inspecci\xF3n preoperacional"
       Flags: 0000
       Languages_Touch: []
+    - Term: M2/T1_Feedback
+      TermType: 0
+      Description: 
+      Languages:
+      - 'You rode out into the street without waiting for the car coming from your
+        left to pass. From the observation point, look left and wait for a gap before
+        turning right into the nearest lane. From the garage your view is incomplete:
+        until you can see the street, you don''t know who is coming.'
+      - "Saliste a la calle sin esperar a que pasara el auto que ven\xEDa por la
+        izquierda. Desde el punto de observaci\xF3n, mira a la izquierda y espera
+        un hueco antes de girar a la derecha al carril m\xE1s cercano. Desde el garaje
+        la vista es incompleta: hasta que no ves la calle, no sabes qui\xE9n viene."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/T1_WellDone
+      TermType: 0
+      Description: 
+      Languages:
+      - 'Well done: you looked out and waited for the car to pass before riding into
+        the street.'
+      - 'Bien: te asomaste y esperaste a que pasara el auto antes de salir a la calle.'
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/T2_Feedback
+      TermType: 0
+      Description: 
+      Languages:
+      - 'You kept going toward the junction while the oncoming car was starting to
+        turn across your lane. When you see its wheels turn and it slows down, reduce
+        your speed and wait before its path until its rear has passed. The car having
+        to give way doesn''t mean the driver has seen you: what counts is what it
+        does.'
+      - 'Seguiste hacia el cruce mientras el auto de frente empezaba a girar hacia
+        tu carril. Al ver que sus ruedas giran y que frena, baja la velocidad y espera
+        antes de su trayectoria hasta que pase la parte trasera. Que el auto tenga
+        que cederte no significa que te haya visto: lo que cuenta es lo que hace.'
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/T2_WellDone
+      TermType: 0
+      Description: 
+      Languages:
+      - 'Well done: you saw the car was going to turn and waited before its path
+        until its rear had passed.'
+      - "Bien: viste que el auto iba a girar y esperaste antes de su trayectoria
+        hasta que pas\xF3 la parte trasera."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/T3_Feedback
+      TermType: 0
+      Description: 
+      Languages:
+      - 'You kept going toward the school crossing when a person was about to cross:
+        they would have had to stop or step aside for you. Slow down before the raised
+        crossing, check both approaches and stop before the zebra if someone is going
+        to cross. The hedge hides whoever is approaching: the little you can see,
+        a movement or a head, is your cue to brake in time.'
+      - "Seguiste hacia el cruce escolar cuando una persona ya iba a cruzar: habr\xEDa
+        tenido que frenar o apartarse por ti. Baja la velocidad antes de la meseta,
+        mira los dos accesos y detente antes de la cebra si alguien va a cruzar.
+        El seto tapa a quien se acerca: lo poco que se ve, un movimiento o una cabeza,
+        es la pista para frenar a tiempo."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/T3_WellDone
+      TermType: 0
+      Description: 
+      Languages:
+      - 'Well done: you slowed down and stopped before the zebra so the person could
+        cross calmly.'
+      - 'Bien: bajaste la velocidad y te detuviste antes de la cebra para que la
+        persona cruzara tranquila.'
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/Accident
+      TermType: 0
+      Description: 
+      Languages:
+      - You've had an accident.
+      - Has tenido un accidente.
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/Module_Failed
+      TermType: 0
+      Description: 
+      Languages:
+      - Let's try again. You didn't pass the assessment. Repeat the module from the
+        garage and apply what you practised.
+      - "Intent\xE9moslo de nuevo. No superaste la evaluaci\xF3n. Repite el m\xF3dulo
+        desde el garaje y aplica lo que practicaste."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/Module_Passed
+      TermType: 0
+      Description: 
+      Languages:
+      - Congratulations! You completed Module 2.
+      - "\xA1Felicitaciones! Completaste el m\xF3dulo 2."
+      Flags: 0000
+      Languages_Touch: []
     CaseInsensitiveTerms: 0
     OnMissingTranslation: 1
     mTerm_AppName: 
