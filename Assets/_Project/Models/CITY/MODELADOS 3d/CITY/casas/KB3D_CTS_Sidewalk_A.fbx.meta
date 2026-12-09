@@ -3,7 +3,22 @@ guid: 7bca2329fe4b9024ead6f2b1b4d5f15e
 ModelImporter:
   serializedVersion: 24501
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KB3D_CTS_ConcreteRoad
+    second: {fileID: 2100000, guid: e31df862682a6e14b8fb281ba8ea61e9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KB3D_CTS_Sidewalk
+    second: {fileID: 2100000, guid: 40b91d95893d64c49bd10e1a403b87f4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KB3D_CTS_SteelRoughBlackT
+    second: {fileID: 2100000, guid: 58ab08ddd77ac6f44abe3c04dbd570ce, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
