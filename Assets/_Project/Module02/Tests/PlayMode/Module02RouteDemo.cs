@@ -88,12 +88,42 @@ namespace RideSafe.Module02.Tests
             }
         }
 
+        /// <summary>Diagnóstico corto: T1 mal y bien, y T3 mal y bien, sin grabar. Escribe las fases.</summary>
+        [UnityTest, Explicit, Timeout(1800000)]
+        public IEnumerator Diag_t1_t3()
+        {
+            yield return Load();
+            var log = new System.Text.StringBuilder();
+            yield return DriveTo(Mark("P1_Espera_PuntoObservacion"), Careful, until: () => Time.timeScale == 0f);
+            log.AppendLine("T1 fallo: timeScale=" + Time.timeScale + " " + Phases("T1"));
+            yield return ReadAndRetry(1f);
+            yield return DriveTo(Mark("P1_Espera_AntesDeLaAcera"), Careful, stop: true);
+            log.AppendLine("en la acera: bici " + _vehicle.Pose.position.ToString("F2") + " " + Phases("T1"));
+            yield return Hold(1.5f);
+            yield return DriveTo(Mark("P1_Espera_PuntoObservacion"), 0.3f, stop: true);
+            log.AppendLine("en observación: bici " + _vehicle.Pose.position.ToString("F2") + " " + Phases("T1"));
+            yield return WaitPassed("T1");
+            log.AppendLine("tras esperar: " + Phases("T1") + " timeScale=" + Time.timeScale);
+            yield return Cut("Start_T3");
+            yield return DriveTo(Mark("P3_Conflicto_CruceEscolarElevado") + Vector3.right * 15f, Cruise, until: () => Time.timeScale == 0f);
+            log.AppendLine("T3 fallo: timeScale=" + Time.timeScale + " " + Phases("T3"));
+            yield return ReadAndRetry(1f);
+            Vector3 w = Mark("P3_Espera_AntesDeLaMeseta");
+            yield return DriveTo(w - (Mark("P3_Conflicto_CruceEscolarElevado") - w).normalized * 1f, Careful, stop: true);
+            log.AppendLine("T3 parado: bici " + _vehicle.Pose.position.ToString("F2") + " timeScale=" + Time.timeScale + " " + Phases("T3"));
+            yield return WaitPassed("T3");
+            log.AppendLine("T3 final: timeScale=" + Time.timeScale + " " + Phases("T3"));
+            System.IO.File.WriteAllText(System.Environment.GetEnvironmentVariable("RIDESAFE_DIAG_OUT") ?? "Logs/diag-demo.txt", log.ToString());
+            Time.timeScale = 1f;
+        }
+
         /// <summary>Va recto sin ceder hasta que congela, deja leer, confirma y lo repite cediendo.</summary>
         private IEnumerator FailThenYield(string id, Vector3 through, string wait, string conflict, float readSeconds = ReadSeconds)
         {
             yield return DriveTo(through, Cruise, until: () => Time.timeScale == 0f);
             Assert.AreEqual(0f, Time.timeScale, id + " no congeló");
             yield return Hold(readSeconds);
+            Set(0f, 0f, 0f); // suelta el acelerador: la bici no vuelve a arrancar con él apretado (RideRigSpike)
             _overlay.Confirm();
             yield return Hold(1.5f);
             Vector3 w = Mark(wait);
@@ -107,6 +137,7 @@ namespace RideSafe.Module02.Tests
         {
             Assert.AreEqual(0f, Time.timeScale, "no congeló");
             yield return Hold(readSeconds);
+            Set(0f, 0f, 0f); // suelta el acelerador: la bici no vuelve a arrancar con él apretado (RideRigSpike)
             _overlay.Confirm();
             yield return Hold(1.5f);
         }

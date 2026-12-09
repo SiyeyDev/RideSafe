@@ -103,6 +103,7 @@ namespace RideSafe.Encounters
             }
             _actor.Finished += () => _actorCleared = true;
             Run.PhaseChanged += Confirm;
+            Run.PhaseChanged += phase => Debug.Log("[Encounters] " + name + " → " + phase);
         }
 
         /// <summary>
@@ -233,6 +234,9 @@ namespace RideSafe.Encounters
         private void Freeze(EncounterFeedbackSO feedback)
         {
             Time.timeScale = 0f;
+            Debug.Log("[Encounters] " + name + " congela (" + (feedback != null ? feedback.Key : "accidente") + "): alumno "
+                      + _vehicle.Pose.position.ToString("F1") + " a " + _vehicle.Speed.ToString("F1") + " m/s, actor "
+                      + _actor.transform.position.ToString("F1"));
             if (Run.Mode == RunMode.Training && feedback != null)
                 _presenter.ShowTrainingFeedback(feedback.WhatYouDid, feedback.WhatToDo, feedback.Why);
             else
