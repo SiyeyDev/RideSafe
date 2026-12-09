@@ -2,8 +2,10 @@
 
 ## Qué enseñar
 
-**Vídeo (5:43):** `Docs/verification/RideSafe_M2_eventos_2026-12-09.mp4` — vista desde la bici, en la ciudad de Daniel,
-las dos pasadas completas. Respaldo (solo el entrenamiento): `Docs/verification/RideSafe_M2_respaldo_entrenamiento_2026-12-09.mp4`.
+**Vídeo (3:36):** `Docs/verification/RideSafe_M2_eventos_2026-12-09_editado.mp4` — vista desde la bici, en la ciudad de
+Daniel, las dos pasadas completas. Es la grabación de 5:43 (`RideSafe_M2_eventos_2026-12-09.mp4`, sin tocar) con dos
+cortes del piloto automático (ver «Al ver el vídeo»). Respaldo (solo el entrenamiento, 14:48 sin cortes):
+`Docs/verification/RideSafe_M2_respaldo_entrenamiento_2026-12-09.mp4`.
 
 1. **Entrenamiento (T1 → T2 → T3)**, cada evento con un intento mal y otro bien:
    - **T1 · salida del garaje.** Sale sin parar en la acera → se congela, pantalla gris: «Cruzaste la acera sin
@@ -39,8 +41,7 @@ Escena `Assets/_Project/Module02/Scenes/M02_Ruta.unity` → Play (la ciudad tard
   explicación (entrenamiento) o accidente (evaluación), checkpoint, confirmación al acertar y la regla de parar antes
   de la acera en T1.
 - Pruebas automáticas: EditMode 89/89 y PlayMode 55/55 (incluidas las de Cindy del módulo 2, que siguen en verde).
-  Revisión independiente del código sin fallos
-  críticos; sus puntos importantes, corregidos con prueba.
+  Revisión independiente del código sin fallos críticos; sus puntos importantes, corregidos con prueba.
 
 ## Qué falta (revisión evento por evento contra el minuto a minuto)
 
@@ -54,8 +55,12 @@ Escena `Assets/_Project/Module02/Scenes/M02_Ruta.unity` → Play (la ciudad tard
 
 ## Al ver el vídeo
 
-- Lo conduce un piloto automático: al salir del garaje gira cerrado y pisa un momento el césped; no es el
-  manejo, es el piloto.
+- Lo conduce un piloto automático. Se cortaron dos tramos suyos: al salir del garaje tras el «Bien» de T1 giraba
+  cerrado y atravesaba un auto aparcado y un árbol, y tras el salto a la evaluación se quedó 2 minutos parado con
+  el manillar girado a tope antes de arrancar hacia E1. Ninguno de los dos es del evento.
+- Ojo si se conduce en vivo: en la grabación sin cortes la bici atravesó un auto aparcado y un árbol de la ciudad
+  (no chocan con ella). Los actores de los eventos sí congelan antes del contacto.
 - Los textos de la pantalla gris y de «Bien: …» se ven pequeños a 1280×720: están colocados para el visor.
 - Los saltos de un evento al siguiente (T1 → T2 → T3, E1 → E2) son cortes de edición para que el vídeo dure
-  menos de 6 minutos; en la experiencia se llega conduciendo. El salto de T3 a E1 sí es el de la experiencia.
+  menos; en la experiencia se llega conduciendo. El salto de T3 a E1 sí es el de la experiencia (solo se quitó la
+  espera del piloto después).

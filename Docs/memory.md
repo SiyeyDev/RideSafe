@@ -1264,7 +1264,9 @@ evaluación** (T1–T2 del documento).
 Vídeo: test explícito `Module02RouteDemo.Demo_video_m2_completo` (PlayMode, batchmode) y después
 `Docs/tools/make_demo_video.sh Docs/verification/demo/m2 Docs/verification/<nombre>.mp4`.
 W acelera, A/D giran, S y espacio frenan, Enter continúa tras la pantalla gris, E salta a la evaluación,
-N cambia de checkpoint (con la bici parada). Vídeo: `Docs/verification/RideSafe_M2_eventos_2026-12-09.mp4`.
+N cambia de checkpoint (con la bici parada). Vídeo: `Docs/verification/RideSafe_M2_eventos_2026-12-09_editado.mp4` (3:36; la grabación entera de 5:43 es el
+mismo nombre sin `_editado`: se le cortaron la salida del garaje, donde el piloto atraviesa un auto aparcado y un árbol,
+y 2 min del piloto parado tras el salto a la evaluación).
 
 **Qué hay**
 - `M02_Ruta` (generada por `M02RouteBuild.CreateScene`): lo de `M02_Core` (equipo de VR, bici) sobre la ciudad de
