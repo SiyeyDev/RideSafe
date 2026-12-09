@@ -16,6 +16,11 @@ public static class M02EncountersBuild
     private const string FontPath = "Assets/_Project/UI/Fonts/Inter-SemiBold SDF.asset";
     private const float VeilDistance = 0.8f;
     private const float TextDistance = 0.7f;
+    /// <summary>
+    /// Zona de no paso del peatón (m alrededor de su centro): el alumno no puede entrar sin obligarlo a frenar o
+    /// apartarse (M2-C4). Valor inicial de prototipo.
+    /// </summary>
+    private const float PedestrianNoEntry = 1.5f;
 
     /// <summary>Ficha de un evento. Esquina y salida van en el marco de la marca de conflicto.</summary>
     public struct Spec
@@ -29,7 +34,8 @@ public static class M02EncountersBuild
         public Vector2 SpeedRange;
         public float HalfLength, ActorRadius;
         public string Model;
-        public float ArmDistance, MinGoDistance, CueLead, CommitDistance, ClearDistance;
+        public float ArmDistance, MinGoDistance, CueLead, CommitDistance, ClearDistance, StartOffset;
+        public EncounterDirector.StopLine[] StopLines;
         public EncounterFeedbackSO Feedback;
     }
 
@@ -45,7 +51,7 @@ public static class M02EncountersBuild
         string model) => new Spec
     {
         Id = id, Mode = mode, Wait = wait, Conflict = conflict, Actor = actor, Corner = corner, Exit = exit,
-        TurnRadius = 1f, Speed = 1.4f, SpeedRange = new Vector2(1.1f, 1.8f), HalfLength = 0f, ActorRadius = 0.45f,
+        TurnRadius = 1f, Speed = 1.4f, SpeedRange = new Vector2(1.1f, 1.8f), HalfLength = 0f, ActorRadius = PedestrianNoEntry,
         Model = model, ArmDistance = 60f, MinGoDistance = 15f, CueLead = 0.2f, CommitDistance = 3f, ClearDistance = 2.5f
     };
 
@@ -121,8 +127,25 @@ public static class M02EncountersBuild
         data.FindProperty("_cueLead").floatValue = spec.CueLead;
         data.FindProperty("_commitDistance").floatValue = spec.CommitDistance;
         data.FindProperty("_clearDistance").floatValue = spec.ClearDistance;
+        data.FindProperty("_startOffset").floatValue = spec.StartOffset;
         data.ApplyModifiedPropertiesWithoutUndo();
+        if (spec.StopLines != null)
+            SetStopLines(director, spec.StopLines);
         return director;
+    }
+
+    private static void SetStopLines(EncounterDirector director, EncounterDirector.StopLine[] lines)
+    {
+        var data = new SerializedObject(director);
+        SerializedProperty array = data.FindProperty("_stopLines");
+        array.arraySize = lines.Length;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            SerializedProperty line = array.GetArrayElementAtIndex(i);
+            line.FindPropertyRelative("Mark").stringValue = lines[i].Mark;
+            line.FindPropertyRelative("Feedback").objectReferenceValue = lines[i].Feedback;
+        }
+        data.ApplyModifiedPropertiesWithoutUndo();
     }
 
     public static void Join(RunSession session, params EncounterDirector[] directors)
@@ -131,7 +154,7 @@ public static class M02EncountersBuild
             M02InputSpikeBuild.Set(director, "_session", session);
     }
 
-    public static EncounterFeedbackSO Feedback(string name, string key, string did, string todo, string why)
+    public static EncounterFeedbackSO Feedback(string name, string key, string did, string todo, string why, string wellDone = "")
     {
         if (!AssetDatabase.IsValidFolder(DataFolder))
             AssetDatabase.CreateFolder("Assets/_Project/Module02/Data", "Encounters");
@@ -146,6 +169,7 @@ public static class M02EncountersBuild
         feedback.WhatYouDid = did;
         feedback.WhatToDo = todo;
         feedback.Why = why;
+        feedback.WellDone = wellDone;
         EditorUtility.SetDirty(feedback);
         AssetDatabase.SaveAssets();
         return feedback;

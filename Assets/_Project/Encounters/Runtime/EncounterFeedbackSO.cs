@@ -10,5 +10,7 @@ namespace RideSafe.Encounters
         [TextArea] public string WhatYouDid;
         [TextArea] public string WhatToDo;
         [TextArea] public string Why;
+        [Tooltip("Confirmación breve cuando lo hace bien (solo entrenamiento). Vacío: no se confirma.")]
+        [TextArea] public string WellDone;
     }
 }

@@ -49,6 +49,19 @@ namespace RideSafe.Encounters
             return true;
         }
 
+        /// <summary>
+        /// Una regla del evento se rompió (p. ej. no paró antes de la acera): congela si el evento está en marcha,
+        /// aunque el actor aún no haya salido.
+        /// </summary>
+        public bool BreakRule()
+        {
+            bool live = Phase == EncounterPhase.Approach || Phase == EncounterPhase.Cue || Phase == EncounterPhase.Conflict;
+            if (!live)
+                return false;
+            Set(EncounterPhase.Frozen);
+            return true;
+        }
+
         public void Reset() => Set(EncounterPhase.Idle);
 
         private void MoveFrom(EncounterPhase from, EncounterPhase to)

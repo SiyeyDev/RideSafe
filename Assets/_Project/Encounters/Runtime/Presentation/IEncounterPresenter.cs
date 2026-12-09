@@ -8,6 +8,8 @@ namespace RideSafe.Encounters
     {
         void ShowTrainingFeedback(string whatYouDid, string whatToDo, string why);
         void ShowAccident(string message);
+        /// <summary>Confirma lo que hizo bien sin congelar ni pedir nada: se va sola a los pocos segundos.</summary>
+        void ShowConfirmation(string message);
         void Hide();
         bool Visible { get; }
         bool ConfirmPressed { get; }

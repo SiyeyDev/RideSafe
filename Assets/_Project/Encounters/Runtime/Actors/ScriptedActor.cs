@@ -57,22 +57,35 @@ namespace RideSafe.Encounters
         }
 
         /// <summary>Metros de trayectoria que le faltan para pasar por el punto de ella más cercano a <paramref name="point"/>.</summary>
-        public float DistanceTo(Vector3 point)
+        public float DistanceTo(Vector3 point) => Mathf.Max(0f, Nearest(point, out _) - _distance);
+
+        /// <summary>El punto de su trayectoria más cercano a <paramref name="point"/>: donde cruza el camino del alumno.</summary>
+        public Vector3 NearestPoint(Vector3 point)
+        {
+            Nearest(point, out Vector3 nearest);
+            return nearest;
+        }
+
+        /// <summary>Metros desde el inicio de la trayectoria hasta su punto más cercano a <paramref name="point"/>.</summary>
+        private float Nearest(Vector3 point, out Vector3 nearest)
         {
             float best = float.MaxValue, at = 0f;
+            nearest = _path.Length > 0 ? _path[0] : point;
             for (int i = 1; i < _path.Length; i++)
             {
                 Vector3 a = _path[i - 1], b = _path[i];
                 Vector3 ab = b - a;
                 float t = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
-                float d = Vector3.Distance(a + ab * t, point);
+                Vector3 candidate = a + ab * t;
+                float d = Vector3.Distance(candidate, point);
                 if (d < best)
                 {
                     best = d;
                     at = _cumulative[i - 1] + ab.magnitude * t;
+                    nearest = candidate;
                 }
             }
-            return Mathf.Max(0f, at - _distance);
+            return at;
         }
 
         private void Update()

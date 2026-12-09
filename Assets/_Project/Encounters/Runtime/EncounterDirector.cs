@@ -15,6 +15,8 @@ namespace RideSafe.Encounters
         private const float RiderRadius = 0.6f;
         private const float RiderNoseOffset = 0.3f;
         private const float ConflictRadius = 4f;
+        /// <summary>Más allá de la distancia de armado por este factor, el evento se desarma.</summary>
+        private const float DisarmFactor = 1.5f;
 
         [Header("Escena")]
         [SerializeField] private MonoBehaviour _vehicleBehaviour;
@@ -40,6 +42,8 @@ namespace RideSafe.Encounters
         [Tooltip("Final de la trayectoria, desde la esquina y en el marco de la marca de conflicto.")]
         [SerializeField] private Vector3 _exitOffset = new Vector3(30f, 0f, 0f);
         [SerializeField] private float _turnRadius = 6f;
+        [Tooltip("Metros que el actor arranca ya avanzado desde su marca hacia la esquina.")]
+        [SerializeField] private float _startOffset;
         [SerializeField] private float _armDistance = 50f;
         [Tooltip("Segundos que el auto llega al cruce antes que el alumno.")]
         [SerializeField] private float _cueLead = 0.3f;
@@ -53,10 +57,27 @@ namespace RideSafe.Encounters
         [Tooltip("Metros más allá del cruce a los que el actor ya lo despejó (la cola de un auto, un peatón).")]
         [SerializeField] private float _clearDistance = 6f;
 
+        [Header("Reglas")]
+        [Tooltip("Líneas antes de las que hay que detenerse (p. ej. la acera al salir del garaje), con su retroalimentación.")]
+        [SerializeField] private StopLine[] _stopLines = System.Array.Empty<StopLine>();
+        [SerializeField] private float _stoppedSpeed = 0.3f;
+        [SerializeField] private float _stopWithin = 2.5f;
+
+        /// <summary>Una línea de parada obligatoria: marca de Daniel por la que pasa y qué se explica si no se para.</summary>
+        [System.Serializable]
+        public class StopLine
+        {
+            public string Mark;
+            public EncounterFeedbackSO Feedback;
+        }
+
         private IRideVehicle _vehicle;
         private IEncounterPresenter _presenter;
         private Transform _wait;
         private Transform _conflict;
+        private StopBeforeLine[] _lines = System.Array.Empty<StopBeforeLine>();
+        private bool _actorCleared;
+        private Vector3 _crossing;
 
         public EncounterRun Run { get; private set; }
         public bool Ready { get; private set; }
@@ -67,7 +88,16 @@ namespace RideSafe.Encounters
             _vehicle = _vehicleBehaviour as IRideVehicle;
             _presenter = _presenterBehaviour as IEncounterPresenter;
             Run = new EncounterRun(_mode, _freezeAtSeconds);
-            _actor.Finished += () => Run.ActorCleared();
+            _actor.Finished += () => _actorCleared = true;
+            Run.PhaseChanged += Confirm;
+        }
+
+        /// <summary>En entrenamiento, superar el evento se confirma (el GDD: «una confirmación breve»); en evaluación, nada.</summary>
+        private void Confirm(EncounterPhase phase)
+        {
+            if (phase == EncounterPhase.Passed && Run.Mode == RunMode.Training && _feedback != null
+                && !string.IsNullOrEmpty(_feedback.WellDone))
+                _presenter.ShowConfirmation(_feedback.WellDone);
         }
 
         private IEnumerator Start()
@@ -81,6 +111,8 @@ namespace RideSafe.Encounters
                 yield return new WaitForSecondsRealtime(0.5f);
             }
             _actor.Configure(BuildPath(actor.position), _actorSpeed, _actorModel);
+            _crossing = _actor.NearestPoint(_conflict.position); // donde la trayectoria del actor corta la del alumno
+            _lines = BuildStopLines();
             RouteMarks.HideDebugMarks();
             Ready = true;
         }
@@ -99,6 +131,18 @@ namespace RideSafe.Encounters
 
             Pose pose = _vehicle.Pose;
             Vector3 forward = pose.rotation * Vector3.forward;
+            bool live = Run.Phase == EncounterPhase.Approach || Run.Phase == EncounterPhase.Cue || Run.Phase == EncounterPhase.Conflict;
+            if (live && Planar(pose.position, _wait.position) > _armDistance * DisarmFactor)
+            {
+                Disarm(); // el alumno se fue (otro checkpoint, otro tramo): el evento vuelve a esperarlo
+                return;
+            }
+            if (Run.Phase != EncounterPhase.Idle && BrokenStopLine(pose.position) is EncounterFeedbackSO broken)
+            {
+                if (Run.BreakRule())
+                    Freeze(broken);
+                return;
+            }
             switch (Run.Phase)
             {
                 case EncounterPhase.Idle:
@@ -115,22 +159,29 @@ namespace RideSafe.Encounters
                 case EncounterPhase.Cue:
                 case EncounterPhase.Conflict:
                     Rendezvous(pose.position);
-                    Run.ActorInConflict(Planar(_actor.transform.position, _conflict.position) < ConflictRadius);
+                    Run.ActorInConflict(Planar(_actor.transform.position, _crossing) < ConflictRadius);
                     var rider = Mover.FromWorld(pose.position + forward * RiderNoseOffset, forward * _vehicle.Speed, RiderRadius);
                     float ttc = Mathf.Min(CollisionForecast.TimeToContact(rider, _actor.Front),
                         CollisionForecast.TimeToContact(rider, _actor.Rear));
                     if (Run.Tick(ttc))
-                        Freeze();
-                    else if (_actor.DistanceTo(_conflict.position) <= 0f && Planar(_actor.transform.position, _conflict.position) > _clearDistance)
-                        Run.ActorCleared(); // ya pasó la cola: el alumno puede seguir
+                    {
+                        Freeze(_feedback);
+                        break;
+                    }
+                    // Ya pasó la cola: el alumno puede seguir. El evento se supera cuando, además, el alumno ya
+                    // cruzó sus líneas de parada (si espera dentro del garaje, la acera aún está por juzgar).
+                    _actorCleared |= _actor.DistanceTo(_crossing) <= 0f
+                                     && Planar(_actor.transform.position, _crossing) > _clearDistance;
+                    if (_actorCleared && AllStopLinesJudged())
+                        Run.ActorCleared();
                     break;
             }
         }
 
         private bool ShouldRelease(Vector3 rider)
         {
-            float carEta = _actor.DistanceTo(_conflict.position) / _actorSpeed;
-            float riderEta = Planar(rider, _conflict.position) / Mathf.Max(_vehicle.Speed, 0.5f);
+            float carEta = _actor.DistanceTo(_crossing) / _actorSpeed;
+            float riderEta = Planar(rider, _crossing) / Mathf.Max(_vehicle.Speed, 0.5f);
             return riderEta <= carEta + _cueLead || Planar(rider, _wait.position) <= _minGoDistance;
         }
 
@@ -141,18 +192,18 @@ namespace RideSafe.Encounters
         /// </summary>
         private void Rendezvous(Vector3 rider)
         {
-            float carLeft = _actor.DistanceTo(_conflict.position);
+            float carLeft = _actor.DistanceTo(_crossing);
             if (carLeft <= _commitDistance)
                 return;
-            float riderEta = Planar(rider, _conflict.position) / Mathf.Max(_vehicle.Speed, 0.5f);
+            float riderEta = Planar(rider, _crossing) / Mathf.Max(_vehicle.Speed, 0.5f);
             _actor.SetSpeed(Mathf.Clamp(carLeft / Mathf.Max(riderEta - _cueLead, 0.3f), _actorSpeedRange.x, _actorSpeedRange.y));
         }
 
-        private void Freeze()
+        private void Freeze(EncounterFeedbackSO feedback)
         {
             Time.timeScale = 0f;
-            if (Run.Mode == RunMode.Training && _feedback != null)
-                _presenter.ShowTrainingFeedback(_feedback.WhatYouDid, _feedback.WhatToDo, _feedback.Why);
+            if (Run.Mode == RunMode.Training && feedback != null)
+                _presenter.ShowTrainingFeedback(feedback.WhatYouDid, feedback.WhatToDo, feedback.Why);
             else
                 _presenter.ShowAccident(_accidentMessage);
         }
@@ -162,9 +213,55 @@ namespace RideSafe.Encounters
             _presenter.Hide();
             Time.timeScale = 1f;
             _vehicle.PlaceAt(new Pose(_checkpoint.position, _checkpoint.rotation));
+            Disarm();
+        }
+
+        /// <summary>El actor vuelve a su inicio y el evento a esperar al alumno, como si no hubiera empezado.</summary>
+        private void Disarm()
+        {
             _actor.ResetToStart();
             _actor.SetSpeed(_actorSpeed);
+            foreach (StopBeforeLine line in _lines)
+                line?.Reset();
+            _actorCleared = false;
             Run.Reset();
+        }
+
+        private bool AllStopLinesJudged()
+        {
+            foreach (StopBeforeLine line in _lines)
+                if (line != null && !line.Judged)
+                    return false;
+            return true;
+        }
+
+        /// <summary>La retroalimentación de la primera línea de parada que el alumno acaba de cruzar sin detenerse.</summary>
+        private EncounterFeedbackSO BrokenStopLine(Vector3 rider)
+        {
+            var position = new Vector2(rider.x, rider.z);
+            for (int i = 0; i < _lines.Length; i++)
+                if (_lines[i] != null && _lines[i].Observe(position, _vehicle.Speed))
+                    return _stopLines[i].Feedback;
+            return null;
+        }
+
+        /// <summary>Cada línea pasa por su marca y se cruza en el sentido de la espera hacia el conflicto.</summary>
+        private StopBeforeLine[] BuildStopLines()
+        {
+            var lines = new StopBeforeLine[_stopLines.Length];
+            Vector3 along = Vector3.ProjectOnPlane(_conflict.position - _wait.position, Vector3.up).normalized;
+            for (int i = 0; i < _stopLines.Length; i++)
+            {
+                Transform mark = Find(_stopLines[i].Mark);
+                if (mark == null)
+                {
+                    Debug.LogError("[Encounters] " + name + ": falta la marca de parada " + _stopLines[i].Mark);
+                    continue;
+                }
+                lines[i] = new StopBeforeLine(new Vector2(mark.position.x, mark.position.z), new Vector2(along.x, along.z),
+                    _stoppedSpeed, _stopWithin);
+            }
+            return lines;
         }
 
         /// <summary>
@@ -177,7 +274,8 @@ namespace RideSafe.Encounters
             Quaternion frame = Quaternion.Euler(0f, _conflict.eulerAngles.y, 0f);
             Vector3 corner = _conflict.position + frame * _cornerOffset;
             Vector3 end = corner + frame * _exitOffset;
-            return TurnPath.Build(new Vector3(actor.x, y, actor.z), new Vector3(corner.x, y, corner.z),
+            Vector3 start = actor + Vector3.ClampMagnitude(Vector3.ProjectOnPlane(corner - actor, Vector3.up), _startOffset);
+            return TurnPath.Build(new Vector3(start.x, y, start.z), new Vector3(corner.x, y, corner.z),
                 new Vector3(end.x, y, end.z), _turnRadius);
         }
 

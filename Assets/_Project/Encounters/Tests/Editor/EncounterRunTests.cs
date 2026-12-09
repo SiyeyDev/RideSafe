@@ -52,6 +52,27 @@ namespace RideSafe.Encounters.Tests
         }
 
         [Test]
+        public void A_broken_rule_freezes_while_approaching()
+        {
+            var run = new EncounterRun(RunMode.Training, 0.6f);
+            run.Arm();
+
+            Assert.That(run.BreakRule(), Is.True);
+            Assert.That(run.Phase, Is.EqualTo(EncounterPhase.Frozen));
+        }
+
+        [Test]
+        public void A_broken_rule_does_nothing_before_arming_or_after_passing()
+        {
+            var idle = new EncounterRun(RunMode.Training, 0.6f);
+            EncounterRun passed = InConflict();
+            passed.ActorCleared();
+
+            Assert.That(idle.BreakRule(), Is.False);
+            Assert.That(passed.BreakRule(), Is.False);
+        }
+
+        [Test]
         public void Reset_after_freezing_goes_back_to_idle()
         {
             EncounterRun run = InConflict();

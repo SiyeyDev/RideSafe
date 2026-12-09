@@ -93,15 +93,29 @@ public static class M02RouteBuild
     private static void AddEncounters(MonoBehaviour vehicle, FreezeOverlay overlay, Transform garage, Transform t2Start,
         Transform t3Start, Transform e1Start, Transform e2Start)
     {
-        // T1: auto por el carril más cercano, viniendo por la izquierda de quien sale del garaje.
+        // T1: auto por el carril más cercano, viniendo por la izquierda de quien sale del garaje. Hay que parar
+        // antes de la acera; el auto sale cuando el alumno llega a ella y arranca a ~28 m del cruce.
         M02EncountersBuild.Spec t1 = M02EncountersBuild.Car("T1", RunMode.Training, SidewalkMark, ObservationMark,
             "P1_Actor_TraficoPorIzquierda", new Vector3(-3.3f, 0f, 0f), new Vector3(0f, 0f, 100f), 0.1f, 9f,
             new Vector2(7f, 13f), "PF_Car_Vesta");
-        t1.MinGoDistance = 6f; // el tráfico ya viene mientras el alumno está en el garaje
+        t1.MinGoDistance = 4f; // en la acera o en el punto de observación (3,4 m), no dentro del garaje (4,3 m)
+        t1.StartOffset = 17f;
         t1.Feedback = M02EncountersBuild.Feedback("FB_T1_EnteredWithTraffic", "M2/T1/EnteredWithTraffic",
             "Saliste a la calle sin esperar a que pasara el auto que venía por la izquierda.",
-            "Para antes de la acera, avanza despacio hasta ver la calle y espera un hueco antes de girar a la derecha al carril más cercano.",
-            "Desde el garaje la vista es incompleta: hasta que no ves la calle, no sabes quién viene.");
+            "Desde el punto de observación, mira a la izquierda y espera un hueco antes de girar a la derecha al carril más cercano.",
+            "Desde el garaje la vista es incompleta: hasta que no ves la calle, no sabes quién viene.",
+            "Bien: paraste antes de la acera, te asomaste y esperaste a que pasara el auto antes de salir.");
+        t1.StopLines = new[]
+        {
+            new EncounterDirector.StopLine
+            {
+                Mark = SidewalkMark,
+                Feedback = M02EncountersBuild.Feedback("FB_T1_DidNotStopBeforeSidewalk", "M2/T1/DidNotStopBeforeSidewalk",
+                    "Cruzaste la acera sin detenerte.",
+                    "Detente antes de la acera y mira a los dos lados: por ahí pasan peatones que el garaje y los autos estacionados te tapan.",
+                    "Desde el garaje no ves quién viene por la acera: detenerte te da tiempo para verlo y cederle el paso.")
+            }
+        };
 
         // T2: auto de frente que gira a la izquierda en la T sin semáforo y cruza el ciclocarril.
         M02EncountersBuild.Spec t2 = M02EncountersBuild.Car("T2", RunMode.Training, T2WaitMark, T2ConflictMark,
@@ -109,16 +123,18 @@ public static class M02RouteBuild
         t2.Feedback = M02EncountersBuild.Feedback("FB_T2_EnteredTurningPath", "M2/T2/EnteredTurningPath",
             "Seguiste hacia el cruce mientras el auto de frente empezaba a girar hacia tu carril.",
             "Al ver que sus ruedas giran y que frena, baja la velocidad y espera antes de su trayectoria hasta que pase la parte trasera.",
-            "Que el auto tenga que cederte no significa que te haya visto: lo que cuenta es lo que hace.");
+            "Que el auto tenga que cederte no significa que te haya visto: lo que cuenta es lo que hace.",
+            "Bien: viste que el auto iba a girar y esperaste antes de su trayectoria hasta que pasó la parte trasera.");
 
         // T3: adulto tras el seto que cruza el paso escolar elevado. El menor llega con los NPC niños de Daniel.
         M02EncountersBuild.Spec t3 = M02EncountersBuild.Walker("T3", RunMode.Training, "P3_Espera_AntesDeLaMeseta",
             "P3_Conflicto_CruceEscolarElevado", "P3_Actor_AdultoYMenorTrasSeto", new Vector3(9.25f, 0f, 0f),
             new Vector3(-24f, 0f, 0f), "PF_Person_Ch07");
         t3.Feedback = M02EncountersBuild.Feedback("FB_T3_DidNotYield", "M2/T3/DidNotYieldToPedestrians",
-            "Seguiste hacia el cruce escolar mientras una persona empezaba a cruzar.",
+            "Seguiste hacia el cruce escolar cuando una persona ya iba a cruzar: habría tenido que frenar o apartarse por ti.",
             "Baja la velocidad antes de la meseta, mira los dos accesos y detente antes de la cebra si alguien va a cruzar.",
-            "El seto tapa a quien se acerca: lo poco que se ve, un movimiento o una cabeza, es la pista para frenar a tiempo.");
+            "El seto tapa a quien se acerca: lo poco que se ve, un movimiento o una cabeza, es la pista para frenar a tiempo.",
+            "Bien: bajaste la velocidad y te detuviste antes de la cebra para que la persona cruzara tranquila.");
 
         // E1: compacto tras el muro que sale del comercio, cruza el ciclocarril y gira a su derecha.
         M02EncountersBuild.Spec e1 = M02EncountersBuild.Car("E1", RunMode.Evaluation, "T1_Espera_AntesDelAcceso",
