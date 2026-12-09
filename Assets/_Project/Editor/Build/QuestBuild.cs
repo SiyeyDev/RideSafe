@@ -12,14 +12,21 @@ public static class QuestBuild
 {
     public const string Output = "Builds/Quest/RideSafe.apk";
 
-    public static void Run()
+    public static void Run() =>
+        ExitIfBatch(Build(EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(), Output));
+
+    /// <summary>
+    /// Mismo build con otra lista de escenas, sin pasar por EditorBuildSettings. No cierra el editor:
+    /// quien llama puede restaurar lo suyo antes de ExitIfBatch.
+    /// </summary>
+    public static bool Build(string[] scenes, string output)
     {
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
         var options = new BuildPlayerOptions
         {
-            scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
-            locationPathName = Output,
+            scenes = scenes,
+            locationPathName = output,
             target = BuildTarget.Android,
             targetGroup = BuildTargetGroup.Android,
             options = BuildOptions.None,
@@ -27,7 +34,12 @@ public static class QuestBuild
         BuildReport report = BuildPipeline.BuildPlayer(options);
         Debug.Log("[QuestBuild] " + report.summary.result + " " + report.summary.totalSize / (1024 * 1024) + " MB, "
                   + report.summary.totalErrors + " errores, " + report.summary.totalTime);
+        return report.summary.result == BuildResult.Succeeded;
+    }
+
+    public static void ExitIfBatch(bool succeeded)
+    {
         if (Application.isBatchMode)
-            EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
+            EditorApplication.Exit(succeeded ? 0 : 1);
     }
 }

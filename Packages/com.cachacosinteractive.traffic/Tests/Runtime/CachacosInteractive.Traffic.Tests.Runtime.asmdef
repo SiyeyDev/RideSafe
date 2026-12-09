@@ -1,0 +1,25 @@
+{
+    "name": "CachacosInteractive.Traffic.Tests.Runtime",
+    "rootNamespace": "CachacosInteractive.Traffic.Tests",
+    "references": [
+        "CachacosInteractive.Traffic.Core",
+        "CachacosInteractive.Traffic.Vehicles",
+        "CachacosInteractive.Traffic.Pedestrians",
+        "CachacosInteractive.Traffic.Evaluation",
+        "CachacosInteractive.Traffic.Defaults",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
