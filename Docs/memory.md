@@ -1,7 +1,10 @@
 # RideSafe — estado del proyecto
 
 > Documento vivo. Se actualiza a medida que avanza el trabajo.
-> Última actualización: 2026-11-06 — el podio del artista bajo los EPP; revisión del vehículo y resumen
+> Última actualización: 2026-12-08 — **módulo 2: la e-bike se conduce por la ciudad de Daniel** en
+> Quest 2 y en PC, con carros, semáforo y 62 peatones 3D que caen al golpearlos. FPS en Quest 2:
+> media 65; la avenida a 72, el barrio de la casa a 43–57 (§11).
+> Antes, 2026-11-06 — el podio del artista bajo los EPP; revisión del vehículo y resumen
 > final sin puntaje, botones finales a la vista, luces de costado, piezas de la patineta y repetir
 > solo la sección del vehículo al reprobarla (§11).
 > Antes, 2026-11-04 — «Revisa tus elecciones» y «Evaluación de tus elecciones» de
@@ -46,8 +49,7 @@
 Experiencia VR de formación en movilidad (bici eléctrica / patinete) para **Meta Quest**.
 Hoy se prueba en **modo PC con mouse**; el VR y el build de Android no son el objetivo inmediato.
 
-- Unity **6000.4.9f1** (es lo que dice `ProjectVersion.txt`; Charlie abre con **6000.5.4f1**
-  y Cindy con 6000.4.9f1, así que ese archivo hace ping-pong en cada commit).
+- Unity **6000.5.4f1** para todo el equipo desde el 2026-11-30 (es lo que dice `ProjectVersion.txt`).
 - URP, AutoHand para manos e interacción, **I2 Localization** para textos.
 - Escenas: `Assets/_Project/Scene/RideSafe_Garaje.unity` (la de siempre) y
   **`RideSafe_Garaje_v5.unity`** (la nueva, con el garaje del paquete de arte).
@@ -1241,6 +1243,53 @@ entidad sirve a los dos. Por eso ambos perfiles pueden apuntar a las mismas 3 zo
 ---
 
 ## 11. Bitácora
+
+### 2026-12-08 — módulo 2: e-bike por la ciudad, tráfico y peatones 3D
+
+Commit `7e956faf` en `dev`. Plan por fases:
+`Docs/superpowers/plans/2026-12-06-m2-mounted-riding-implementation-plan-v1.1.md`.
+Unity **6000.5.4f1** y **OpenXR** (no el plugin de Oculus).
+
+**Cómo probarlo**
+- Escena `Assets/_Project/Module02/Scenes/M02_Core.unity`; carga `CITY PARTE 1` encima, sin
+  modificarla. `CITY PARTE 2` es del módulo 3 y no se usa aquí.
+- **Quest:** grip derecho acelera, gatillo derecho freno delantero, gatillo izquierdo freno trasero.
+  Asignación provisional, en `RideInputMapSO`.
+- **PC:** W acelera, A/D giran, S y espacio frenan, N cambia de punto de salida, C cambia de modo.
+- **APK:** `M02CoreBuild.Run` genera `Builds/Quest/RideSafe_M02City.apk` con otro id de aplicación,
+  así que no reemplaza a RideSafe.
+
+**Qué hay**
+- **Modos**, se eligen antes de arrancar: Normal (hasta 30 km/h) y Confort (hasta 25 km/h, arranque y
+  giro suaves, viñeta). Son topes de comodidad contra el mareo, no el límite legal.
+- **Tráfico de ambiente:** 8 carros a la vez, al menos 12 modelos, semáforo funcionando. Los carros
+  frenan detrás de la bici. Los parqueados solo quedan cerca del garaje. **No puntúa.**
+- **Peatones:** 11 personajes 3D del proyecto SimulatorViewy, 62 en total (casa 6, barrio 10, avenida
+  22, semáforo 24). Si la bici los toca en marcha, caen (`PedestrianHitter`).
+- **Ciudad más ligera de lejos** (`CityLodProcessor`): actúa al compilar y al entrar en Play, sin
+  cambiar la escena ni los modelos en disco.
+
+**Rendimiento en Quest 2** (recorrido de 2 min 14 s, objetivo 72): media 65, mínimo 43, 26 % del
+tiempo por debajo de 60. La avenida va a 72. El primer minuto, por el barrio de la casa, va casi
+siempre entre 43 y 57.
+
+**Pruebas:** EditMode 59/59 y PlayMode 35/35, solo las suites del módulo 2.
+
+**Trampas**
+- `M02_Core` se genera por código (`M02CoreBuild.CreateScene`): no editarla a mano, se pierde.
+- `OpenXRPackageSettings.asset`: no pulsar «Fix» en Project Validation ni regenerarlo. Compilar en
+  batch le cambia referencias; hay que devolverlo.
+- Las fachadas y las casas se deforman si se les quitan triángulos: mirar capturas antes de reducir más.
+
+**Pendiente**
+- Subir FPS en el barrio. Opción: *foveated rendering*, que cambia XR y necesita el OK de la PO.
+- Subir `OpenXRPackageSettings.asset` (perfiles de los controles de Quest) y `packages-lock.json`,
+  que no entraron en `7e956faf`.
+- Confirmar que la licencia de Fantastic City Generator (carros nuevos) cubre RideSafe.
+- Decidir si se ocultan los dos `crash_dummy` (ciclocarril antes del semáforo y colegio).
+- Etapa 2 del tráfico: resto del barrio, ciclistas y colegio. Después, situaciones evaluadas y patineta.
+- **Daniel:** la flecha de la entrada flota hasta 10 cm, los carros parqueados flotan unos 6 cm y la
+  valla de obra invade el carril oeste (x ≈ −88).
 
 ### 2026-11-19/22 — reunión del 19-11: lo de Carlos sin el 3D (todo en batchmode)
 
