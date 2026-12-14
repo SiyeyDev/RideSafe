@@ -3,7 +3,117 @@ guid: 34074149d57991f4fb2506842370f049
 ModelImporter:
   serializedVersion: 24501
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GLASS_Inst
+    second: {fileID: 2100000, guid: c30d2e4e2bb47334d8ac0e22d8d52a93, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: atlas_mat
+    second: {fileID: 2100000, guid: a82cf5adad8284547a95e06db3b6d5a2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: blackpaint_m
+    second: {fileID: 2100000, guid: 4b7a6e7b73e79da48a82735a7071594f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: box2_m
+    second: {fileID: 2100000, guid: 0c3960c7148dd12469684663a8ef14ff, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: concrete_floor_m
+    second: {fileID: 2100000, guid: a797bc83865c4bb429fa632dffb5d893, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fencebase_mat
+    second: {fileID: 2100000, guid: 154efc72224cf0843bd692615f3df6b1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fenceframe_mat
+    second: {fileID: 2100000, guid: ef771009cd1eabe46b8f5f2c899484fe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fencemesh_mat
+    second: {fileID: 2100000, guid: 1dc98eedd606f17489793fee7203dc28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fencerings_mat
+    second: {fileID: 2100000, guid: 947f70e02a7efa44b9deaef645b5f3a0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fix_m
+    second: {fileID: 2100000, guid: c29fa3f6219405f4aa207e8441f130a1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: gate_m
+    second: {fileID: 2100000, guid: 330d0f6f04145334dac2bf1cfead69a9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lamp3_m
+    second: {fileID: 2100000, guid: 2025576fd6f60594d8d040edbe94279a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lampframe_m
+    second: {fileID: 2100000, guid: c22c656431e026848b2ec5aa0fc9cbc0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lampgrill_m
+    second: {fileID: 2100000, guid: 0a1e6a64394a56346a5b9817a54b0875, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: marks_m
+    second: {fileID: 2100000, guid: 1e740664cd4be4747831dce39a0792fe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: plastic_m
+    second: {fileID: 2100000, guid: e9abe2b5dac4ec74faf87734c30320a5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: steel_m
+    second: {fileID: 2100000, guid: 371b6a12b6f6bd64cba6c60f338a207f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: switches_m
+    second: {fileID: 2100000, guid: e3f7a557fce776e45b09c8bd894f6944, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: vent_m
+    second: {fileID: 2100000, guid: 2df5267f9c38af747a41bf2e7d79c2f6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: white_light2_m
+    second: {fileID: 2100000, guid: c662721c0ecf2ad4080482e85bd25e17, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: white_light_m
+    second: {fileID: 2100000, guid: f3102ce34a5367c49ab41611127d8889, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: whitepaint_m
+    second: {fileID: 2100000, guid: 4bc87c128ae45754a9fa2c05562020bf, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -35,19 +145,19 @@ ModelImporter:
   meshes:
     lODScreenPercentages: []
     globalScale: 1
-    meshCompression: 0
+    meshCompression: 3
     addColliders: 0
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1
-    importVisibility: 1
-    importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importVisibility: 0
+    importBlendShapes: 0
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
-    generateSecondaryUV: 0
+    generateSecondaryUV: 1
     useFileUnits: 1
     keepQuads: 0
     weldVertices: 1
@@ -83,7 +193,7 @@ ModelImporter:
     normalSmoothingSource: 0
     calculateBlendshapeNormalsDeltaFromImportedNormals: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []
@@ -102,7 +212,7 @@ ModelImporter:
     skeletonHasParents: 1
   lastHumanDescriptionAvatarSource: {instanceID: 0}
   autoGenerateAvatarMappingIfUnspecified: 1
-  animationType: 2
+  animationType: 0
   humanoidOversampling: 1
   avatarSetup: 0
   addHumanoidExtraRootOnlyWhenUsingAvatar: 1
