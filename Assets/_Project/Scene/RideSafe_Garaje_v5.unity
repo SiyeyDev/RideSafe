@@ -1663,6 +1663,56 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!1 &95088031
+GameObject:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 95088033}
+  - component: {fileID: 95088032}
+  m_Layer: 0
+  m_Name: ProbeVolumePerSceneData
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &95088032
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 95088031}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a83d2f7ae04ab6f4f99b0d85377be998, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.ProbeVolumePerSceneData
+  serializedBakingSet: {fileID: 11400000, guid: ffb67547670944c4ba945b668b9ae18d, type: 2}
+  sceneGUID: 6236a2dfa44c4f7478721eb18e7388f0
+  obsoleteAsset: {fileID: 0}
+  obsoleteCellSharedDataAsset: {fileID: 0}
+  obsoleteCellSupportDataAsset: {fileID: 0}
+  obsoleteSerializedScenarios: []
+--- !u!4 &95088033
+Transform:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 95088031}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &103440425
 GameObject:
   m_ObjectHideFlags: 0
@@ -33131,15 +33181,15 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 56c4a401539d43041973ae4e419b8c6e, type: 2}
     - target: {fileID: -4127889312275628150, guid: e8019823d73f27347a191ddac608b826, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.03197345
+      value: -0.0352
       objectReference: {fileID: 0}
     - target: {fileID: -4127889312275628150, guid: e8019823d73f27347a191ddac608b826, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.14738685
+      value: 0.1438
       objectReference: {fileID: 0}
     - target: {fileID: -4127889312275628150, guid: e8019823d73f27347a191ddac608b826, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.10090393
+      value: -0.1338
       objectReference: {fileID: 0}
     - target: {fileID: -4127889312275628150, guid: e8019823d73f27347a191ddac608b826, type: 3}
       propertyPath: m_LocalRotation.w
@@ -61343,6 +61393,82 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 799275317}
   m_Mesh: {fileID: 3821488045051616155, guid: 1fb91a68150f4d3449e1dff97451d1b7, type: 3}
+--- !u!1 &804403969
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 804403971}
+  - component: {fileID: 804403970}
+  m_Layer: 0
+  m_Name: Adaptive Probe Volume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &804403970
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804403969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cded085d155cde949b60f67a11dbc3bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.ProbeVolume
+  version: 2
+  globalVolume: 0
+  mode: 1
+  size: {x: 280.60263, y: 15.662783, z: 155.78857}
+  overrideRendererFilters: 0
+  minRendererVolumeSize: 0.1
+  objectLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  lowestSubdivLevelOverride: 0
+  highestSubdivLevelOverride: 3
+  overridesSubdivLevels: 0
+  mightNeedRebaking: 0
+  cachedTransform:
+    e00: 1
+    e01: 0
+    e02: 0
+    e03: 13.028961
+    e10: 0
+    e11: 1
+    e12: 0
+    e13: -5.6128683
+    e20: 0
+    e21: 0
+    e22: 1
+    e23: -32.501774
+    e30: 0
+    e31: 0
+    e32: 0
+    e33: 1
+  cachedHashCode: -788785591
+  fillEmptySpaces: 0
+--- !u!4 &804403971
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804403969}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -13.028961, y: 5.6128683, z: 32.501774}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &805730486
 GameObject:
   m_ObjectHideFlags: 0
@@ -135350,3 +135476,5 @@ SceneRoots:
   - {fileID: 485931380}
   - {fileID: 473208209}
   - {fileID: 950295642}
+  - {fileID: 804403971}
+  - {fileID: 95088033}
