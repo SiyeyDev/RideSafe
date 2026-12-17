@@ -1,9 +1,21 @@
 # RideSafe — estado del proyecto
 
 > Documento vivo. Se actualiza a medida que avanza el trabajo.
-> Última actualización: 2026-12-08 — **módulo 2: la e-bike se conduce por la ciudad de Daniel** en
+> Última actualización: 2026-12-16 — **módulo 2 en dos recorridos (Esteban, 15-12)**: práctica P1 → P3 con todas las
+> ayudas y evaluación T1 → T2 sin retroalimentación hasta el final; cierre con **3 insignias** (gris / media / llena),
+> vídeo de la evaluación y aprobó o no. **Cindy: el encargo de las insignias está en §11, «2026-12-15», apartado
+> «Insignias del M2 — encargo para Cindy».** Antes, 2026-12-14 — módulo 1, reunión del 09-12 (§11). Todo entra a
+> `dev` junto con lo de Daniel del 16-12 (§3).
+> Antes, 2026-12-09 (tarde) — **módulo 2: los cinco eventos en una sola pasada de corrido, en el orden
+> de la calle (T1 → T2 → E1 → E2 → T3), y T1 se juzga al salir a la calle** (apuntes de Charlie, §11).
+> Antes, 2026-12-09 — los cinco eventos en dos pasadas sobre la ciudad de Daniel (`M02_Ruta`).
+> Antes, 2026-12-08 — **módulo 2: la e-bike se conduce por la ciudad de Daniel** en
 > Quest 2 y en PC, con carros, semáforo y 62 peatones 3D que caen al golpearlos. FPS en Quest 2:
 > media 65; la avenida a 72, el barrio de la casa a 43–57 (§11).
+> Antes, 2026-12-05 — lo que el video del 04-12 dejó a medias de la revisión de diseño
+> e-bike, sobre las fases 1 y 2 de Cindy: aros de dirección y presión sobre su pieza, miniaturas propias
+> de dirección/llantas/luces, el faro de la bici en vez de la linterna (E02) y el piso de la entrada del
+> garaje más oscuro que la pared. Lo que exige 3D: `Docs/Pendientes_Daniel_2026-12-04.md` (§11).
 > Antes, 2026-11-06 — el podio del artista bajo los EPP; revisión del vehículo y resumen
 > final sin puntaje, botones finales a la vista, luces de costado, piezas de la patineta y repetir
 > solo la sección del vehículo al reprobarla (§11).
@@ -80,6 +92,10 @@ Spec y plan del módulo 1 (borrados el 2026-10-27; lo que importa está en §12,
 ---
 
 ## 3. Ramas y estado de git
+
+- **2026-12-16:** `fix/m1-reunion-12-09` (M1 de la reunión del 09-12 y M2 en dos recorridos, con `feat/m2-eventos`
+  dentro) fusionada con `origin/dev` (Daniel: `e920bf3c` y `4c052d94`, módulos 2, 3 y 4) y llevada a `dev` con
+  `--no-ff`. `main` sigue sin tocar (decisión pendiente de Charlie). Churn del Editor (atlas SDF) en un stash.
 
 - **`main`** — rama compartida. Cindy trabaja aquí. Va por detrás: su punta (`ffcc058`) es
   ancestro de `dev`.
@@ -1244,6 +1260,174 @@ entidad sirve a los dos. Por eso ambos perfiles pueden apuntar a las mismas 3 zo
 
 ## 11. Bitácora
 
+### 2026-12-15 — módulo 2: dos recorridos, retroalimentación corta e insignias (Esteban, reunión del 15-12)
+
+Plan completo y decisiones: `Docs/Plan_M2_MinutoAMinuto_2026-12-14.md` (tabla «Montado el 15-12»). Fuentes: minuto a
+minuto del 14-12 (PDF pp. 96–111 y vídeo de Daniel, en `Downloads/Ridesafe - Semana 14 Dic`), GDD v2.5 §7.2 y
+narrativa v2.5 §5. **En el código, T1–T3 son P1–P3 del documento (práctica) y E1–E2 son T1–T2 (evaluación).**
+
+**Recorridos.** Dos, distintos, con las marcas de Daniel en `Assets/_Project/Scene/Prueba city/Modulo 2 prueba.unity`
+(la ciudad que carga `M02_Ruta`; `M02CityProbe.CityPath`):
+- **Práctica, P1 → P2 → P3**, con todas las ayudas. Tras P2, fundido a negro y salto 4 (antes de la zona escolar), para
+  no pasar por los eventos de la evaluación. P1 vuelve a tener dos esperas: parar antes del andén
+  (`FB_T1_DidNotStopBeforeSidewalk`, «Cruzaste el andén sin detenerte») y asomarse hasta que pase el auto. P3 lleva un
+  adulto y un menor (provisional: otro peatón a escala 0,62, hasta que Daniel haga el niño).
+- **Evaluación, T1 → T2**, natural. Tras P3, aviso «Ahora, la evaluación» (voz `Evaluation_Start`), fundido y salto 2
+  (antes de T1). `RouteJumps` hace los saltos; `RouteArrows` apaga las flechas guía de Daniel a 45 m del evento activo.
+
+**Fallo en la práctica** (solo cambian el texto del popup y el vídeo; Esteban: «qué debía hacer y por qué es para el
+vídeo»): tarjeta con **solo lo que hizo** (`EncounterFeedbackSO.WhatYouDid`; se quitaron `WhatToDo` y `Why`) → voz
+genérica `Practice_Failed` («Este intento no salió bien. Lee lo que pasó y mira el vídeo para ver cómo hacerlo antes de
+intentarlo de nuevo.») → vídeo del evento (sin saltar, como el M1) → checkpoint antes del evento. Los vídeos van en
+`Assets/_Project/Module02/Art/Videos/` como `M2_P1.mp4`, `M2_P2.mp4`, `M2_P3.mp4` y `M2_Evaluacion.mp4`: con ese nombre
+se conectan solos al regenerar (`M02RouteBuild.VideoFolder`). Sin vídeo, «Video provisional» del M1 y sigue a los 4 s.
+
+**Choque en la evaluación:** solo «Has chocado» (voz `Crashed`) y vuelve al checkpoint antes del evento, que se repite.
+Ojo: el GDD pide una variante nueva y no un bucle; se hizo como pidió Esteban y quedó anotado en el plan.
+
+**Cierre (`ModuleClose`), como el M1:** insignias → un solo vídeo de T1 y T2 → «¡Felicitaciones, aprobaste!» o «No
+aprobaste» (repite el módulo desde el garaje). Aprueba si T1 y T2 salen bien al primer intento.
+
+#### Insignias del M2 — encargo para Cindy
+
+Acordado con Esteban el 15-12. **Son 3.** Cada una junta una situación de la práctica con la parecida de la evaluación,
+y cuenta el **primer intento** de cada evento:
+
+| # | Insignia (texto en la tarjeta) | Práctica | Evaluación | Archivo que se espera |
+|---|---|---|---|---|
+| 1 | Mirar antes de cruzar una salida | P1 (salir del garaje) | T1 (auto que sale de un acceso) | `M2_Insignia_MirarSalida.png` |
+| 2 | Prever al auto que gira | P2 (auto que gira a la izquierda en la T) | T1 | `M2_Insignia_AutoQueGira.png` |
+| 3 | Ceder al peatón | P3 (cruce escolar: adulto y niño) | T2 (cebra del parque) | `M2_Insignia_CederPeaton.png` |
+
+Estado de cada una: **gris** si no salió bien ninguna de las dos, **media** (llena hasta la mitad, de abajo arriba) si
+salió bien una, **llena** si salieron bien las dos. T1 cuenta en dos insignias.
+
+Qué hay que entregar: **una sola imagen por insignia, a color y completa** (PNG cuadrado con fondo transparente, p. ej.
+512×512, importado como *Sprite (2D and UI)*). El gris y la mitad no se dibujan aparte: `BadgeFill.Apply` pinta la misma
+imagen en gris de base y encima una copia a color recortada de abajo arriba (`Image.Type.Filled`, vertical). Cómo se
+conecta: dejar los tres PNG en `Assets/_Project/Module02/Art/Badges/` con esos nombres y regenerar la escena
+(`M02RouteBuild.CreateScene`): se enganchan solos (`M02RouteBuild.BadgeFolder`). Mientras falten, sale la roseta del M1
+(`Assets/_Project/UI/Icons/Award_Rosette.png`). No poner las imágenes a mano en el Inspector de `M02_Ruta`: la escena se
+regenera y se pierden.
+
+El panel hoy es el de las tarjetas de EPP del M1 (`FreezeOverlay.ShowBadges` → `SetCards`; imagen en
+`ItemCard.PictureImage`), con su ✓ / – en la esquina. Le sobra una franja gris vacía abajo, heredada del panel del M1:
+el rediseño del panel también es de Cindy. Captura: `Docs/verification/module02/ui_insignias.jpg` (no va a git).
+
+**Voces nuevas** (ES Daniela, EN Alice; `M02VoiceBatch`, términos I2 `M2/…`): `Practice_Failed`, `Evaluation_Start`,
+`Crashed`, `Module_Passed`, `Module_Failed` y los «Bien» más cortos. Se borraron `T1/T2/T3_Feedback` y `Accident`.
+
+**De paso:** Daniel metió el guardabarros de la e-bike dentro del tenedor (f9ba0230) y `M02InputSpikeBuild.AddBike`
+fallaba; ahora lo acepta en los dos sitios.
+
+**Pruebas:** PlayMode `Module02RouteTests` 18/18; EditMode Encounters + Module02 93/93 (nueva `BadgeFillTests`).
+Demos regrabadas: `Docs/verification/RideSafe_M2_recorrido_2026-12-15.mp4` (5:45, con errores: insignias media / llena
+/ media y repite) y `RideSafe_M2_sin_errores_2026-12-15.mp4` (5:10, aprueba). Visto en el vídeo: en el fundido de los
+saltos se sigue viendo el manubrio (el velo va a 0,8 m, detrás de la interfaz).
+
+**Pendiente de otros:** Daniel (caneca de P1 en (4,73; 25,58), buzón de T1, señales, semáforos, STOP, el niño de P3);
+Cindy (las 3 insignias y el panel); vídeos de P1–P3 y de la evaluación; Esteban (confirmar el reparto de recorridos por
+saltos, que T1 cuente en dos insignias y el reintento de la evaluación frente al GDD).
+
+### 2026-12-14 — módulo 1: reunión del 09-12
+
+Plan y estado tarea por tarea: `Docs/Plan_Reunion_2026-12-09.md` (lote `Module01Meeting1209`). Lo principal: «USA» en
+la selección de país, mesa de la entrada sin huecos por vehículo, teléfono de pie con soporte, botón de la calificación
+por encima de la mesa, nuevo orden al cerrar cada sección (enviar → vídeo → puntaje → aprobó o no, también en el
+vehículo), puntaje en porcentaje bajo «¡Felicitaciones!», aros más bajos y todos a la vez, ecos en la segunda llanta y
+luz, el display de la patineta de Daniel en el podio. Pruebas: EditMode M1 691/692 (1 inconcluso de siempre), PlayMode
+M1 6/6 y las 3 demos regrabadas (`Docs/verification/RideSafe_M1_*_2026-12-14.mp4`).
+
+### 2026-12-09 (tarde) — módulo 2: una sola pasada de corrido y T1 al salir a la calle
+
+Apuntes de Charlie tras la demo: el vídeo va **de corrido**; el recorrido completo es el del vuelo de Daniel
+(`Downloads/ridesafe_context_module2/WhatsApp Video 2026-12-08 at 9.36.25 PM.mp4`); **T1 estaba mal** (el evento es
+al salir a la calle, no antes); lo que se evalúa son los eventos del GDD v2.5 y del minuto a minuto con sus imágenes.
+
+- Se borró `RunSession` (dos pasadas y salto, tecla E): cada evento actúa cuando el alumno llega a él y su modo
+  decide si explica (práctica) o solo avisa (evaluación). Orden: T1 → C1 → T2 → E1 → G → C3 → E2 → T3.
+- T1 sin la regla de la acera (y sin `FB_T1_DidNotStopBeforeSidewalk`): congela al salir a la calle sin hueco. A toda
+  velocidad congela en x≈6 (1 m antes del punto de observación) con el auto a 8 m: ya no puede parar.
+- Demo (`Module02RouteDemo.Demo_video_m2_completo`) de corrido, sin `Cut`: barrio por el carril de circulación
+  (x=1,2; no hay carril bici y los autos estacionados están en x≈3), STOP en C1, carril bici x=4,7 tras C1, PARE en G
+  con giro abierto (esquina en ángulo recto en (5,4; 554,5) y radio mínimo de la bici ~3,8 m: con puntos a 0,7 m
+  se quedó 2 min dando vueltas), C3 parando 2 s. Vídeo: `Docs/verification/RideSafe_M2_recorrido_2026-12-09.mp4` (5:53).
+- `M02CityProbe.TopDown` (RIDESAFE_TOP="x,z,lado"): foto cenital con rejilla de 1 m para trazar sin adivinar bordillos.
+- **Interfaz con la línea gráfica del M1** (Charlie: el M1 es la guía de diseño aprobada; todo en VR o simulación de VR).
+  `FreezeOverlay` ya no es velo + texto suelto: `M02EncountersBuild.AddOverlay` copia del prefab `PF_Module01_UI` el
+  panel `Achievement` (tarjeta de «Intentémoslo de nuevo»: etiqueta del módulo, marca, título, texto, botón coral) dos
+  veces —explicación de práctica, con la caja más alta, y accidente de evaluación, sin texto— y de `PF_Module02_UI` la
+  pastilla `CompletionChip` para el «Bien». Canvas en el mundo hijo de la cabeza, como el del M1 (1002×556 px; el M1
+  va a 1,8 m y 0,002), aquí a 0,7 m delante del velo y ×1,3 para que en el vídeo ocupe lo mismo que en el del M1.
+  Confirmación: dos frenos o Enter (el canvas no lleva GraphicRaycaster: los punteros de las manos dejaban el botón en «hover»). `Module02RouteDemo.Capture_m2_ui` saca fotos de las cinco pantallas.
+- **Cierre del módulo (`ModuleClose`)**: tras superar T3, resumen «Resultado de la evaluación» con el panel `Comparison` del
+  M1 (`ComparisonView.SetSingleList`, filas M2-C1…C3 de E1 y M2-C4 de E2, Correcto/Incorrecto del M1) según el primer
+  intento (`EncounterDirector.FirstAttempt`), y la tarjeta final del M1 (`Achievement` con insignia). Si no aprueba,
+  «Repetir el módulo»: `Restart()` de todos los eventos y vuelta al garaje. Trampa: `SetSingleList` mide la lista con
+  el layout; con el panel apagado mide 0 y no se ve ninguna fila (el M1 primero muestra y luego llena).
+- Dos vídeos: `Demo_video_m2_completo` (con errores; suspende y repite) y `Demo_video_m2_sin_errores` (aprueba).
+- Música: la del M1 (`Assets/_Project/Audio/Music/background.mp3`, `BackgroundMusic`, volumen 0,08) en `M02_Ruta`; en los
+  vídeos, `make_demo_video.sh <frames> <mp4> <música>` la pone en bucle con fundidos (MUSIC_VOLUME, 0,5 por defecto).
+- Pruebas: EditMode 89/89; PlayMode del módulo 2 en verde (la nueva `T1_freezes_when_leaving_into_the_street_not_at_the_sidewalk`
+  incluida). Ojo: con `-assemblyNames` en batch también corren los tests `[Explicit]` (la demo y el diagnóstico).
+
+### 2026-12-09 — módulo 2: eventos de entrenamiento y evaluación (noche antes de la reunión con Esteban)
+
+Rama `feat/m2-eventos` (local). Diseño: `Docs/superpowers/specs/2026-12-09-m2-eventos-entrenamiento-evaluacion-design.md`;
+plan y registro: `Docs/superpowers/plans/2026-12-09-m2-noche-demo-t2.md`. Fuentes: minuto a minuto (manda),
+GDD v2.5 §7.2 y narrativa v2.5 §5, en `Downloads/ridesafe_context_module2/`.
+
+**Reparto (Charlie):** Daniel nivel y horneado (y los NPC niños); Cindy las interfaces; nosotros manejo, confort y
+eventos, modulares para M3–M5. Nombres de Charlie: **T1–T3 entrenamiento** (P1–P3 del documento) y **E1–E2
+evaluación** (T1–T2 del documento).
+
+**Cómo probarlo:** `Assets/_Project/Module02/Scenes/M02_Ruta.unity` → Play. Montar: mantener S y espacio 2 s.
+Vídeo: test explícito `Module02RouteDemo.Demo_video_m2_completo` (PlayMode, batchmode) y después
+`Docs/tools/make_demo_video.sh Docs/verification/demo/m2 Docs/verification/<nombre>.mp4`.
+W acelera, A/D giran, S y espacio frenan, Enter continúa tras la pantalla gris, E salta a la evaluación,
+N cambia de checkpoint (con la bici parada). Vídeo: `Docs/verification/RideSafe_M2_eventos_2026-12-09_editado.mp4` (3:36; la grabación entera de 5:43 es el
+mismo nombre sin `_editado`: se le cortaron la salida del garaje, donde el piloto atraviesa un auto aparcado y un árbol,
+y 2 min del piloto parado tras el salto a la evaluación).
+
+**Qué hay**
+- `M02_Ruta` (generada por `M02RouteBuild.CreateScene`): lo de `M02_Core` (equipo de VR, bici) sobre la ciudad de
+  Daniel `prueba modulo 2 ciudad 1`. **`M02_Core` de Cindy no se tocó** (sus tests van atados a `CITY PARTE 1`).
+  Sin tráfico de ambiente todavía (la red de Cindy es de la ciudad vieja).
+- `RideSafe.Riding` (`IRideVehicle` + adaptador `RideRigVehicle` sobre `RideRigSpike`) y `RideSafe.Encounters`:
+  `EncounterRun` (fases y congelado, C# puro), `CollisionForecast` (tiempo a colisión), `TurnPath`,
+  `StopBeforeLine`, `ScriptedActor` (autos y peatones), `EncounterDirector`, `RunSession` (dos pasadas),
+  `IEncounterPresenter` + `FreezeOverlay` (provisional hasta la interfaz de Cindy).
+- Cada evento es una ficha de datos (`M02EncountersBuild.Spec`) que lee las marcas de Daniel por nombre; los
+  actores llegan al cruce a la vez que el alumno (ajustan su velocidad) para que la pista salga siempre.
+- Nunca hay choque: se congela antes del contacto. Entrenamiento: «qué hiciste / qué debías hacer / por qué» y
+  vuelta al checkpoint; al acertar, «Bien: …» sin congelar. Evaluación: solo «Has tenido un accidente».
+- T1 exige parar antes de la acera (a menos de 2,5 m de ella). Peatones con zona de no paso de 1,5 m (M2-C4).
+- Solo se congela cuando el contacto ya es inevitable aunque el alumno frene a fondo (4 m/s²), avanzando al actor
+  por su trayectoria (M2-C1). Quien cede a tiempo nunca ve la pantalla gris.
+
+**Pruebas (09-12, 04:35):** EditMode 89/89 (`RideSafe.Encounters.Tests` y `RideSafe.Module02.Tests`); PlayMode 55/55
+(todo `RideSafe.Module02.PlayModeTests`: lo de Cindy en `M02_Core` y los 18 de la ruta). Revisión
+independiente de la rama: sin críticos; sus 5 importantes corregidos con test (congelar solo si el contacto es
+inevitable frenando a fondo, frenos mantenidos, tecla E con pantalla gris, marca que falta, felicitar solo si cedió).
+
+**Trampas**
+- `RunMode` existe en `RideSafe.Module02` (`CheckpointTracker`): en el espacio `RideSafe.Module02.*` hay que
+  escribir `global::RideSafe.Encounters.RunMode` (un alias `using` pierde contra el espacio padre).
+- En batchmode `WaitForEndOfFrame` no llega: la grabadora de la demo avanza con `yield return null`.
+- `RideRigSpike` no acelera tras reaparecer (`MoveTo`/`Mount`) hasta que se suelta el acelerador: un piloto
+  automático tiene que soltarlo antes de confirmar la pantalla gris.
+- ffmpeg (Windows) no entiende rutas `/d/...` de Git Bash y el demuxer concat resuelve relativo a la lista:
+  rutas absolutas con `cygpath -am`.
+- Una regla de línea juzgada en toda su prolongación convierte cualquier checkpoint lejano en «cruzó sin parar»:
+  `StopBeforeLine` solo cuenta cruces de verdad cerca de su marca.
+
+**Pendiente (revisión evento por evento contra el minuto a minuto)**
+- Más reglas: mirar a los lados (cabeza, nunca sola), no salirse del ciclocarril, velocidad en zona escolar,
+  acelerar tras la cebra, volver a mirar tras pasar la cola.
+- Repetición en dos partes del GDD; resumen de evaluación M2-C1…C4 y regla de dos intentos.
+- Niño en T3 (Daniel), peatón en la acera en T1, segundo auto en T2, ruedas y direccional como pista.
+- Textos en I2 y voz (Daniela/Alice); interfaz de Cindy; flechas de ruta; tráfico de ambiente; patineta; Quest.
+
 ### 2026-12-08 — módulo 2: e-bike por la ciudad, tráfico y peatones 3D
 
 Commit `7e956faf` en `dev`. Plan por fases:
@@ -1290,6 +1474,33 @@ siempre entre 43 y 57.
 - Etapa 2 del tráfico: resto del barrio, ciclistas y colegio. Después, situaciones evaluadas y patineta.
 - **Daniel:** la flecha de la entrada flota hasta 10 cm, los carros parqueados flotan unos 6 cm y la
   valla de obra invade el carril oeste (x ≈ −88).
+
+### 2026-12-05 — pendientes del video del 04-12 (revisión de diseño e-bike), en batchmode
+
+Plan: `Docs/superpowers/plans/2026-12-04-m1-pendientes-video-04-12.md`. Rama `fix/m1-revision-ebike`,
+sobre `3be001aa` (fases 1 y 2 de Cindy). Lote: `Module01Review1204` (entradas sueltas e idempotentes).
+
+- **Aros sobre su pieza:** `Module01VehicleStaging.MountOnPart` lleva cada aro al vértice de su pieza
+  más cercano a la fracción declarada (`SnapToMesh`); antes la fracción de la caja caía en el aire
+  (dirección 4,5 cm, transmisión 12 cm). Dirección en el tubo de dirección, en la corona: en la unión con
+  la potencia pisaba el clic del freno (`HandlebarMarkerSpacingTests`, 10,3 cm < 12). Presión en el
+  lateral trasero de la cubierta trasera, lejos del portaequipaje.
+- **Miniaturas:** encuadres propios (`PartShot`) para dirección, llantas y luces. `RenderAll` rehace las
+  de los dos vehículos: se subieron solo esas tres.
+- **Faro (E02):** la mesa y el pedestal llevan el faro de la e-bike (`ebike.fbx#marco/tenedor/luz_delantera`)
+  en vez de la linterna. **La fuente es `Module01Library`** (E02 admite `fbx#hijo`; `RealModels` y
+  `Greybox` cargan con `VehicleProfiles.LoadPodiumModel`): `Module01DataTests` corre `RealModels.Apply`
+  en la suite completa y devolvía la linterna. El faro no tiene abrazadera: el Knog va a Daniel.
+- **Entrada del garaje:** el concreto de fuera del portón (`barrio_exterior/concreto`, valor 0,88) se
+  leía como la pared (0,80); pasa a `M_Garage_EntranceConcrete` (0,5), solo ese renderer. Jamba y umbral
+  ya los había hecho Daniel. Falta la sombra de contacto (rehorneado).
+- **No se hizo:** subtítulos del cierre fuera de la bici. Medido: la tarjeta final ocupa ±16° y pide
+  subirlos a ~28°; no lo pide el documento.
+- **Pruebas:** EditMode 964/966 (1 inconcluso de siempre; el que fallaba se arregló después y su clase
+  pasó 82/82). PlayMode 29/33: 3 demos saltadas a propósito y falla
+  `GarajeTestSceneTests.PointThenSelect_Shows3DTrigger_AndOnlyTheRealActionCompletes` (módulo 0; nada de
+  lo de hoy toca su escena ni su UI; no se corrió contra la base). Unity hace segfault al cerrar el lote
+  de EditMode, después de escribir el XML.
 
 ### 2026-11-19/22 — reunión del 19-11: lo de Carlos sin el 3D (todo en batchmode)
 
