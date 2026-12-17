@@ -56,6 +56,7 @@ public static class M02EncountersBuild
         public float HalfLength, ActorRadius;
         public string Model;
         public float ArmDistance, MinGoDistance, CueLead, CommitDistance, ClearDistance, StartOffset;
+        public bool GoFromConflict;
         public EncounterDirector.StopLine[] StopLines;
         public bool FreezePastConflictOnly;
         public float FreezeLineOffset;
@@ -325,6 +326,7 @@ public static class M02EncountersBuild
         data.FindProperty("_turnRadius").floatValue = spec.TurnRadius;
         data.FindProperty("_armDistance").floatValue = spec.ArmDistance;
         data.FindProperty("_minGoDistance").floatValue = spec.MinGoDistance;
+        data.FindProperty("_goFromConflict").boolValue = spec.GoFromConflict;
         data.FindProperty("_cueLead").floatValue = spec.CueLead;
         data.FindProperty("_commitDistance").floatValue = spec.CommitDistance;
         data.FindProperty("_clearDistance").floatValue = spec.ClearDistance;

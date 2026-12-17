@@ -58,9 +58,10 @@ namespace RideSafe.Module02.Tests
 
                 // P1 mal: sale con prisa sin parar antes del andén (primera espera, GDD §7.2).
                 Vector3 observation = Mark("P1_Espera_PuntoObservacion");
+                Vector3 outward = Vector3.ProjectOnPlane(GameObject.Find("Start_Garaje").transform.forward, Vector3.up).normalized;
                 if (Wrong("T1"))
                 {
-                    yield return DriveTo(observation + Vector3.left * 5f, Cruise, until: () => Time.timeScale == 0f);
+                    yield return DriveTo(observation + outward * 5f, Cruise, until: () => Time.timeScale == 0f);
                     yield return ReadAndRetry(ReadSeconds);
                 }
                 // T1 bien: para antes de la acera, se asoma, deja pasar el auto y gira a la derecha al carril más
@@ -80,16 +81,8 @@ namespace RideSafe.Module02.Tests
                 yield return Hold(0.8f);
                 yield return Look(40f, 0.5f);
                 yield return Look(0f, 0.3f);
-                // El barrio no tiene carril bici y los autos estacionados ocupan x≈3: va por el carril de circulación
-                // hasta pasar C1, y ahí entra al carril bici de la avenida.
-                const float residentialLane = 1.2f;
-                float c1 = Mark("C1_Espera_LineaPare_STOP").z;
-                yield return Through(Careful, new Vector3(2f, 0f, 32.5f), new Vector3(residentialLane, 0f, 40f));
-                yield return DriveTo(new Vector3(residentialLane, 0f, c1 - 12f), Cruise);
-
-                // C1: STOP.
-                yield return StopAt(new Vector3(residentialLane, 0f, c1 - 1.5f), 1.5f);
-                yield return Through(Careful, new Vector3(residentialLane, 0f, c1 + 8f), new Vector3(laneA, 0f, c1 + 24f));
+                // Desde el 16-12 la casa de P1 está al sur, junto al óvalo: tras P1, fundido y salto a antes de P2.
+                yield return WaitJumpTo("Start_T2");
 
                 // P2 mal y después bien (vuelve a su checkpoint, 60 m antes).
                 yield return Encounter(Wrong("T2"), "T2", new Vector3(laneA, 0f, Mark("P2_Conflicto_GiroIzquierda_T").z + 25f),
@@ -221,7 +214,8 @@ namespace RideSafe.Module02.Tests
         {
             yield return Load();
             var log = new System.Text.StringBuilder();
-            yield return DriveTo(Mark("P1_Espera_PuntoObservacion") + Vector3.left * 5f, Cruise, until: () => Time.timeScale == 0f);
+            yield return DriveTo(Mark("P1_Espera_PuntoObservacion") + GameObject.Find("Start_Garaje").transform.forward * 5f, Cruise,
+                until: () => Time.timeScale == 0f);
             log.AppendLine("T1 fallo: timeScale=" + Time.timeScale + " " + Phases("T1"));
             yield return ReadAndRetry(1f);
             yield return DriveTo(Mark("P1_Espera_AntesDeLaAcera"), Careful, stop: true);

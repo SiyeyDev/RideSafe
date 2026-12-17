@@ -57,6 +57,9 @@ namespace RideSafe.Encounters
         [SerializeField] private float _cueLead = 0.3f;
         [Tooltip("Si el alumno está así de cerca de la espera, el auto sale aunque vaya despacio.")]
         [SerializeField] private float _minGoDistance = 12f;
+        [Tooltip("Medir esa distancia desde la marca de conflicto: con la espera entre el inicio y el conflicto (P1), " +
+                 "separa al que ya se asomó del que sigue en el garaje.")]
+        [SerializeField] private bool _goFromConflict;
         [SerializeField] private float _freezeAtSeconds = 0.6f;
         [Tooltip("Frenada máxima del vehículo (m/s²): con ella se decide si el alumno aún puede parar a tiempo.")]
         [SerializeField] private float _brakeDeceleration = 4f;
@@ -261,7 +264,8 @@ namespace RideSafe.Encounters
         {
             float carEta = _actor.DistanceTo(_crossing) / _actorSpeed;
             float riderEta = Planar(rider, _crossing) / Mathf.Max(_vehicle.Speed, 0.5f);
-            return riderEta <= carEta + _cueLead || Planar(rider, _wait.position) <= _minGoDistance;
+            return riderEta <= carEta + _cueLead
+                   || Planar(rider, (_goFromConflict ? _conflict : _wait).position) <= _minGoDistance;
         }
 
         /// <summary>

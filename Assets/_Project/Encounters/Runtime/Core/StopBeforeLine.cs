@@ -19,6 +19,7 @@ namespace RideSafe.Encounters
         private readonly float _within;
         private readonly float _halfWidth;
         private bool _stopped;
+        private bool _moved;
         private bool _judged;
         private float _previousAlong = float.NaN;
 
@@ -53,7 +54,9 @@ namespace RideSafe.Encounters
                 return false;
             if (along <= 0f)
             {
-                _stopped |= speed <= _stoppedSpeed && along >= -_within;
+                // Solo cuenta parar después de haber rodado: aparecer quieto junto a la línea no es detenerse.
+                _stopped |= _moved && speed <= _stoppedSpeed && along >= -_within;
+                _moved |= speed > _stoppedSpeed;
                 return false;
             }
             bool crossedNow = !float.IsNaN(previous) && previous <= 0f && along - previous <= MaxStep;
@@ -66,6 +69,7 @@ namespace RideSafe.Encounters
         public void Reset()
         {
             _stopped = false;
+            _moved = false;
             _judged = false;
             _previousAlong = float.NaN;
         }

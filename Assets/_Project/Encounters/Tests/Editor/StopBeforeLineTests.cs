@@ -23,9 +23,21 @@ namespace RideSafe.Encounters.Tests
         {
             StopBeforeLine line = Line();
 
+            line.Observe(new Vector2(10.5f, 30f), 2f);
             line.Observe(new Vector2(9.5f, 30f), 0.1f);
 
             Assert.That(line.Observe(new Vector2(8.5f, 30f), 2f), Is.False);
+        }
+
+        [Test]
+        public void Starting_still_next_to_the_line_is_not_a_stop()
+        {
+            // El garaje de la casa nueva de Daniel (16-12) queda a 2 m del andén: aparecer ahí quieto no es haber parado.
+            StopBeforeLine line = Line();
+            line.Observe(new Vector2(10.7f, 30f), 0f);
+            line.Observe(new Vector2(9.7f, 30f), 2f);
+
+            Assert.That(line.Observe(new Vector2(8.5f, 30f), 2f), Is.True);
         }
 
         [Test]

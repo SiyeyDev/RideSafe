@@ -1325,7 +1325,20 @@ Demos regrabadas: `Docs/verification/RideSafe_M2_recorrido_2026-12-15.mp4` (5:45
 / media y repite) y `RideSafe_M2_sin_errores_2026-12-15.mp4` (5:10, aprueba). Visto en el vídeo: en el fundido de los
 saltos se sigue viendo el manubrio (el velo va a 0,8 m, detrás de la interfaz).
 
-**Pendiente de otros:** Daniel (caneca de P1 en (4,73; 25,58), buzón de T1, señales, semáforos, STOP, el niño de P3);
+**2026-12-16 — P1 en la casa nueva de Daniel** (`4c052d94`): movió las marcas de P1 de la casa del barrio (13; 30) a
+una casa al sur, junto al óvalo, en (64; −215); la salida pasó de −x a +z y el garaje quedó a 2 m del andén (antes 4,3).
+Las demás marcas no cambiaron. Para que funcione con cualquier casa:
+- El auto de P1 sale de las marcas (`M02RouteBuild.P1Car`): esquina frente al punto de observación en el carril de la
+  marca del auto, salida en el sentido en que viene. Sale con el alumno en el andén o asomado, medido desde el punto de
+  observación (`EncounterDirector._goFromConflict`), no mientras sigue en el garaje.
+- Parar antes del andén solo cuenta después de haber rodado (`StopBeforeLine`): aparecer quieto a 2 m no es parar.
+- Tras P1, fundido y salto a antes de P2 (la casa está a ~700 m de P2). Decisión nuestra, pendiente de Daniel y Esteban.
+  La práctica queda P1 → salto → P2 → salto → P3. C1 (STOP) ya no se recorre.
+- Pruebas sobre la ciudad nueva: EditMode Encounters + Module02 94/94; PlayMode `Module02RouteTests` 19/19 (nueva
+  `Passing_P1_jumps_before_P2`). Demos regrabadas: `Docs/verification/RideSafe_M2_recorrido_2026-12-16.mp4` (5:03) y
+  `RideSafe_M2_sin_errores_2026-12-16.mp4` (4:30).
+
+**Pendiente de otros:** Daniel (buzón de T1, señales, semáforos, STOP, el niño de P3);
 Cindy (las 3 insignias y el panel); vídeos de P1–P3 y de la evaluación; Esteban (confirmar el reparto de recorridos por
 saltos, que T1 cuente en dos insignias y el reintento de la evaluación frente al GDD).
 

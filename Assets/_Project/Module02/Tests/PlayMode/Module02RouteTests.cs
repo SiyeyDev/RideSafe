@@ -179,10 +179,52 @@ namespace RideSafe.Module02.Tests
 
             Assert.AreEqual(0f, Time.timeScale, "congelado");
             StringAssert.Contains("Cruzaste el andén sin detenerte", _overlay.ShownText);
-            float sidewalkX = GameObject.Find("P1_Espera_AntesDeLaAcera").transform.position.x;
-            float streetX = GameObject.Find("P1_Espera_PuntoObservacion").transform.position.x;
-            Assert.Less(_vehicle.Pose.position.x, sidewalkX, "pasó la línea del andén (el garaje mira a −x)");
-            Assert.Greater(_vehicle.Pose.position.x, streetX - 1f, "y aún no está en la calle");
+            float along = Along(_vehicle.Pose.position);
+            Assert.Greater(along, Along(GameObject.Find("P1_Espera_AntesDeLaAcera").transform.position), "pasó la línea del andén");
+            Assert.Less(along, Along(GameObject.Find("P1_Espera_PuntoObservacion").transform.position) + 1f, "y aún no está en la calle");
+        }
+
+        [UnityTest]
+        public IEnumerator Passing_P1_jumps_before_P2()
+        {
+            // Desde el 16-12 la casa de P1 está al sur, lejos de P2: tras superarla, fundido a antes de P2.
+            EncounterDirector t1 = Director("T1");
+            Transform garage = Point("Start_Garaje");
+            _vehicle.PlaceAt(new Pose(garage.position, garage.rotation));
+            yield return RollTo(GameObject.Find("P1_Espera_AntesDeLaAcera").transform.position, 0.8f); // para antes del andén
+            Assert.AreEqual(EncounterPhase.Approach, t1.Run.Phase, "parado en el andén, el auto aún no sale");
+            yield return RollTo(GameObject.Find("P1_Espera_PuntoObservacion").transform.position, 0.5f); // se asoma y espera
+            for (float end = Time.realtimeSinceStartup + 40f; t1.Run.Phase != EncounterPhase.Passed && Time.timeScale > 0f && Time.realtimeSinceStartup < end;)
+                yield return null;
+            Assert.AreEqual(1f, Time.timeScale, "esperó: no se congela");
+            Assert.AreEqual(EncounterPhase.Passed, t1.Run.Phase, "el auto pasó");
+
+            Transform p2 = Point("Start_T2");
+            for (float end = Time.realtimeSinceStartup + 15f; Planar(_vehicle.Pose.position, p2.position) > 1f && Time.realtimeSinceStartup < end;)
+                yield return null;
+            Assert.Less(Planar(_vehicle.Pose.position, p2.position), 1f, "en el checkpoint antes de P2");
+        }
+
+        /// <summary>Avanza hacia la calle y frena hasta parar <paramref name="before"/> m antes de la marca.</summary>
+        private IEnumerator RollTo(Vector3 mark, float before)
+        {
+            var desktop = _spike.GetComponent<DesktopRideInput>();
+            FullThrottle();
+            for (float end = Time.realtimeSinceStartup + 10f; Time.realtimeSinceStartup < end
+                 && Along(mark) - Along(_vehicle.Pose.position) > before + _vehicle.Speed * _vehicle.Speed / 8f;)
+                yield return null;
+            desktop.Values = new RideInputState { FrontBrake = 1f, RearBrake = 1f, LeftTracked = true, RightTracked = true, MappingValid = true };
+            for (float end = Time.realtimeSinceStartup + 5f; _vehicle.Speed > 0.05f && Time.realtimeSinceStartup < end;)
+                yield return null;
+            desktop.Values = new RideInputState { LeftTracked = true, RightTracked = true, MappingValid = true };
+            yield return new WaitForSecondsRealtime(1f);
+        }
+
+        /// <summary>Metros a lo largo de la salida del garaje (sirve para cualquier casa de Daniel).</summary>
+        private static float Along(Vector3 point)
+        {
+            Transform garage = Point("Start_Garaje");
+            return Vector3.Dot(Vector3.ProjectOnPlane(point - garage.position, Vector3.up), Vector3.ProjectOnPlane(garage.forward, Vector3.up).normalized);
         }
 
         [UnityTest]

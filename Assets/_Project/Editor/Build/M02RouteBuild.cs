@@ -24,6 +24,7 @@ public static class M02RouteBuild
     public const string StartMark = "P1_Inicio_SalidaGaraje";
     public const string SidewalkMark = "P1_Espera_AntesDeLaAcera";
     public const string ObservationMark = "P1_Espera_PuntoObservacion";
+    public const string P1ActorMark = "P1_Actor_TraficoPorIzquierda";
     public const string T2WaitMark = "P2_Espera_AntesDeLaT";
     public const string T2ConflictMark = "P2_Conflicto_GiroIzquierda_T";
     public const string E2WaitMark = "T2_Espera_AntesDeLaCebra";
@@ -44,7 +45,7 @@ public static class M02RouteBuild
 
     public static void CreateScene()
     {
-        Dictionary<string, Vector3> marks = ReadMarksOnGround(StartMark, SidewalkMark, ObservationMark, T2WaitMark,
+        Dictionary<string, Vector3> marks = ReadMarksOnGround(StartMark, SidewalkMark, ObservationMark, P1ActorMark, T2WaitMark,
             T2ConflictMark, E2WaitMark, E2ConflictMark, T3JumpMark, E1JumpMark);
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -90,7 +91,7 @@ public static class M02RouteBuild
 
         Camera head = rig.GetComponentInChildren<AutoHandPlayer>().headCamera;
         FreezeOverlay overlay = M02EncountersBuild.AddOverlay(head, vehicle);
-        AddEncounters(vehicle, overlay, start, t2Start, t3Start, e1Start, e2Start);
+        AddEncounters(vehicle, overlay, start, t2Start, t3Start, e1Start, e2Start, P1Car(marks));
 
         AddMusic();
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -121,16 +122,35 @@ public static class M02RouteBuild
     /// de cada actor en el marco de su marca de conflicto: en el tramo A coincide con el mundo; en el B (girado 90°)
     /// la x local apunta a −z y la z local a +x. En el código, T1–T3 son P1–P3 del documento y E1–E2 son T1–T2.
     /// </summary>
+    /// <summary>
+    /// El auto de P1, sacado de las marcas para valer en cualquier casa de Daniel (el 16-12 la movió de (13; 30) a
+    /// (64; −215) y la salida pasó de −x a +z): la esquina, frente al punto de observación en el carril de la marca del
+    /// auto; la salida, 100 m más en el sentido en que viene. Y la distancia a la que sale: el alumno ya en el andén o
+    /// asomado, medida desde el punto de observación (el garaje queda más lejos).
+    /// shortcut: la marca de observación tiene giro 0 (su marco es el del mundo); si Daniel la gira, rotar corner y exit.
+    /// </summary>
+    private static (Vector3 corner, Vector3 exit, float go) P1Car(Dictionary<string, Vector3> marks)
+    {
+        Vector3 observation = marks[ObservationMark];
+        Vector3 forward = Flat(observation - marks[StartMark]).normalized;
+        Vector3 corner = forward * Vector3.Dot(Flat(marks[P1ActorMark] - observation), forward);
+        Vector3 travel = Flat(observation + corner - marks[P1ActorMark]).normalized;
+        float go = Vector3.Distance(Flat(marks[SidewalkMark]), Flat(observation)) + 0.7f;
+        if (go >= Vector3.Distance(Flat(marks[StartMark]), Flat(observation)))
+            throw new System.InvalidOperationException("[M02Route] P1: el garaje queda tan cerca que el auto saldría al empezar");
+        return (corner, travel * 100f, go);
+    }
+
     private static void AddEncounters(MonoBehaviour vehicle, FreezeOverlay overlay, Transform garage, Transform t2Start,
-        Transform t3Start, Transform e1Start, Transform e2Start)
+        Transform t3Start, Transform e1Start, Transform e2Start, (Vector3 corner, Vector3 exit, float go) p1Car)
     {
         // P1: auto por el carril más cercano, viniendo por la izquierda de quien sale del garaje. Dos esperas (GDD §7.2 y
         // revisión del 14-12): parar antes del andén y, desde el punto de observación, esperar el hueco. El auto sale
         // cuando el alumno llega a la acera y arranca a ~28 m del cruce.
         M02EncountersBuild.Spec t1 = M02EncountersBuild.Car("T1", RunMode.Training, SidewalkMark, ObservationMark,
-            "P1_Actor_TraficoPorIzquierda", new Vector3(-3.3f, 0f, 0f), new Vector3(0f, 0f, 100f), 0.1f, 9f,
-            new Vector2(7f, 13f), "PF_Car_Vesta");
-        t1.MinGoDistance = 4f; // en la acera o en el punto de observación (3,4 m), no dentro del garaje (4,3 m)
+            P1ActorMark, p1Car.corner, p1Car.exit, 0.1f, 9f, new Vector2(7f, 13f), "PF_Car_Vesta");
+        t1.MinGoDistance = p1Car.go;
+        t1.GoFromConflict = true;
         t1.StartOffset = 17f;
         t1.Voice = "T1";
         t1.Video = VideoFolder + "M2_P1.mp4";
@@ -189,16 +209,19 @@ public static class M02RouteBuild
         EncounterDirector eval2 = M02EncountersBuild.Add(e2, vehicle, overlay, e2Start);
         EncounterDirector[] all = { p1, p2, p3, eval1, eval2 };
 
-        // Los saltos de Daniel separan los recorridos: tras P2, al salto 4 (antes de la zona escolar, pasado el parque);
-        // tras P3, aviso y al salto 2 (antes de T1). Así la práctica no pasa por el muro ni por el quiosco.
+        // Los saltos separan los recorridos: tras P1, a antes de P2 (desde el 16-12 la casa de P1 está al sur, junto al
+        // óvalo, a ~700 m de P2; decisión nuestra, pendiente de Daniel y Esteban); tras P2, al salto 4 (antes de la zona
+        // escolar, pasado el parque); tras P3, aviso y al salto 2 (antes de T1). Así la práctica no pasa por el muro ni
+        // por el quiosco.
         var jumps = new GameObject("RouteJumps").AddComponent<RouteJumps>();
         M02InputSpikeBuild.Set(jumps, "_vehicleBehaviour", vehicle);
         M02InputSpikeBuild.Set(jumps, "_presenter", overlay);
         var jumpData = new SerializedObject(jumps);
         SerializedProperty list = jumpData.FindProperty("_jumps");
-        list.arraySize = 2;
-        SetJump(list.GetArrayElementAtIndex(0), p2, t3Start, null, null, null, null);
-        SetJump(list.GetArrayElementAtIndex(1), p3, e1Start, "Módulo 2 · Evaluación", "Ahora, la evaluación",
+        list.arraySize = 3;
+        SetJump(list.GetArrayElementAtIndex(0), p1, t2Start, null, null, null, null);
+        SetJump(list.GetArrayElementAtIndex(1), p2, t3Start, null, null, null, null);
+        SetJump(list.GetArrayElementAtIndex(2), p3, e1Start, "Módulo 2 · Evaluación", "Ahora, la evaluación",
             "Llega al destino y maneja con seguridad lo que encuentres en el camino.", "Empezar");
         jumpData.ApplyModifiedPropertiesWithoutUndo();
 
