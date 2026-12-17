@@ -26,8 +26,8 @@ public static class M02EncountersBuild
     /// ancho del vídeo y en el del M1 ocupa 1/3. Se sube para que se vea igual que allí.
     /// </summary>
     private const float UiBoost = 1.3f;
-    /// <summary>Alto extra del texto de la explicación (qué hiciste, qué debías hacer y por qué), en px del canvas.</summary>
-    private const float BodyGrow = 170f;
+    /// <summary>Alto extra del texto de la práctica: solo qué hiciste, dos líneas (Esteban, 15-12), en px del canvas.</summary>
+    private const float BodyGrow = 40f;
     /// <summary>La tarjeta final: dos líneas de texto cuando hay que repetir el módulo.</summary>
     private const float EndBodyGrow = 40f;
     /// <summary>El resumen («Mi elección» del M1) ocupa todo el canvas: se reduce para dejar libre el manubrio.</summary>
@@ -58,8 +58,14 @@ public static class M02EncountersBuild
         public float ArmDistance, MinGoDistance, CueLead, CommitDistance, ClearDistance, StartOffset;
         public EncounterDirector.StopLine[] StopLines;
         public bool FreezePastConflictOnly;
+        public float FreezeLineOffset;
         public string Voice;
         public EncounterFeedbackSO Feedback;
+        /// <summary>Práctica: vídeo de cómo se hace (ruta del asset). Vacío o sin el archivo: aviso de vídeo provisional.</summary>
+        public string Video;
+        /// <summary>Otro cuerpo que va con el actor (P3: el menor) y su escala.</summary>
+        public string Companion;
+        public float CompanionScale;
     }
 
     public static Spec Car(string id, RunMode mode, string wait, string conflict, string actor, Vector3 corner, Vector3 exit,
@@ -134,6 +140,46 @@ public static class M02EncountersBuild
         hintRect.pivot = new Vector2(0.5f, 1f);
         hintRect.anchoredPosition = new Vector2(0f, -HintGap);
 
+        // Vídeo de cómo se hace: el panel de explicación del M1 (pantalla, barra de avance, «reproduciendo»), el mismo de
+        // los EPP (Charlie, 15-12). Sin lo que es de los elementos del M1 (fila, contador, texto) ni los botones de puntero:
+        // se continúa con los frenos, como en las tarjetas.
+        GameObject videoPanel = Object.Instantiate(module01.transform.Find("Explanation").gameObject, canvasRect, false);
+        videoPanel.name = "Video";
+        videoPanel.SetActive(false);
+        var videoRect = (RectTransform)videoPanel.transform;
+        videoRect.localScale = Vector3.one * SummaryScale;
+        videoRect.anchoredPosition += new Vector2(0f, SummaryLift);
+        var videoView = videoPanel.GetComponent<RideSafe.UI.ExplanationView>();
+        var viewData = new SerializedObject(videoView);
+        // Solo la pantalla: fuera la tarjeta del elemento, su explicación y el subtítulo del M1. La pantalla y su
+        // etiqueta (que lleva el título) quedan centradas.
+        foreach (string part in new[] { "ItemCard", "Explanation", "Subtitle" })
+            videoPanel.transform.Find(part).gameObject.SetActive(false);
+        var videoCard = (RectTransform)videoPanel.transform.Find("VideoCard");
+        var videoBadge = (RectTransform)videoPanel.transform.Find("Badge");
+        float center = (canvasRect.sizeDelta.x - videoCard.rect.width) * 0.5f - videoCard.anchoredPosition.x;
+        videoCard.anchoredPosition += new Vector2(center, 0f);
+        videoBadge.anchoredPosition += new Vector2(center, 0f);
+        UnityEngine.UI.Button videoContinue = null;
+        foreach (UnityEngine.UI.Button button in videoPanel.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            if (button.name == "PauseButton" || button.name == "ReplayButton")
+                button.gameObject.SetActive(false);
+            else if (button.name == "ContinueButton")
+                videoContinue = button;
+        videoContinue.GetComponentInChildren<TMP_Text>(true).text = "Continuar";
+        TMP_Text videoHint = Object.Instantiate(summaryHint.gameObject, videoCard, false).GetComponent<TMP_Text>();
+        videoHint.name = "Hint"; // centrada bajo la tarjeta del vídeo
+        RectTransform videoHintRect = videoHint.rectTransform;
+        videoHintRect.anchorMin = videoHintRect.anchorMax = new Vector2(0.5f, 0f);
+        videoHintRect.pivot = new Vector2(0.5f, 1f);
+        videoHintRect.anchoredPosition = new Vector2(0f, -HintGap);
+        var player = root.AddComponent<UnityEngine.Video.VideoPlayer>();
+        player.playOnAwake = false;
+        player.isLooping = false;
+        player.renderMode = UnityEngine.Video.VideoRenderMode.RenderTexture;
+        player.timeUpdateMode = UnityEngine.Video.VideoTimeUpdateMode.UnscaledGameTime; // la escena está congelada
+        player.waitForFirstFrame = false;
+
         GameObject chip = Object.Instantiate(module02.transform.Find("Familiarization/CompletionChip").gameObject, canvasRect, false);
         chip.name = "Confirmation";
         var chipText = chip.transform.Find("Text").GetComponent<TMP_Text>();
@@ -152,6 +198,12 @@ public static class M02EncountersBuild
         M02InputSpikeBuild.Set(overlay, "_summaryButtonLabel", summaryButton.GetComponentInChildren<TMP_Text>(true));
         M02InputSpikeBuild.Set(overlay, "_summaryHint", summaryHint);
         M02InputSpikeBuild.Set(overlay, "_endAward", end.Root.transform.Find("EndCard/Award").gameObject);
+        M02InputSpikeBuild.Set(overlay, "_videoPanel", videoPanel);
+        M02InputSpikeBuild.Set(overlay, "_videoView", videoView);
+        M02InputSpikeBuild.Set(overlay, "_videoTag", viewData.FindProperty("_badge").objectReferenceValue);
+        M02InputSpikeBuild.Set(overlay, "_videoCaption", viewData.FindProperty("_caption").objectReferenceValue);
+        M02InputSpikeBuild.Set(overlay, "_videoHint", videoHint);
+        M02InputSpikeBuild.Set(overlay, "_videoPlayer", player);
         // La locución de las tarjetas (M02VoiceBatch): una fuente 2D que también suena con la escena congelada.
         var voice = root.AddComponent<AudioSource>();
         voice.playOnAwake = false;
@@ -278,7 +330,15 @@ public static class M02EncountersBuild
         data.FindProperty("_clearDistance").floatValue = spec.ClearDistance;
         data.FindProperty("_startOffset").floatValue = spec.StartOffset;
         data.FindProperty("_freezePastConflictOnly").boolValue = spec.FreezePastConflictOnly;
+        data.FindProperty("_freezeLineOffset").floatValue = spec.FreezeLineOffset;
         data.FindProperty("_voice").stringValue = spec.Voice ?? string.Empty;
+        if (!string.IsNullOrEmpty(spec.Video))
+            data.FindProperty("_video").objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.Video.VideoClip>(spec.Video);
+        if (!string.IsNullOrEmpty(spec.Companion))
+        {
+            data.FindProperty("_companionModel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(TrafficFolder + spec.Companion + ".prefab");
+            data.FindProperty("_companionScale").floatValue = spec.CompanionScale;
+        }
         data.ApplyModifiedPropertiesWithoutUndo();
         if (spec.StopLines != null)
             SetStopLines(director, spec.StopLines);
@@ -299,7 +359,7 @@ public static class M02EncountersBuild
         data.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    public static EncounterFeedbackSO Feedback(string name, string key, string did, string todo, string why, string wellDone = "")
+    public static EncounterFeedbackSO Feedback(string name, string key, string did, string wellDone = "")
     {
         if (!AssetDatabase.IsValidFolder(DataFolder))
             AssetDatabase.CreateFolder("Assets/_Project/Module02/Data", "Encounters");
@@ -312,8 +372,6 @@ public static class M02EncountersBuild
         }
         feedback.Key = key;
         feedback.WhatYouDid = did;
-        feedback.WhatToDo = todo;
-        feedback.Why = why;
         feedback.WellDone = wellDone;
         EditorUtility.SetDirty(feedback);
         AssetDatabase.SaveAssets();

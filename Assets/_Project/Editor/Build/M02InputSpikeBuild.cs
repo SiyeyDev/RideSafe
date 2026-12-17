@@ -163,7 +163,10 @@ public static class M02InputSpikeBuild
         Transform fork = frame.Find("tenedor");
         // El guardabarros delantero viene pegado al cuadro: al girar, la rueda giraba y él se quedaba mirando al
         // frente, como una segunda rueda (Charlie, 09-12). Va con el tenedor.
-        frame.Find("guarda_barro").SetParent(fork, true);
+        // Desde f9ba0230 (Daniel, 14-12) el modelo ya lo trae bajo el tenedor.
+        Transform fender = frame.Find("guarda_barro");
+        if (fender != null)
+            fender.SetParent(fork, true);
 
         // La pantalla del modelo trae un «88» dibujado que taparía la velocidad real.
         var screen = fork.Find("pantalla").GetComponent<MeshRenderer>();

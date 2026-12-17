@@ -1,50 +1,61 @@
 using System.Collections.Generic;
 using RideSafe.Riding;
-using RideSafe.UI;
 using UnityEngine;
+using UnityEngine.Video;
 
 namespace RideSafe.Encounters
 {
     /// <summary>
-    /// Cierre del módulo, como el del M1: al superar el último evento del recorrido la escena se detiene y sale el
-    /// resumen de la evaluación (una fila por conducta crítica, aprobada o no según el <b>primer intento</b> del evento
-    /// de evaluación que la demuestra) y después la tarjeta final. Si no aprobó, repite el módulo: todos los eventos se
-    /// reinician y vuelve al inicio (Charlie, 09-12: «si no pasa la evaluación, tiene que repetir el módulo»).
+    /// Cierre del módulo, en el orden del M1 (Charlie, 15-12): al superar el último evento de la evaluación la escena
+    /// se detiene y salen las insignias conseguidas, después el vídeo de la evaluación y al final «aprobaste» o «no
+    /// aprobaste». Cuenta el <b>primer intento</b> de cada evento. Si no aprobó, repite el módulo desde el garaje
+    /// (Charlie, 09-12).
     /// </summary>
     public class ModuleClose : MonoBehaviour
     {
-        /// <summary>Una conducta crítica (M2-C1…C4) y el evento de evaluación que la demuestra.</summary>
+        /// <summary>
+        /// Una insignia: una situación de la práctica y la parecida de la evaluación. Media si sale bien una, llena si
+        /// las dos, gris si ninguna (Esteban, 15-12).
+        /// </summary>
         [System.Serializable]
-        public class Criterion
+        public class Badge
         {
             public string Name;
-            public EncounterDirector Source;
-            [Tooltip("Qué faltó, para la tarjeta de repetir.")]
-            public string Missed;
+            [Tooltip("Provisional: la roseta del M1. La final la pone Cindy.")]
+            public Sprite Image;
+            public EncounterDirector Practice;
+            public EncounterDirector Evaluation;
+
+            public float Fill => (Practice != null && Practice.FirstAttempt == true ? 0.5f : 0f)
+                                 + (Evaluation != null && Evaluation.FirstAttempt == true ? 0.5f : 0f);
         }
 
-        public enum Step { Riding, Summary, End, Done }
+        public enum Step { Riding, Badges, Video, End, Done }
 
         [SerializeField] private MonoBehaviour _vehicleBehaviour;
         [SerializeField] private FreezeOverlay _presenter;
         [Tooltip("El último evento del recorrido: al superarlo se cierra el módulo.")]
         [SerializeField] private EncounterDirector _last;
         [SerializeField] private EncounterDirector[] _all = System.Array.Empty<EncounterDirector>();
+        [Tooltip("Los eventos que califican: aprueba si todos salen bien al primer intento (GDD §7.2).")]
+        [SerializeField] private EncounterDirector[] _evaluation = System.Array.Empty<EncounterDirector>();
+        [SerializeField] private Badge[] _badges = System.Array.Empty<Badge>();
+        [Tooltip("Un solo vídeo de T1 y T2. Vacío: aviso de vídeo provisional.")]
+        [SerializeField] private VideoClip _evaluationVideo;
+        [SerializeField] private RouteJumps _jumps;
         [SerializeField] private Transform _restart;
-        [SerializeField] private Criterion[] _criteria = System.Array.Empty<Criterion>();
-        [Tooltip("Segundos tras superar el último evento: deja leer su confirmación antes del resumen.")]
-        [SerializeField] private float _afterLast = 4f;
+        [Tooltip("Segundos tras superar el último evento antes de las insignias.")]
+        [SerializeField] private float _afterLast = 3f;
 
         [Header("Textos (provisionales en español; claves I2 después)")]
-        [SerializeField] private string _summaryTitle = "Resultado de la evaluación";
-        [SerializeField] private string _summaryPassed = "Demostraste las conductas críticas del módulo en la evaluación.";
-        [SerializeField] private string _summaryFailed = "Cuenta tu primer intento en la salida comercial y en la cebra del parque.";
+        [SerializeField] private string _badgesTitle = "Tus insignias";
         [SerializeField] private string _continue = "Continuar";
         [SerializeField] private string _tag = "Módulo 2 · Evaluación";
-        [SerializeField] private string _passedTitle = "Módulo 2 completado";
+        [SerializeField] private string _videoTitle = "Repasa la evaluación";
+        [SerializeField] private string _passedTitle = "¡Felicitaciones, aprobaste!";
         [SerializeField] private string _passedButton = "Continuar al módulo 3";
-        [SerializeField] private string _failedTitle = "Intentémoslo de nuevo";
-        [SerializeField] private string _failedBody = "No superaste la evaluación: {0}. Repite el módulo desde el garaje y aplica lo que practicaste.";
+        [SerializeField] private string _failedTitle = "No aprobaste";
+        [SerializeField] private string _failedBody = "Repite el módulo desde el garaje y aplica lo que practicaste.";
         [SerializeField] private string _failedButton = "Repetir el módulo";
 
         private IRideVehicle _vehicle;
@@ -66,9 +77,17 @@ namespace RideSafe.Encounters
                     if (_lastPassedAt < 0f)
                         _lastPassedAt = Time.time;
                     else if (Time.time - _lastPassedAt >= _afterLast)
-                        ShowSummary();
+                        ShowBadges();
                     break;
-                case Step.Summary:
+                case Step.Badges:
+                    if (_presenter.ConfirmPressed)
+                    {
+                        _presenter.Hide();
+                        _presenter.ShowVideo(_videoTitle, _evaluationVideo);
+                        Current = Step.Video;
+                    }
+                    break;
+                case Step.Video:
                     if (_presenter.ConfirmPressed)
                         ShowEnd();
                     break;
@@ -79,20 +98,27 @@ namespace RideSafe.Encounters
             }
         }
 
-        private void ShowSummary()
+        /// <summary>0, ½ o 1 por insignia, en su orden (para la interfaz de Cindy y las pruebas).</summary>
+        public float[] BadgeFills()
+        {
+            var fills = new float[_badges.Length];
+            for (int i = 0; i < _badges.Length; i++)
+                fills[i] = _badges[i].Fill;
+            return fills;
+        }
+
+        private void ShowBadges()
         {
             Time.timeScale = 0f;
-            var rows = new List<ComparisonEntry>();
             bool passed = true;
-            foreach (Criterion criterion in _criteria)
-            {
-                bool ok = criterion.Source.FirstAttempt == true;
-                passed &= ok;
-                rows.Add(new ComparisonEntry(ok ? ItemStatus.Selected : ItemStatus.NotSuited, criterion.Name));
-            }
+            foreach (EncounterDirector director in _evaluation)
+                passed &= director.FirstAttempt == true;
             Passed = passed;
-            _presenter.ShowSummary(_summaryTitle, passed ? _summaryPassed : _summaryFailed, rows, _continue);
-            Current = Step.Summary;
+            var badges = new List<FreezeOverlay.Badge>();
+            foreach (Badge badge in _badges)
+                badges.Add(new FreezeOverlay.Badge { Name = badge.Name, Image = badge.Image, Fill = badge.Fill });
+            _presenter.ShowBadges(_badgesTitle, badges, _continue);
+            Current = Step.Badges;
         }
 
         private void ShowEnd()
@@ -105,19 +131,10 @@ namespace RideSafe.Encounters
             }
             else
             {
-                _presenter.ShowEnd(_tag, _failedTitle, string.Format(_failedBody, Missed()), _failedButton, false);
+                _presenter.ShowEnd(_tag, _failedTitle, _failedBody, _failedButton, false);
                 _presenter.Speak("Module_Failed");
             }
             Current = Step.End;
-        }
-
-        private string Missed()
-        {
-            var missed = new List<string>();
-            foreach (Criterion criterion in _criteria)
-                if (criterion.Source.FirstAttempt != true && !missed.Contains(criterion.Missed))
-                    missed.Add(criterion.Missed);
-            return string.Join(" y ", missed);
         }
 
         private void Finish()
@@ -131,6 +148,8 @@ namespace RideSafe.Encounters
             }
             foreach (EncounterDirector director in _all)
                 director.Restart();
+            if (_jumps != null)
+                _jumps.Restart();
             _vehicle.PlaceAt(new Pose(_restart.position, _restart.rotation));
             _lastPassedAt = -1f;
             Current = Step.Riding;

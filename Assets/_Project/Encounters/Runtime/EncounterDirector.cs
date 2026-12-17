@@ -7,8 +7,9 @@ namespace RideSafe.Encounters
     /// <summary>
     /// Conduce un evento en el que un actor (auto o peatón) cruza el camino del alumno: lee las marcas de la ciudad
     /// por nombre, arma el evento al acercarse, suelta al actor y ajusta su ritmo para que llegue al cruce un poco
-    /// antes que el alumno (así la pista siempre se ve) y congela antes del contacto. En entrenamiento explica el
-    /// error; en evaluación solo dice que hubo un accidente. Al confirmar, vuelve al checkpoint y reinicia al actor.
+    /// antes que el alumno (así la pista siempre se ve) y congela antes del contacto. En práctica dice qué hizo y
+    /// luego pasa el vídeo de cómo se hace; en evaluación solo dice «Has chocado» (Esteban, 15-12). Al terminar,
+    /// vuelve al checkpoint y reinicia al actor.
     /// </summary>
     public class EncounterDirector : MonoBehaviour
     {
@@ -25,6 +26,10 @@ namespace RideSafe.Encounters
         [SerializeField] private MonoBehaviour _presenterBehaviour;
         [SerializeField] private ScriptedActor _actor;
         [SerializeField] private GameObject _actorModel;
+        [Tooltip("Otro cuerpo que va con el actor (P3: el menor). Vacío: ninguno.")]
+        [SerializeField] private GameObject _companionModel;
+        [SerializeField] private Vector3 _companionOffset = new Vector3(0.7f, 0f, -0.3f);
+        [SerializeField] private float _companionScale = 1f;
         [SerializeField] private Transform _checkpoint;
 
         [Header("Marcas de Daniel")]
@@ -35,7 +40,10 @@ namespace RideSafe.Encounters
         [Header("Evento (valores de prototipo)")]
         [SerializeField] private RunMode _mode = RunMode.Training;
         [SerializeField] private EncounterFeedbackSO _feedback;
-        [SerializeField] private string _accidentMessage = "Has tenido un accidente";
+        [SerializeField] private string _accidentMessage = "Has chocado";
+        [Tooltip("Práctica: vídeo de cómo se hace, tras la retroalimentación. Vacío: aviso de vídeo provisional.")]
+        [SerializeField] private UnityEngine.Video.VideoClip _video;
+        [SerializeField] private string _videoTitle = "Mira cómo hacerlo";
         [SerializeField] private float _actorSpeed = 7f;
         [Tooltip("Esquina de la trayectoria del actor, desde la marca de conflicto y en su marco.")]
         [SerializeField] private Vector3 _cornerOffset = new Vector3(-6.4f, 0f, 0f);
@@ -62,6 +70,8 @@ namespace RideSafe.Encounters
         [SerializeField] private float _clearDistance = 6f;
         [Tooltip("Solo congela con el alumno ya pasada la marca de conflicto (T1: el borde de la calle). Si no, en cuanto el contacto es inevitable.")]
         [SerializeField] private bool _freezePastConflictOnly;
+        [Tooltip("Metros más allá de la marca de conflicto donde está esa línea (T1: el bordillo, 1 m después del punto de observación).")]
+        [SerializeField] private float _freezeLineOffset;
         [Tooltip("Prefijo de su locución (T1 → T1_Feedback, T1_WellDone). Vacío: sin voz propia.")]
         [SerializeField] private string _voice;
 
@@ -87,8 +97,11 @@ namespace RideSafe.Encounters
         private bool _actorCleared;
         private Vector3 _crossing;
         private bool _yielded = true;
+        private bool _watching;
 
         public EncounterRun Run { get; private set; }
+        /// <summary>Dónde espera el alumno; antes de cargar la ciudad, <c>null</c>.</summary>
+        public Vector3? WaitPosition => _wait != null ? _wait.position : (Vector3?)null;
         public bool Ready { get; private set; }
         public ScriptedActor Actor => _actor;
         public RunMode Mode => _mode;
@@ -156,7 +169,7 @@ namespace RideSafe.Encounters
                 actor = Find(_actorMark);
                 yield return new WaitForSecondsRealtime(0.5f);
             }
-            _actor.Configure(BuildPath(actor.position), _actorSpeed, _actorModel);
+            _actor.Configure(BuildPath(actor.position), _actorSpeed, _actorModel, _companionModel, _companionOffset, _companionScale);
             _crossing = _actor.NearestPoint(_conflict.position); // donde la trayectoria del actor corta la del alumno
             _lines = BuildStopLines();
             RouteMarks.HideDebugMarks();
@@ -171,7 +184,16 @@ namespace RideSafe.Encounters
             {
                 // La pantalla gris es de todos los eventos: solo reanuda el que congeló.
                 if (Run.Phase == EncounterPhase.Frozen && _presenter.ConfirmPressed)
-                    Resume();
+                {
+                    // Práctica: tras qué hizo, el vídeo de cómo se hace; después, al checkpoint.
+                    if (Run.Mode == RunMode.Training && !_watching)
+                    {
+                        _watching = true;
+                        _presenter.ShowVideo(_videoTitle, _video);
+                    }
+                    else
+                        Resume();
+                }
                 return;
             }
 
@@ -213,7 +235,8 @@ namespace RideSafe.Encounters
                         new Vector2(forward.x, forward.z).normalized, _vehicle.Speed, RiderRadius, _brakeDeceleration,
                         ForecastExtraSeconds, ForecastStep);
                     // T1: el evento es llegar a la calle (Charlie, 09-12): antes del borde no se congela aunque ya no pueda parar.
-                    if (_freezePastConflictOnly && Approach.IsBefore(nose, _conflict.position, _conflict.position - _wait.position))
+                    Vector3 along = Vector3.ProjectOnPlane(_conflict.position - _wait.position, Vector3.up).normalized;
+                    if (_freezePastConflictOnly && Approach.IsBefore(nose, _conflict.position + along * _freezeLineOffset, along))
                         contact = float.PositiveInfinity;
                     if (Run.Tick(float.IsPositiveInfinity(contact) ? contact : 0f))
                     {
@@ -263,20 +286,22 @@ namespace RideSafe.Encounters
             Debug.Log("[Encounters] " + name + " congela (" + (feedback != null ? feedback.Key : "accidente") + "): alumno "
                       + _vehicle.Pose.position.ToString("F1") + " a " + _vehicle.Speed.ToString("F1") + " m/s, actor "
                       + _actor.transform.position.ToString("F1"));
+            // La voz es una sola para toda la práctica; lo que cambia por evento es el texto y el vídeo (Charlie, 15-12).
             if (Run.Mode == RunMode.Training && feedback != null)
             {
-                _presenter.ShowTrainingFeedback(feedback.WhatYouDid, feedback.WhatToDo, feedback.Why);
-                _presenter.Speak(_voice + "_Feedback");
+                _presenter.ShowTrainingFeedback(feedback.WhatYouDid);
+                _presenter.Speak("Practice_Failed");
             }
             else
             {
                 _presenter.ShowAccident(_accidentMessage);
-                _presenter.Speak("Accident");
+                _presenter.Speak("Crashed");
             }
         }
 
         private void Resume()
         {
+            _watching = false;
             _presenter.Hide();
             Time.timeScale = 1f;
             _vehicle.PlaceAt(new Pose(_checkpoint.position, _checkpoint.rotation));

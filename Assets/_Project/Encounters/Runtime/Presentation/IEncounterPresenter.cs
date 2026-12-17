@@ -1,3 +1,5 @@
+using UnityEngine.Video;
+
 namespace RideSafe.Encounters
 {
     /// <summary>
@@ -6,8 +8,14 @@ namespace RideSafe.Encounters
     /// </summary>
     public interface IEncounterPresenter
     {
-        void ShowTrainingFeedback(string whatYouDid, string whatToDo, string why);
+        /// <summary>Práctica: solo qué hizo el alumno (Esteban, 15-12). El cómo va en el vídeo.</summary>
+        void ShowTrainingFeedback(string whatYouDid);
         void ShowAccident(string message);
+        /// <summary>
+        /// Vídeo de cómo se hace. Sin clip (aún en producción) muestra el aviso de vídeo provisional, como el M1.
+        /// <see cref="ConfirmPressed"/> llega al terminar el vídeo.
+        /// </summary>
+        void ShowVideo(string title, VideoClip clip);
         /// <summary>Confirma lo que hizo bien sin congelar ni pedir nada: se va sola a los pocos segundos.</summary>
         void ShowConfirmation(string message);
         void Hide();

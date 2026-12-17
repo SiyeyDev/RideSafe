@@ -26,12 +26,14 @@ namespace RideSafe.Module02.Tests
         private RideRigSpike _spike;
         private IRideVehicle _vehicle;
         private DesktopRideInput _input;
+        private HeadLook _look;
         private FreezeOverlay _overlay;
 
         /// <summary>
-        /// El vídeo de la entrega (Charlie, 09-12: uno solo, mixto): unos eventos bien a la primera y otros mal, para
-        /// que se vean la retroalimentación, los checkpoints y el cierre. T1 mal (explicación y vuelta al garaje), T2 y
-        /// E1 bien, E2 mal (accidente: suspende la evaluación), T3 bien; al final, repetir el módulo.
+        /// El vídeo de la entrega: unos eventos bien a la primera y otros mal, para que se vean la retroalimentación, el
+        /// vídeo, los checkpoints, los saltos y el cierre. Práctica: P1 mal (no para antes del andén: qué hizo, vídeo y
+        /// vuelta al garaje), P2 y P3 bien. Evaluación: T1 bien, T2 mal («Has chocado»: suspende); al final, insignias,
+        /// vídeo de la evaluación y repetir el módulo. En el código, T1–T3 son P1–P3 y E1–E2 son T1–T2.
         /// </summary>
         [UnityTest, Explicit, Timeout(3600000)]
         public IEnumerator Demo_video_m2_completo() => Route("Docs/verification/demo/m2", "T1", "E2");
@@ -49,13 +51,12 @@ namespace RideSafe.Module02.Tests
             try
             {
                 yield return Hold(2f);
-                // Una sola pasada de corrido, en el orden de la calle (vídeo de Daniel): T1, T2, E1, E2, T3.
+                // Dos recorridos (Esteban, 15-12): práctica P1 → P2 → salto → P3, y evaluación T1 → T2 tras otro salto.
                 // Carril bici del tramo A (hacia +z) y del tramo B (hacia +x), leídos de las marcas.
                 float laneA = Mark("P2_Espera_AntesDeLaT").x;
                 float laneB = Mark("T2_Espera_AntesDeLaCebra").z;
 
-                // T1 mal: sale con prisa a la calle sin esperar al auto que viene por la izquierda (despacio, el auto
-                // pasa antes y no hay conflicto).
+                // P1 mal: sale con prisa sin parar antes del andén (primera espera, GDD §7.2).
                 Vector3 observation = Mark("P1_Espera_PuntoObservacion");
                 if (Wrong("T1"))
                 {
@@ -64,10 +65,21 @@ namespace RideSafe.Module02.Tests
                 }
                 // T1 bien: para antes de la acera, se asoma, deja pasar el auto y gira a la derecha al carril más
                 // cercano, por fuera de los autos estacionados.
+                // Como lo haría quien conduce (Charlie, 09-12): para antes de la acera, mira a la izquierda y ve venir el
+                // auto; se queda detenido mirándolo hasta que pasa, revisa la derecha, avanza al borde de la calle, vuelve
+                // a mirar a la izquierda (despejado) y a la derecha, mira al frente y gira.
+                // Primera espera: para antes del andén y mira a los dos lados. El auto solo sale cuando se asoma.
                 yield return DriveTo(Mark("P1_Espera_AntesDeLaAcera"), Careful, stop: true);
-                yield return Hold(1.5f);
+                yield return Look(-70f, 0.6f);
+                yield return Look(50f, 0.5f);
+                yield return Look(0f, 0.2f);
+                // Segunda: se asoma al borde de la calle, ve venir el auto por la izquierda y lo deja pasar.
                 yield return DriveTo(observation, 0.3f, stop: true);
+                yield return Look(-70f, 0f);
                 yield return WaitPassed("T1");
+                yield return Hold(0.8f);
+                yield return Look(40f, 0.5f);
+                yield return Look(0f, 0.3f);
                 // El barrio no tiene carril bici y los autos estacionados ocupan x≈3: va por el carril de circulación
                 // hasta pasar C1, y ahí entra al carril bici de la avenida.
                 const float residentialLane = 1.2f;
@@ -79,12 +91,20 @@ namespace RideSafe.Module02.Tests
                 yield return StopAt(new Vector3(residentialLane, 0f, c1 - 1.5f), 1.5f);
                 yield return Through(Careful, new Vector3(residentialLane, 0f, c1 + 8f), new Vector3(laneA, 0f, c1 + 24f));
 
-                // T2 mal y después bien (vuelve a su checkpoint, 60 m antes).
+                // P2 mal y después bien (vuelve a su checkpoint, 60 m antes).
                 yield return Encounter(Wrong("T2"), "T2", new Vector3(laneA, 0f, Mark("P2_Conflicto_GiroIzquierda_T").z + 25f),
                     "P2_Espera_AntesDeLaT", "P2_Conflicto_GiroIzquierda_T");
+                // Tras P2, fundido y salto 4: la práctica sigue antes de la zona escolar, sin pasar por la evaluación.
+                yield return WaitJumpTo("Start_T3");
 
-                // E1 (evaluación, bien): espera antes del acceso mientras sale el compacto.
-                yield return DriveTo(new Vector3(laneA, 0f, Mark("T1_Espera_AntesDelAcceso").z - 8f), Cruise);
+                // P3 mal y después bien: cierra la práctica.
+                yield return Encounter(Wrong("T3"), "T3", new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 15f, 0f, laneB),
+                    "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
+                // Aviso «Ahora, la evaluación» (se cierra solo) y salto 2, antes de T1.
+                yield return WaitJumpTo("Start_E1");
+
+                // Evaluación T1 (bien): espera antes del acceso mientras sale el compacto.
+                yield return DriveTo(new Vector3(laneA, 0f, Mark("T1_Espera_AntesDelAcceso").z - 8f), Careful);
                 yield return DriveTo(Mark("T1_Espera_AntesDelAcceso"), Careful, stop: true);
                 yield return WaitPassed("E1");
 
@@ -100,27 +120,23 @@ namespace RideSafe.Module02.Tests
                 // C3: semáforo. shortcut: el piloto para siempre 2 s, no lee la fase del semáforo.
                 yield return StopAt(new Vector3(Mark("C3_Espera_LineaPare_Semaforo").x - 1.2f, 0f, laneB), 2f);
 
-                // E2 mal (solo «Has tenido un accidente») y después bien.
+                // Evaluación T2 mal (solo «Has chocado») y después bien: es el último evento.
                 yield return Encounter(Wrong("E2"), "E2", new Vector3(Mark("T2_Conflicto_CebraParque").x + 15f, 0f, laneB),
                     "T2_Espera_AntesDeLaCebra", "T2_Conflicto_CebraParque", readSeconds: 4f);
+                Set(0f, 0f, 0f); // parado tras la cebra: el cierre congela la escena, el piloto no conduce
 
-                // T3 mal y después bien: la zona escolar cierra el recorrido.
-                yield return Encounter(Wrong("T3"), "T3", new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 15f, 0f, laneB),
-                    "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
-                Set(0f, 0f, 0f); // parado tras la zona escolar: el resumen congela la escena, el piloto no conduce
-
-                // Cierre del módulo: resumen de la evaluación y tarjeta final (y, si suspende, de vuelta al garaje).
+                // Cierre como el M1 (Charlie, 15-12): insignias → vídeo de la evaluación → aprobó o no. Se cierran solos.
                 ModuleClose close = Object.FindAnyObjectByType<ModuleClose>();
-                for (float end = Time.realtimeSinceStartup + 20f; close.Current != ModuleClose.Step.Summary && Time.realtimeSinceStartup < end;)
+                for (float end = Time.realtimeSinceStartup + 20f; close.Current != ModuleClose.Step.Badges && Time.realtimeSinceStartup < end;)
                     yield return null;
-                Assert.AreEqual(ModuleClose.Step.Summary, close.Current, "no salió el resumen");
+                Assert.AreEqual(ModuleClose.Step.Badges, close.Current, "no salieron las insignias");
                 Set(0f, 0f, 0f);
-                // El resumen y la tarjeta final se cierran solos (la final, al acabar su voz).
-                for (float end = Time.realtimeSinceStartup + 60f; close.Current != ModuleClose.Step.Riding && close.Current != ModuleClose.Step.Done
+                for (float end = Time.realtimeSinceStartup + 90f; close.Current != ModuleClose.Step.Riding && close.Current != ModuleClose.Step.Done
                      && Time.realtimeSinceStartup < end;)
                     yield return null;
                 yield return Hold(3f);
-                System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "E1", "E2", "T3") + "aprobado " + close.Passed);
+                System.IO.File.WriteAllText(recorder.Folder + "/estado.txt", Phases("T1", "T2", "T3", "E1", "E2")
+                    + "insignias " + string.Join(" ", close.BadgeFills()) + "\naprobado " + close.Passed);
                 Assert.AreEqual(!Wrong("E1") && !Wrong("E2"), close.Passed, "resultado de la evaluación");
             }
             finally
@@ -131,8 +147,9 @@ namespace RideSafe.Module02.Tests
         }
 
         /// <summary>
-        /// Fotos de las tres pantallas de los eventos (explicación, «Bien», accidente) para compararlas con el M1
-        /// sin grabar el vídeo entero. En RIDESAFE_DIAG_OUT (carpeta) o en Docs/verification/module02.
+        /// Fotos de las pantallas del M2 para compararlas con el M1 sin grabar el vídeo entero: qué hiciste, vídeo, «Bien»,
+        /// aviso de la evaluación, «Has chocado», insignias, vídeo de la evaluación y final. En RIDESAFE_DIAG_OUT
+        /// (carpeta) o en Docs/verification/module02.
         /// </summary>
         [UnityTest, Explicit, Timeout(1800000)]
         public IEnumerator Capture_m2_ui()
@@ -146,30 +163,56 @@ namespace RideSafe.Module02.Tests
             FrameRecorder.Capture(folder + "/ui_explicacion.jpg");
             Set(0f, 0f, 0f);
             _overlay.Confirm();
+            yield return Hold(1f);
+            FrameRecorder.Capture(folder + "/ui_video.jpg");
+            _overlay.Confirm();
             yield return Hold(1.5f);
             Vector3 w = Mark("P2_Espera_AntesDeLaT");
             yield return DriveTo(w - (Mark("P2_Conflicto_GiroIzquierda_T") - w).normalized * 1f, Careful, stop: true);
             yield return WaitPassed("T2");
             yield return Hold(0.5f);
             FrameRecorder.Capture(folder + "/ui_bien.jpg");
+            yield return WaitJumpTo("Start_T3");
+            yield return Encounter(false, "T3", Vector3.zero, "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
+            for (float end = Time.realtimeSinceStartup + 20f; !_overlay.Visible && Time.realtimeSinceStartup < end;)
+                yield return null;
+            yield return Hold(1f);
+            FrameRecorder.Capture(folder + "/ui_aviso_evaluacion.jpg");
+            yield return WaitJumpTo("Start_E1");
             yield return Cut("Start_E2");
             yield return DriveTo(Mark("T2_Conflicto_CebraParque") + Vector3.right * 15f, Cruise, until: () => Time.timeScale == 0f);
             yield return Hold(1f);
-            FrameRecorder.Capture(folder + "/ui_accidente.jpg");
+            FrameRecorder.Capture(folder + "/ui_choque.jpg");
             Set(0f, 0f, 0f);
             _overlay.Confirm();
             yield return Hold(1.5f);
-            yield return Cut("Start_T3");
-            yield return Encounter(false, "T3", Vector3.zero, "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
+            yield return Encounter(false, "E2", Vector3.zero, "T2_Espera_AntesDeLaCebra", "T2_Conflicto_CebraParque");
             ModuleClose close = Object.FindAnyObjectByType<ModuleClose>();
-            for (float end = Time.realtimeSinceStartup + 20f; close.Current != ModuleClose.Step.Summary && Time.realtimeSinceStartup < end;)
+            for (float end = Time.realtimeSinceStartup + 20f; close.Current != ModuleClose.Step.Badges && Time.realtimeSinceStartup < end;)
                 yield return null;
             yield return Hold(1f);
-            FrameRecorder.Capture(folder + "/ui_resumen.jpg");
+            FrameRecorder.Capture(folder + "/ui_insignias.jpg");
+            _overlay.Confirm();
+            yield return Hold(1f);
+            FrameRecorder.Capture(folder + "/ui_video_evaluacion.jpg");
             _overlay.Confirm();
             yield return Hold(1f);
             FrameRecorder.Capture(folder + "/ui_final.jpg");
             Time.timeScale = 1f;
+        }
+
+        /// <summary>Suelta todo y espera el fundido del salto (y el aviso, que se cierra solo) hasta <paramref name="point"/>.</summary>
+        private IEnumerator WaitJumpTo(string point)
+        {
+            Set(0f, 0f, 0f);
+            Transform to = GameObject.Find(point).transform;
+            for (float end = Time.realtimeSinceStartup + 60f;
+                 Vector2.Distance(new Vector2(_vehicle.Pose.position.x, _vehicle.Pose.position.z), new Vector2(to.position.x, to.position.z)) > 1f
+                 && Time.realtimeSinceStartup < end;)
+                yield return null;
+            Assert.Less(Vector2.Distance(new Vector2(_vehicle.Pose.position.x, _vehicle.Pose.position.z), new Vector2(to.position.x, to.position.z)), 1f,
+                "no saltó a " + point);
+            yield return Hold(1.5f);
         }
 
         /// <summary>Diagnóstico corto: T1 mal y bien, y T3 mal y bien, sin grabar. Escribe las fases.</summary>
@@ -247,6 +290,34 @@ namespace RideSafe.Module02.Tests
             yield return Hold(1.5f);
         }
 
+        /// <summary>Gira la cabeza hasta <paramref name="yaw"/> grados (negativo: izquierda) y la mantiene un momento.</summary>
+        private IEnumerator Look(float yaw, float hold)
+        {
+            float turn = Mathf.Abs(yaw - _look.Yaw) / HeadLook.DegreesPerSecond;
+            _look.Yaw = yaw;
+            yield return Hold(turn + hold);
+        }
+
+        /// <summary>
+        /// La cabeza del piloto: gira la vista sin girar la bici, como quien mira a los lados antes de salir. Sin visor
+        /// nada más mueve la cámara de la cabeza mientras rueda (RideRigSpike solo la lee al montar).
+        /// </summary>
+        private class HeadLook : MonoBehaviour
+        {
+            public const float DegreesPerSecond = 110f;
+            public float Yaw;
+            private float _current;
+            private Quaternion _base;
+
+            private void Awake() => _base = transform.localRotation;
+
+            private void LateUpdate()
+            {
+                _current = Mathf.MoveTowards(_current, Yaw, DegreesPerSecond * Time.unscaledDeltaTime);
+                transform.localRotation = _base * Quaternion.Euler(0f, _current, 0f);
+            }
+        }
+
         /// <summary>Pasa por cada punto sin detenerse.</summary>
         private IEnumerator Through(float throttle, params Vector3[] points)
         {
@@ -306,6 +377,7 @@ namespace RideSafe.Module02.Tests
             Assert.IsTrue(AllReady(), "la ciudad o algún evento no cargaron");
             ((MonoBehaviour)_spike.GetComponent("DesktopRideKeyboard")).enabled = false;
             _input = _spike.GetComponent<DesktopRideInput>();
+            _look = Object.FindAnyObjectByType<Autohand.AutoHandPlayer>().headCamera.gameObject.AddComponent<HeadLook>();
             _input.enabled = true;
             _spike.Mount();
         }

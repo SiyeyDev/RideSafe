@@ -12,7 +12,8 @@ using RunMode = RideSafe.Encounters.RunMode;
 
 /// <summary>
 /// Crea M02_Ruta: el montaje de M02_Core (equipo de VR, bici, cargador) sobre la ciudad del recorrido de Daniel,
-/// con los cinco eventos del M2 en una sola pasada, en el orden de la calle: T1, T2, E1, E2, T3 (Charlie, 09-12).
+/// con los cinco eventos del M2 en dos recorridos (Esteban, 15-12): práctica P1, P2, P3 y, tras un salto, evaluación
+/// T1, T2. En el código, T1–T3 son las prácticas y E1–E2 las evaluaciones.
 /// Las poses salen de las marcas de la ciudad al generar; nada se coloca a mano. M02_Core sigue intacta con su
 /// ciudad y su tráfico. -executeMethod M02RouteBuild.CreateScene
 /// </summary>
@@ -31,6 +32,15 @@ public static class M02RouteBuild
     public const string E1JumpMark = "Salto_2_AntesDeT1";
     /// <summary>Metros antes de la espera donde se reaparece si el evento no tiene salto propio.</summary>
     public const float CheckpointBack = 60f;
+    /// <summary>Vídeos de cómo se hace (M2_P1…P3) y de la evaluación (M2_Evaluacion), cuando lleguen: con el nombre, se conectan solos.</summary>
+    public const string VideoFolder = "Assets/_Project/Module02/Art/Videos/";
+    /// <summary>Imagen provisional de las insignias: la roseta del M1.</summary>
+    public const string BadgePlaceholder = "Assets/_Project/UI/Icons/Award_Rosette.png";
+    /// <summary>
+    /// Las insignias de Cindy (PNG importado como Sprite, a color y llena): con el nombre, se conectan solas al regenerar.
+    /// El gris y la mitad los pinta <see cref="BadgeFill"/> con la misma imagen.
+    /// </summary>
+    public const string BadgeFolder = "Assets/_Project/Module02/Art/Badges/";
 
     public static void CreateScene()
     {
@@ -106,101 +116,147 @@ public static class M02RouteBuild
     }
 
     /// <summary>
-    /// Los cinco eventos. Esquina y salida de cada actor en el marco de su marca de conflicto: en el tramo A
-    /// coincide con el mundo; en el B (girado 90°) la x local apunta a −z y la z local a +x.
+    /// Los cinco eventos en dos recorridos que no comparten calle (Esteban, 15-12): la práctica P1 → P2 → salto 4 → P3,
+    /// con toda la retroalimentación, y la evaluación tras el salto 2, T1 → T2, solo con «Has chocado». Esquina y salida
+    /// de cada actor en el marco de su marca de conflicto: en el tramo A coincide con el mundo; en el B (girado 90°)
+    /// la x local apunta a −z y la z local a +x. En el código, T1–T3 son P1–P3 del documento y E1–E2 son T1–T2.
     /// </summary>
     private static void AddEncounters(MonoBehaviour vehicle, FreezeOverlay overlay, Transform garage, Transform t2Start,
         Transform t3Start, Transform e1Start, Transform e2Start)
     {
-        // T1: auto por el carril más cercano, viniendo por la izquierda de quien sale del garaje. El evento es la
-        // salida a la calle (GDD P1, paso 2): se congela si entra sin hueco, no antes (Charlie, 09-12: la acera no
-        // se juzga). El auto sale cuando el alumno llega a la acera y arranca a ~28 m del cruce.
+        // P1: auto por el carril más cercano, viniendo por la izquierda de quien sale del garaje. Dos esperas (GDD §7.2 y
+        // revisión del 14-12): parar antes del andén y, desde el punto de observación, esperar el hueco. El auto sale
+        // cuando el alumno llega a la acera y arranca a ~28 m del cruce.
         M02EncountersBuild.Spec t1 = M02EncountersBuild.Car("T1", RunMode.Training, SidewalkMark, ObservationMark,
             "P1_Actor_TraficoPorIzquierda", new Vector3(-3.3f, 0f, 0f), new Vector3(0f, 0f, 100f), 0.1f, 9f,
             new Vector2(7f, 13f), "PF_Car_Vesta");
         t1.MinGoDistance = 4f; // en la acera o en el punto de observación (3,4 m), no dentro del garaje (4,3 m)
         t1.StartOffset = 17f;
         t1.Voice = "T1";
-        t1.FreezePastConflictOnly = true; // la marca de conflicto es el punto de observación, en el borde de la calle
+        t1.Video = VideoFolder + "M2_P1.mp4";
+        t1.FreezePastConflictOnly = true;
+        // El punto de observación de Daniel está sobre el andén; el asfalto empieza 1 m después (x≈4,3, foto cenital):
+        // el auto solo congela con la bici ya en la calle, no en el cemento (Charlie, 09-12).
+        t1.FreezeLineOffset = 1f;
         t1.Feedback = M02EncountersBuild.Feedback("FB_T1_EnteredWithTraffic", "M2/T1/EnteredWithTraffic",
             "Saliste a la calle sin esperar a que pasara el auto que venía por la izquierda.",
-            "Desde el punto de observación, mira a la izquierda y espera un hueco antes de girar a la derecha al carril más cercano.",
-            "Desde el garaje la vista es incompleta: hasta que no ves la calle, no sabes quién viene.",
-            "Bien: te asomaste y esperaste a que pasara el auto antes de salir a la calle.");
+            "Bien: paraste antes del andén, te asomaste y esperaste a que pasara el auto antes de salir.");
+        t1.StopLines = new[]
+        {
+            new EncounterDirector.StopLine
+            {
+                Mark = SidewalkMark,
+                Feedback = M02EncountersBuild.Feedback("FB_T1_DidNotStopBeforeSidewalk", "M2/T1/DidNotStopBeforeSidewalk",
+                    "Cruzaste el andén sin detenerte.")
+            }
+        };
 
-        // T2: auto de frente que gira a la izquierda en la T sin semáforo y cruza el ciclocarril.
+        // P2: auto de frente que gira a la izquierda en la T sin semáforo y cruza el ciclocarril.
         M02EncountersBuild.Spec t2 = M02EncountersBuild.Car("T2", RunMode.Training, T2WaitMark, T2ConflictMark,
             "P2_Actor_AutoDeFrente", new Vector3(-6.4f, 0f, 0f), new Vector3(30f, 0f, 0f), 6f, 7f, new Vector2(4f, 12f), "PF_Car_Red");
         t2.Voice = "T2";
+        t2.Video = VideoFolder + "M2_P2.mp4";
         t2.Feedback = M02EncountersBuild.Feedback("FB_T2_EnteredTurningPath", "M2/T2/EnteredTurningPath",
             "Seguiste hacia el cruce mientras el auto de frente empezaba a girar hacia tu carril.",
-            "Al ver que sus ruedas giran y que frena, baja la velocidad y espera antes de su trayectoria hasta que pase la parte trasera.",
-            "Que el auto tenga que cederte no significa que te haya visto: lo que cuenta es lo que hace.",
             "Bien: viste que el auto iba a girar y esperaste antes de su trayectoria hasta que pasó la parte trasera.");
 
-        // T3: adulto tras el seto que cruza el paso escolar elevado. El menor llega con los NPC niños de Daniel.
+        // P3: adulto y menor tras el seto que cruzan el paso escolar elevado (GDD §7.2). shortcut: el menor es un peatón
+        // a escala hasta que Daniel tenga el modelo de niño; cambiar Companion y CompanionScale.
         M02EncountersBuild.Spec t3 = M02EncountersBuild.Walker("T3", RunMode.Training, "P3_Espera_AntesDeLaMeseta",
             "P3_Conflicto_CruceEscolarElevado", "P3_Actor_AdultoYMenorTrasSeto", new Vector3(9.25f, 0f, 0f),
             new Vector3(-24f, 0f, 0f), "PF_Person_Ch07");
+        t3.Companion = "PF_Person_Ch08";
+        t3.CompanionScale = 0.62f;
         t3.Voice = "T3";
+        t3.Video = VideoFolder + "M2_P3.mp4";
         t3.Feedback = M02EncountersBuild.Feedback("FB_T3_DidNotYield", "M2/T3/DidNotYieldToPedestrians",
-            "Seguiste hacia el cruce escolar cuando una persona ya iba a cruzar: habría tenido que frenar o apartarse por ti.",
-            "Baja la velocidad antes de la meseta, mira los dos accesos y detente antes de la cebra si alguien va a cruzar.",
-            "El seto tapa a quien se acerca: lo poco que se ve, un movimiento o una cabeza, es la pista para frenar a tiempo.",
+            "Seguiste hacia el cruce escolar cuando una persona ya iba a cruzar.",
             "Bien: bajaste la velocidad y te detuviste antes de la cebra para que la persona cruzara tranquila.");
 
-        // E1: compacto tras el muro que sale del comercio, cruza el ciclocarril y gira a su derecha.
+        // Evaluación T1: compacto tras el muro que sale del comercio, cruza el ciclocarril y gira a su derecha.
         M02EncountersBuild.Spec e1 = M02EncountersBuild.Car("E1", RunMode.Evaluation, "T1_Espera_AntesDelAcceso",
             "T1_Conflicto_SalidaComercial", "T1_Actor_AutoTrasElMuro", new Vector3(-3f, 0f, -1.8f), new Vector3(0f, 0f, 40f),
             4f, 4.5f, new Vector2(3f, 7f), "PF_Car_Fiat147");
 
-        // E2: adulto tras el quiosco que cruza la cebra del parque.
+        // Evaluación T2: adulto tras el quiosco que cruza la cebra del parque.
         M02EncountersBuild.Spec e2 = M02EncountersBuild.Walker("E2", RunMode.Evaluation, E2WaitMark, E2ConflictMark,
             "T2_Actor_AdultoTrasQuiosco", new Vector3(9.75f, 0f, 0f), new Vector3(-24f, 0f, 0f), "PF_Person_Ch22");
 
-        // Una sola pasada: cada evento actúa cuando el alumno llega a él. Su modo decide si explica o solo avisa.
-        EncounterDirector[] all =
+        EncounterDirector p1 = M02EncountersBuild.Add(t1, vehicle, overlay, garage);
+        EncounterDirector p2 = M02EncountersBuild.Add(t2, vehicle, overlay, t2Start);
+        EncounterDirector p3 = M02EncountersBuild.Add(t3, vehicle, overlay, t3Start);
+        EncounterDirector eval1 = M02EncountersBuild.Add(e1, vehicle, overlay, e1Start);
+        EncounterDirector eval2 = M02EncountersBuild.Add(e2, vehicle, overlay, e2Start);
+        EncounterDirector[] all = { p1, p2, p3, eval1, eval2 };
+
+        // Los saltos de Daniel separan los recorridos: tras P2, al salto 4 (antes de la zona escolar, pasado el parque);
+        // tras P3, aviso y al salto 2 (antes de T1). Así la práctica no pasa por el muro ni por el quiosco.
+        var jumps = new GameObject("RouteJumps").AddComponent<RouteJumps>();
+        M02InputSpikeBuild.Set(jumps, "_vehicleBehaviour", vehicle);
+        M02InputSpikeBuild.Set(jumps, "_presenter", overlay);
+        var jumpData = new SerializedObject(jumps);
+        SerializedProperty list = jumpData.FindProperty("_jumps");
+        list.arraySize = 2;
+        SetJump(list.GetArrayElementAtIndex(0), p2, t3Start, null, null, null, null);
+        SetJump(list.GetArrayElementAtIndex(1), p3, e1Start, "Módulo 2 · Evaluación", "Ahora, la evaluación",
+            "Llega al destino y maneja con seguridad lo que encuentres en el camino.", "Empezar");
+        jumpData.ApplyModifiedPropertiesWithoutUndo();
+
+        var arrows = new GameObject("RouteArrows").AddComponent<RouteArrows>();
+        M02InputSpikeBuild.SetArray(arrows, "_events", all);
+
+        AddModuleClose(vehicle, overlay, all, garage, jumps, new[] { eval1, eval2 }, new[]
         {
-            M02EncountersBuild.Add(t1, vehicle, overlay, garage),
-            M02EncountersBuild.Add(t2, vehicle, overlay, t2Start),
-            M02EncountersBuild.Add(e1, vehicle, overlay, e1Start),
-            M02EncountersBuild.Add(e2, vehicle, overlay, e2Start),
-            M02EncountersBuild.Add(t3, vehicle, overlay, t3Start)
-        };
-        AddModuleClose(vehicle, overlay, all, garage, e1: all[2], e2: all[3], last: all[4]);
+            ("Mirar antes de cruzar una salida", "M2_Insignia_MirarSalida", p1, eval1),
+            ("Prever al auto que gira", "M2_Insignia_AutoQueGira", p2, eval1),
+            ("Ceder al peatón", "M2_Insignia_CederPeaton", p3, eval2)
+        });
+    }
+
+    private static void SetJump(SerializedProperty jump, EncounterDirector after, Transform to, string tag, string title,
+        string body, string button)
+    {
+        jump.FindPropertyRelative("After").objectReferenceValue = after;
+        jump.FindPropertyRelative("To").objectReferenceValue = to;
+        jump.FindPropertyRelative("NoticeTag").stringValue = tag ?? string.Empty;
+        jump.FindPropertyRelative("NoticeTitle").stringValue = title ?? string.Empty;
+        jump.FindPropertyRelative("NoticeBody").stringValue = body ?? string.Empty;
+        jump.FindPropertyRelative("NoticeButton").stringValue = button ?? string.Empty;
     }
 
     /// <summary>
-    /// Cierre del módulo tras el último evento (T3): resumen de la evaluación por conducta crítica (narrativa v2.5
-    /// §5.11: E1 demuestra M2-C1…C3 y E2 M2-C4; cuenta el primer intento) y, si no aprueba, repetir el módulo.
+    /// Cierre tras el último evento de la evaluación, como el M1 (Charlie, 15-12): insignias → vídeo de T1 y T2 →
+    /// aprobó o no. Aprueba si T1 y T2 salen bien al primer intento (GDD §7.2). Tres insignias, cada una con una
+    /// práctica y la evaluación parecida (Esteban, 15-12).
     /// </summary>
     private static void AddModuleClose(MonoBehaviour vehicle, FreezeOverlay overlay, EncounterDirector[] all, Transform restart,
-        EncounterDirector e1, EncounterDirector e2, EncounterDirector last)
+        RouteJumps jumps, EncounterDirector[] evaluation,
+        (string name, string image, EncounterDirector practice, EncounterDirector eval)[] badges)
     {
         var close = new GameObject("ModuleClose").AddComponent<ModuleClose>();
         M02InputSpikeBuild.Set(close, "_vehicleBehaviour", vehicle);
         M02InputSpikeBuild.Set(close, "_presenter", overlay);
-        M02InputSpikeBuild.Set(close, "_last", last);
+        M02InputSpikeBuild.Set(close, "_last", evaluation[evaluation.Length - 1]);
         M02InputSpikeBuild.Set(close, "_restart", restart);
+        M02InputSpikeBuild.Set(close, "_jumps", jumps);
         M02InputSpikeBuild.SetArray(close, "_all", all);
-        const string missedE1 = "en la salida comercial no esperaste a que el auto saliera del acceso";
-        const string missedE2 = "en la cebra del parque no le cediste el paso al peatón";
-        (string name, EncounterDirector source, string missed)[] criteria =
-        {
-            ("Margen para frenar · salida comercial", e1, missedE1),
-            ("Ver lo que tapa el muro · salida comercial", e1, missedE1),
-            ("Prever la trayectoria del auto · salida comercial", e1, missedE1),
-            ("Ceder al peatón · cebra del parque", e2, missedE2)
-        };
+        M02InputSpikeBuild.SetArray(close, "_evaluation", evaluation);
         var data = new SerializedObject(close);
-        SerializedProperty list = data.FindProperty("_criteria");
-        list.arraySize = criteria.Length;
-        for (int i = 0; i < criteria.Length; i++)
+        var video = AssetDatabase.LoadAssetAtPath<UnityEngine.Video.VideoClip>(VideoFolder + "M2_Evaluacion.mp4");
+        if (video != null)
+            data.FindProperty("_evaluationVideo").objectReferenceValue = video;
+        // Mientras no llegue la de Cindy (BadgeFolder + nombre + .png), la roseta del M1.
+        var placeholder = AssetDatabase.LoadAssetAtPath<Sprite>(BadgePlaceholder);
+        SerializedProperty list = data.FindProperty("_badges");
+        list.arraySize = badges.Length;
+        for (int i = 0; i < badges.Length; i++)
         {
             SerializedProperty item = list.GetArrayElementAtIndex(i);
-            item.FindPropertyRelative("Name").stringValue = criteria[i].name;
-            item.FindPropertyRelative("Source").objectReferenceValue = criteria[i].source;
-            item.FindPropertyRelative("Missed").stringValue = criteria[i].missed;
+            item.FindPropertyRelative("Name").stringValue = badges[i].name;
+            item.FindPropertyRelative("Image").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Sprite>(BadgeFolder + badges[i].image + ".png") ?? placeholder;
+            item.FindPropertyRelative("Practice").objectReferenceValue = badges[i].practice;
+            item.FindPropertyRelative("Evaluation").objectReferenceValue = badges[i].eval;
         }
         data.ApplyModifiedPropertiesWithoutUndo();
     }

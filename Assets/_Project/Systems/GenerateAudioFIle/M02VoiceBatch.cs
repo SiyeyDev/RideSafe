@@ -24,33 +24,37 @@ public static class M02VoiceBatch
     private const string UrlStart = "https://api.elevenlabs.io/v1/text-to-speech/";
     private const string UrlEnd = "/with-timestamps";
 
-    /// <summary>(nombre del clip y del término M2/…, español, inglés). El español es el de las tarjetas.</summary>
+    /// <summary>
+    /// (nombre del clip y del término M2/…, español, inglés). Desde el 15-12 (Esteban) la voz de un fallo de práctica es
+    /// una sola para P1–P3; lo que cambia por evento es el texto de la tarjeta y su vídeo. En la evaluación solo
+    /// «Has chocado».
+    /// </summary>
     public static readonly (string Name, string Es, string En)[] Lines =
     {
-        ("T1_Feedback",
-            "Saliste a la calle sin esperar a que pasara el auto que venía por la izquierda. Desde el punto de observación, mira a la izquierda y espera un hueco antes de girar a la derecha al carril más cercano. Desde el garaje la vista es incompleta: hasta que no ves la calle, no sabes quién viene.",
-            "You rode out into the street without waiting for the car coming from your left to pass. From the observation point, look left and wait for a gap before turning right into the nearest lane. From the garage your view is incomplete: until you can see the street, you don't know who is coming."),
+        ("Practice_Failed",
+            "Este intento no salió bien. Lee lo que pasó y mira el video para ver cómo hacerlo antes de intentarlo de nuevo.",
+            "That attempt didn't go well. Read what happened and watch the video to see how to do it before you try again."),
         ("T1_WellDone",
-            "Bien: te asomaste y esperaste a que pasara el auto antes de salir a la calle.",
-            "Well done: you looked out and waited for the car to pass before riding into the street."),
-        ("T2_Feedback",
-            "Seguiste hacia el cruce mientras el auto de frente empezaba a girar hacia tu carril. Al ver que sus ruedas giran y que frena, baja la velocidad y espera antes de su trayectoria hasta que pase la parte trasera. Que el auto tenga que cederte no significa que te haya visto: lo que cuenta es lo que hace.",
-            "You kept going toward the junction while the oncoming car was starting to turn across your lane. When you see its wheels turn and it slows down, reduce your speed and wait before its path until its rear has passed. The car having to give way doesn't mean the driver has seen you: what counts is what it does."),
+            "Bien: paraste antes del andén, te asomaste y esperaste a que pasara el auto antes de salir.",
+            "Well done: you stopped before the sidewalk, looked out and waited for the car to pass before riding out."),
         ("T2_WellDone",
             "Bien: viste que el auto iba a girar y esperaste antes de su trayectoria hasta que pasó la parte trasera.",
             "Well done: you saw the car was going to turn and waited before its path until its rear had passed."),
-        ("T3_Feedback",
-            "Seguiste hacia el cruce escolar cuando una persona ya iba a cruzar: habría tenido que frenar o apartarse por ti. Baja la velocidad antes de la meseta, mira los dos accesos y detente antes de la cebra si alguien va a cruzar. El seto tapa a quien se acerca: lo poco que se ve, un movimiento o una cabeza, es la pista para frenar a tiempo.",
-            "You kept going toward the school crossing when a person was about to cross: they would have had to stop or step aside for you. Slow down before the raised crossing, check both approaches and stop before the zebra if someone is going to cross. The hedge hides whoever is approaching: the little you can see, a movement or a head, is your cue to brake in time."),
         ("T3_WellDone",
             "Bien: bajaste la velocidad y te detuviste antes de la cebra para que la persona cruzara tranquila.",
             "Well done: you slowed down and stopped before the zebra so the person could cross calmly."),
-        ("Accident", "Has tenido un accidente.", "You've had an accident."),
+        ("Evaluation_Start",
+            "Ahora, la evaluación. Llega al destino y maneja con seguridad lo que encuentres en el camino.",
+            "Now, the assessment. Reach your destination and safely handle whatever you find on the way."),
+        ("Crashed", "Has chocado.", "You crashed."),
         ("Module_Failed",
-            "Intentémoslo de nuevo. No superaste la evaluación. Repite el módulo desde el garaje y aplica lo que practicaste.",
-            "Let's try again. You didn't pass the assessment. Repeat the module from the garage and apply what you practised."),
-        ("Module_Passed", "¡Felicitaciones! Completaste el módulo 2.", "Congratulations! You completed Module 2."),
+            "No aprobaste. Repite el módulo desde el garaje y aplica lo que practicaste.",
+            "You didn't pass. Repeat the module from the garage and apply what you practised."),
+        ("Module_Passed", "¡Felicitaciones, aprobaste el módulo 2!", "Congratulations, you passed Module 2!"),
     };
+
+    /// <summary>Términos y clips que ya no se usan (15-12: la explicación larga pasó al vídeo).</summary>
+    private static readonly string[] Retired = { "T1_Feedback", "T2_Feedback", "T3_Feedback", "Accident" };
 
     private static readonly (string Language, string VoiceId)[] Languages =
     {
@@ -81,9 +85,19 @@ public static class M02VoiceBatch
             term.Languages[data.GetLanguageIndex("Español")] = es;
             term.Languages[data.GetLanguageIndex("English")] = en;
         }
+        foreach (string name in Retired)
+        {
+            data.RemoveTerm("M2/" + name);
+            foreach ((string language, _) in Languages)
+                foreach (string extension in new[] { ".mp3", ".json" })
+                    AssetDatabase.DeleteAsset(Folder + "/" + language + "/" + name + extension);
+        }
         data.UpdateDictionary(true);
         EditorUtility.SetDirty(asset);
         AssetDatabase.SaveAssets();
+
+        // RIDESAFE_M2_VOICES="A,B": solo esas locuciones (las demás ya están y no cambian). Sin él, todas.
+        string only = System.Environment.GetEnvironmentVariable("RIDESAFE_M2_VOICES");
 
         int hechos = 0, fallos = 0;
         foreach ((string language, string voiceId) in Languages)
@@ -94,6 +108,8 @@ public static class M02VoiceBatch
             var generator = new GenerateAudio(folder, true, true, new VoiceSettings());
             foreach ((string name, _, _) in Lines)
             {
+                if (!string.IsNullOrEmpty(only) && System.Array.IndexOf(only.Split(','), name) < 0)
+                    continue;
                 string text = data.GetTermData("M2/" + name).Languages[idx];
                 yield return EditorCoroutineUtility.StartCoroutineOwnerless(generator.Generate(UrlStart + voiceId + UrlEnd, text, name));
                 bool ok = File.Exists(folder + "/" + name + ".mp3");

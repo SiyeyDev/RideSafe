@@ -1,7 +1,12 @@
 # RideSafe — estado del proyecto
 
 > Documento vivo. Se actualiza a medida que avanza el trabajo.
-> Última actualización: 2026-12-09 (tarde) — **módulo 2: los cinco eventos en una sola pasada de corrido, en el orden
+> Última actualización: 2026-12-16 — **módulo 2 en dos recorridos (Esteban, 15-12)**: práctica P1 → P3 con todas las
+> ayudas y evaluación T1 → T2 sin retroalimentación hasta el final; cierre con **3 insignias** (gris / media / llena),
+> vídeo de la evaluación y aprobó o no. **Cindy: el encargo de las insignias está en §11, «2026-12-15», apartado
+> «Insignias del M2 — encargo para Cindy».** Antes, 2026-12-14 — módulo 1, reunión del 09-12 (§11). Todo entra a
+> `dev` junto con lo de Daniel del 16-12 (§3).
+> Antes, 2026-12-09 (tarde) — **módulo 2: los cinco eventos en una sola pasada de corrido, en el orden
 > de la calle (T1 → T2 → E1 → E2 → T3), y T1 se juzga al salir a la calle** (apuntes de Charlie, §11).
 > Antes, 2026-12-09 — los cinco eventos en dos pasadas sobre la ciudad de Daniel (`M02_Ruta`).
 > Antes, 2026-12-08 — **módulo 2: la e-bike se conduce por la ciudad de Daniel** en
@@ -87,6 +92,10 @@ Spec y plan del módulo 1 (borrados el 2026-10-27; lo que importa está en §12,
 ---
 
 ## 3. Ramas y estado de git
+
+- **2026-12-16:** `fix/m1-reunion-12-09` (M1 de la reunión del 09-12 y M2 en dos recorridos, con `feat/m2-eventos`
+  dentro) fusionada con `origin/dev` (Daniel: `e920bf3c` y `4c052d94`, módulos 2, 3 y 4) y llevada a `dev` con
+  `--no-ff`. `main` sigue sin tocar (decisión pendiente de Charlie). Churn del Editor (atlas SDF) en un stash.
 
 - **`main`** — rama compartida. Cindy trabaja aquí. Va por detrás: su punta (`ffcc058`) es
   ancestro de `dev`.
@@ -1250,6 +1259,84 @@ entidad sirve a los dos. Por eso ambos perfiles pueden apuntar a las mismas 3 zo
 ---
 
 ## 11. Bitácora
+
+### 2026-12-15 — módulo 2: dos recorridos, retroalimentación corta e insignias (Esteban, reunión del 15-12)
+
+Plan completo y decisiones: `Docs/Plan_M2_MinutoAMinuto_2026-12-14.md` (tabla «Montado el 15-12»). Fuentes: minuto a
+minuto del 14-12 (PDF pp. 96–111 y vídeo de Daniel, en `Downloads/Ridesafe - Semana 14 Dic`), GDD v2.5 §7.2 y
+narrativa v2.5 §5. **En el código, T1–T3 son P1–P3 del documento (práctica) y E1–E2 son T1–T2 (evaluación).**
+
+**Recorridos.** Dos, distintos, con las marcas de Daniel en `Assets/_Project/Scene/Prueba city/Modulo 2 prueba.unity`
+(la ciudad que carga `M02_Ruta`; `M02CityProbe.CityPath`):
+- **Práctica, P1 → P2 → P3**, con todas las ayudas. Tras P2, fundido a negro y salto 4 (antes de la zona escolar), para
+  no pasar por los eventos de la evaluación. P1 vuelve a tener dos esperas: parar antes del andén
+  (`FB_T1_DidNotStopBeforeSidewalk`, «Cruzaste el andén sin detenerte») y asomarse hasta que pase el auto. P3 lleva un
+  adulto y un menor (provisional: otro peatón a escala 0,62, hasta que Daniel haga el niño).
+- **Evaluación, T1 → T2**, natural. Tras P3, aviso «Ahora, la evaluación» (voz `Evaluation_Start`), fundido y salto 2
+  (antes de T1). `RouteJumps` hace los saltos; `RouteArrows` apaga las flechas guía de Daniel a 45 m del evento activo.
+
+**Fallo en la práctica** (solo cambian el texto del popup y el vídeo; Esteban: «qué debía hacer y por qué es para el
+vídeo»): tarjeta con **solo lo que hizo** (`EncounterFeedbackSO.WhatYouDid`; se quitaron `WhatToDo` y `Why`) → voz
+genérica `Practice_Failed` («Este intento no salió bien. Lee lo que pasó y mira el vídeo para ver cómo hacerlo antes de
+intentarlo de nuevo.») → vídeo del evento (sin saltar, como el M1) → checkpoint antes del evento. Los vídeos van en
+`Assets/_Project/Module02/Art/Videos/` como `M2_P1.mp4`, `M2_P2.mp4`, `M2_P3.mp4` y `M2_Evaluacion.mp4`: con ese nombre
+se conectan solos al regenerar (`M02RouteBuild.VideoFolder`). Sin vídeo, «Video provisional» del M1 y sigue a los 4 s.
+
+**Choque en la evaluación:** solo «Has chocado» (voz `Crashed`) y vuelve al checkpoint antes del evento, que se repite.
+Ojo: el GDD pide una variante nueva y no un bucle; se hizo como pidió Esteban y quedó anotado en el plan.
+
+**Cierre (`ModuleClose`), como el M1:** insignias → un solo vídeo de T1 y T2 → «¡Felicitaciones, aprobaste!» o «No
+aprobaste» (repite el módulo desde el garaje). Aprueba si T1 y T2 salen bien al primer intento.
+
+#### Insignias del M2 — encargo para Cindy
+
+Acordado con Esteban el 15-12. **Son 3.** Cada una junta una situación de la práctica con la parecida de la evaluación,
+y cuenta el **primer intento** de cada evento:
+
+| # | Insignia (texto en la tarjeta) | Práctica | Evaluación | Archivo que se espera |
+|---|---|---|---|---|
+| 1 | Mirar antes de cruzar una salida | P1 (salir del garaje) | T1 (auto que sale de un acceso) | `M2_Insignia_MirarSalida.png` |
+| 2 | Prever al auto que gira | P2 (auto que gira a la izquierda en la T) | T1 | `M2_Insignia_AutoQueGira.png` |
+| 3 | Ceder al peatón | P3 (cruce escolar: adulto y niño) | T2 (cebra del parque) | `M2_Insignia_CederPeaton.png` |
+
+Estado de cada una: **gris** si no salió bien ninguna de las dos, **media** (llena hasta la mitad, de abajo arriba) si
+salió bien una, **llena** si salieron bien las dos. T1 cuenta en dos insignias.
+
+Qué hay que entregar: **una sola imagen por insignia, a color y completa** (PNG cuadrado con fondo transparente, p. ej.
+512×512, importado como *Sprite (2D and UI)*). El gris y la mitad no se dibujan aparte: `BadgeFill.Apply` pinta la misma
+imagen en gris de base y encima una copia a color recortada de abajo arriba (`Image.Type.Filled`, vertical). Cómo se
+conecta: dejar los tres PNG en `Assets/_Project/Module02/Art/Badges/` con esos nombres y regenerar la escena
+(`M02RouteBuild.CreateScene`): se enganchan solos (`M02RouteBuild.BadgeFolder`). Mientras falten, sale la roseta del M1
+(`Assets/_Project/UI/Icons/Award_Rosette.png`). No poner las imágenes a mano en el Inspector de `M02_Ruta`: la escena se
+regenera y se pierden.
+
+El panel hoy es el de las tarjetas de EPP del M1 (`FreezeOverlay.ShowBadges` → `SetCards`; imagen en
+`ItemCard.PictureImage`), con su ✓ / – en la esquina. Le sobra una franja gris vacía abajo, heredada del panel del M1:
+el rediseño del panel también es de Cindy. Captura: `Docs/verification/module02/ui_insignias.jpg` (no va a git).
+
+**Voces nuevas** (ES Daniela, EN Alice; `M02VoiceBatch`, términos I2 `M2/…`): `Practice_Failed`, `Evaluation_Start`,
+`Crashed`, `Module_Passed`, `Module_Failed` y los «Bien» más cortos. Se borraron `T1/T2/T3_Feedback` y `Accident`.
+
+**De paso:** Daniel metió el guardabarros de la e-bike dentro del tenedor (f9ba0230) y `M02InputSpikeBuild.AddBike`
+fallaba; ahora lo acepta en los dos sitios.
+
+**Pruebas:** PlayMode `Module02RouteTests` 18/18; EditMode Encounters + Module02 93/93 (nueva `BadgeFillTests`).
+Demos regrabadas: `Docs/verification/RideSafe_M2_recorrido_2026-12-15.mp4` (5:45, con errores: insignias media / llena
+/ media y repite) y `RideSafe_M2_sin_errores_2026-12-15.mp4` (5:10, aprueba). Visto en el vídeo: en el fundido de los
+saltos se sigue viendo el manubrio (el velo va a 0,8 m, detrás de la interfaz).
+
+**Pendiente de otros:** Daniel (caneca de P1 en (4,73; 25,58), buzón de T1, señales, semáforos, STOP, el niño de P3);
+Cindy (las 3 insignias y el panel); vídeos de P1–P3 y de la evaluación; Esteban (confirmar el reparto de recorridos por
+saltos, que T1 cuente en dos insignias y el reintento de la evaluación frente al GDD).
+
+### 2026-12-14 — módulo 1: reunión del 09-12
+
+Plan y estado tarea por tarea: `Docs/Plan_Reunion_2026-12-09.md` (lote `Module01Meeting1209`). Lo principal: «USA» en
+la selección de país, mesa de la entrada sin huecos por vehículo, teléfono de pie con soporte, botón de la calificación
+por encima de la mesa, nuevo orden al cerrar cada sección (enviar → vídeo → puntaje → aprobó o no, también en el
+vehículo), puntaje en porcentaje bajo «¡Felicitaciones!», aros más bajos y todos a la vez, ecos en la segunda llanta y
+luz, el display de la patineta de Daniel en el podio. Pruebas: EditMode M1 691/692 (1 inconcluso de siempre), PlayMode
+M1 6/6 y las 3 demos regrabadas (`Docs/verification/RideSafe_M1_*_2026-12-14.mp4`).
 
 ### 2026-12-09 (tarde) — módulo 2: una sola pasada de corrido y T1 al salir a la calle
 

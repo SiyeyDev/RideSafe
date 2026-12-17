@@ -37,6 +37,8 @@ namespace RideSafe.Encounters
         /// </summary>
         private const float AutoCloseSeconds = 10f;
         private const float AfterVoiceSeconds = 1f;
+        /// <summary>Sin vídeo todavía: lo que se deja leer el aviso de vídeo provisional.</summary>
+        private const float PendingVideoSeconds = 4f;
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         /// <summary>Una tarjeta del M1 copiada: sus textos y su botón.</summary>
@@ -63,6 +65,16 @@ namespace RideSafe.Encounters
         [SerializeField] private TMP_Text _summaryButtonLabel;
         [SerializeField] private TMP_Text _summaryHint;
 
+        [Header("Vídeo (el panel de explicación del M1)")]
+        [SerializeField] private GameObject _videoPanel;
+        [SerializeField] private ExplanationView _videoView;
+        [SerializeField] private TMP_Text _videoTag;
+        [SerializeField] private TMP_Text _videoCaption;
+        [SerializeField] private TMP_Text _videoHint;
+        [SerializeField] private UnityEngine.Video.VideoPlayer _videoPlayer;
+        [Tooltip("Sin clip, como el M1 (M1/VideoPlaceholder).")]
+        [SerializeField] private string _videoPending = "Video provisional. El contenido educativo final está pendiente.";
+
         /// <summary>Una locución: el nombre de su término M2/… y su audio en cada idioma.</summary>
         [System.Serializable]
         public class Voice
@@ -85,7 +97,6 @@ namespace RideSafe.Encounters
         [SerializeField] private string _practiceTag = "Módulo 2 · Práctica";
         [SerializeField] private string _evaluationTag = "Módulo 2 · Evaluación";
         [SerializeField] private string _retryTitle = "Intentémoslo de nuevo";
-        [SerializeField] private string _retryButton = "Intentar de nuevo";
         [SerializeField] private string _continueButton = "Continuar";
         [SerializeField] private string _brakesHint = "Suelta y mantén los dos frenos para continuar";
 
@@ -93,13 +104,28 @@ namespace RideSafe.Encounters
         private IRideVehicle _vehicle;
         private Card _current;
         private GameObject _currentRoot;
-        private List<ComparisonEntry> _summaryRows = new List<ComparisonEntry>();
         private float _shown;
         private float _held;
         private float _confirmUntil;
         private float _readUntil;
         private bool _brakesArmed;
         private float _autoCloseAt;
+        private float _black;
+        private bool _videoPlaying;
+        private string _videoTitle;
+        private List<Badge> _badges = new List<Badge>();
+
+        /// <summary>Una insignia del cierre: <see cref="Fill"/> 0, ½ o 1 (práctica y evaluación parecidas, Esteban 15-12).</summary>
+        public struct Badge
+        {
+            public string Name;
+            public Sprite Image;
+            public float Fill;
+        }
+
+        /// <summary>Fundido a negro para los saltos entre recorridos (sin teletransporte a la vista).</summary>
+        public bool Blackout { get; set; }
+        public bool BlackedOut => _black >= 1f;
 
         public bool Visible { get; private set; }
         public bool ConfirmPressed { get; private set; }
@@ -113,6 +139,8 @@ namespace RideSafe.Encounters
             {
                 if (_summary.activeInHierarchy)
                     return string.Join("\n", SummaryLines());
+                if (_videoPanel != null && _videoPanel.activeInHierarchy)
+                    return _videoTitle + "\n" + _videoCaption.text;
                 if (_current != null && _current.Root.activeInHierarchy)
                     return _current.Title.text + "\n" + (_current.Body.gameObject.activeSelf ? _current.Body.text : string.Empty);
                 return _confirmation.activeInHierarchy ? _confirmationText.text : string.Empty;
@@ -132,26 +160,84 @@ namespace RideSafe.Encounters
             _summary.SetActive(false);
             _summaryButton.onClick.AddListener(Confirm);
             _confirmation.SetActive(false);
+            if (_videoPanel != null)
+                _videoPanel.SetActive(false);
+            if (_videoPlayer != null)
+            {
+                _videoPlayer.targetTexture = new RenderTexture(1280, 720, 0) { name = "M2_Video" };
+                _videoPlayer.loopPointReached += _ => VideoFinished();
+                _videoPlayer.errorReceived += (_, message) => { Debug.LogError("[Encounters] Vídeo: " + message); VideoFinished(); };
+            }
             Apply(0f);
         }
 
-        public void ShowTrainingFeedback(string whatYouDid, string whatToDo, string why) =>
-            Show(MinReadFeedback, _feedback, _practiceTag, _retryTitle,
-                whatYouDid + "\n\n<b>Qué debías hacer:</b> " + whatToDo + "\n\n<b>Por qué:</b> " + why, _retryButton);
+        public void ShowTrainingFeedback(string whatYouDid) =>
+            Show(MinReadFeedback, _feedback, _practiceTag, _retryTitle, whatYouDid, _continueButton);
 
         public void ShowAccident(string message) => Show(MinReadAccident, _accident, _evaluationTag, message, null, _continueButton);
 
+        /// <summary>Un aviso con la tarjeta de la práctica (p. ej. el paso a la evaluación).</summary>
+        public void ShowNotice(string tag, string title, string body, string button) =>
+            Show(MinReadAccident, _feedback, tag, title, body, button);
+
         /// <summary>
-        /// Resumen de la evaluación con el panel «Mi elección» del M1: una fila por conducta crítica con su icono y
-        /// la palabra de su estado (Correcto / Incorrecto, las del M1).
+        /// El panel de vídeo del M1. Con clip no se puede saltar (como en el M1) y se cierra solo al terminar; sin clip
+        /// (aún en producción) sale el aviso de vídeo provisional y se cierra a los pocos segundos. El título va en la
+        /// etiqueta de la pantalla.
         /// </summary>
-        public void ShowSummary(string title, string note, IList<ComparisonEntry> rows, string button)
+        public void ShowVideo(string title, UnityEngine.Video.VideoClip clip)
         {
-            _summaryRows = new List<ComparisonEntry>(rows);
+            _current = null;
+            _videoTitle = title;
+            Show(MinReadAccident, _videoPanel);
+            _videoTag.text = title;
+            _videoHint.text = _brakesHint;
+            _videoCaption.text = clip == null ? _videoPending : string.Empty;
+            _videoView.SetVideoProgress(0f);
+            _videoPlaying = clip != null && _videoPlayer != null;
+            _videoView.SetPlaying(_videoPlaying);
+            _videoView.SetContinueEnabled(!_videoPlaying);
+            if (!_videoPlaying)
+            {
+                _autoCloseAt = Time.unscaledTime + PendingVideoSeconds;
+                return;
+            }
+            _readUntil = _autoCloseAt = float.PositiveInfinity; // como en el M1: el vídeo no se salta
+            _videoView.ShowVideo(_videoPlayer.targetTexture);
+            _videoPlayer.clip = clip;
+            _videoPlayer.time = 0;
+            _videoPlayer.Play();
+        }
+
+        private void VideoFinished()
+        {
+            if (!_videoPlaying)
+                return;
+            _videoPlaying = false;
+            _videoView.SetPlaying(false);
+            _videoView.SetContinueEnabled(true);
+            _readUntil = Time.unscaledTime;
+            _autoCloseAt = Time.unscaledTime + AfterVoiceSeconds;
+        }
+
+        /// <summary>
+        /// Las insignias del cierre con las tarjetas de EPP del M1: cada una con su imagen, en gris lo que falta y en
+        /// color lo logrado, llenándose de abajo arriba por mitades. Las imágenes finales las pone Cindy.
+        /// </summary>
+        public void ShowBadges(string title, IList<Badge> badges, string button)
+        {
+            _badges = new List<Badge>(badges);
             _current = null;
             Show(MinReadSummary, _summary);
-            _summary.SetActive(true); // como en el M1: primero se muestra y luego se llena; apagado, la lista mide 0
-            _summaryView.SetSingleList(title, note, rows);
+            _summary.SetActive(true);
+            var entries = new List<ComparisonEntry>();
+            foreach (Badge badge in badges)
+                entries.Add(new ComparisonEntry(badge.Fill >= 1f ? ItemStatus.Selected
+                    : badge.Fill > 0f ? ItemStatus.ConditionDependent : ItemStatus.NotSuited, badge.Name) { Image = badge.Image });
+            _summaryView.SetCards(title, null, entries);
+            CardGrid grid = _summary.GetComponentInChildren<CardGrid>(true);
+            for (int i = 0; grid != null && i < grid.Cards.Count && i < badges.Count; i++)
+                BadgeFill.Apply(grid.Cards[i].PictureImage, badges[i].Fill);
             _summaryButtonLabel.text = button;
             _summaryHint.text = _brakesHint;
         }
@@ -171,8 +257,8 @@ namespace RideSafe.Encounters
 
         private IEnumerable<string> SummaryLines()
         {
-            foreach (ComparisonEntry entry in _summaryRows)
-                yield return (entry.Status == ItemStatus.Selected ? "OK " : "NO ") + entry.Title;
+            foreach (Badge badge in _badges)
+                yield return (badge.Fill >= 1f ? "LLENA " : badge.Fill > 0f ? "MEDIA " : "VACIA ") + badge.Name;
         }
 
         public void Speak(string voice)
@@ -205,6 +291,11 @@ namespace RideSafe.Encounters
         {
             if (_voice != null)
                 _voice.Stop();
+            if (_videoPlayer != null)
+                _videoPlayer.Stop();
+            _videoPlaying = false;
+            if (_currentRoot == _summary)
+                _badges.Clear();
             if (_currentRoot != null)
                 _currentRoot.SetActive(false);
             Visible = false;
@@ -254,7 +345,10 @@ namespace RideSafe.Encounters
             if (Confirming && Time.unscaledTime >= _confirmUntil)
                 Confirming = false;
             _shown = Mathf.MoveTowards(_shown, Visible ? 1f : 0f, dt / FadeSeconds);
+            _black = Mathf.MoveTowards(_black, Blackout ? 1f : 0f, dt / FadeSeconds);
             Apply(_shown);
+            if (_videoPlaying && _videoPlayer.length > 0)
+                _videoView.SetVideoProgress((float)(_videoPlayer.time / _videoPlayer.length));
             if (!Visible || _shown < 1f)
                 return;
             bool brakes = _vehicle != null && _vehicle.FrontBrake >= BrakeHeld && _vehicle.RearBrake >= BrakeHeld;
@@ -267,9 +361,10 @@ namespace RideSafe.Encounters
 
         private void Apply(float amount)
         {
-            _veil.enabled = amount > 0f;
+            _veil.enabled = amount > 0f || _black > 0f;
             _veil.GetPropertyBlock(_properties);
-            _properties.SetColor(ColorId, new Color(0.45f, 0.45f, 0.45f, GrayAlpha * amount));
+            // El fundido de los saltos gana al gris: es negro y opaco.
+            _properties.SetColor(ColorId, _black > 0f ? new Color(0f, 0f, 0f, _black) : new Color(0.45f, 0.45f, 0.45f, GrayAlpha * amount));
             _veil.SetPropertyBlock(_properties);
             if (_currentRoot != null)
                 _currentRoot.SetActive(Visible); // la tarjeta está desde el primer instante; el velo funde detrás

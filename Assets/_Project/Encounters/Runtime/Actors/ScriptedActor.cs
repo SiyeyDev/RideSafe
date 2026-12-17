@@ -24,8 +24,7 @@ namespace RideSafe.Encounters
         private float _distance;
         private float _targetSpeed;
         private GameObject _body;
-        private Animator _animator;
-        private bool _animates;
+        private readonly System.Collections.Generic.List<Animator> _animators = new System.Collections.Generic.List<Animator>();
 
         public bool Moving { get; private set; }
         public float Length => _cumulative.Length > 0 ? _cumulative[_cumulative.Length - 1] : 0f;
@@ -39,12 +38,17 @@ namespace RideSafe.Encounters
         public event Action Finished;
 
         /// <summary>El modelo se instancia apagado y sin sus scripts: es solo el cuerpo (y su Animator).</summary>
-        public void Configure(Vector3[] path, float speed, GameObject model)
+        /// <param name="companion">Otro cuerpo que va con él, a <paramref name="companionOffset"/> y escala <paramref name="companionScale"/>
+        /// (P3: el menor junto al adulto, GDD §7.2).</param>
+        public void Configure(Vector3[] path, float speed, GameObject model, GameObject companion = null,
+            Vector3 companionOffset = default, float companionScale = 1f)
         {
             _path = path;
             _speed = _targetSpeed = speed;
             if (model != null)
-                AddBody(model);
+                AddBody(model, Vector3.zero, 1f);
+            if (companion != null)
+                AddBody(companion, companionOffset, companionScale);
             ResetToStart();
         }
 
@@ -127,8 +131,8 @@ namespace RideSafe.Encounters
 
         private void Animate()
         {
-            if (_animates)
-                _animator.SetFloat(SpeedId, Moving ? _speed : 0f);
+            foreach (Animator animator in _animators)
+                animator.SetFloat(SpeedId, Moving ? _speed : 0f);
         }
 
         private void BuildDistances()
@@ -171,26 +175,28 @@ namespace RideSafe.Encounters
             return i;
         }
 
-        private void AddBody(GameObject model)
+        /// <summary>Todos los cuerpos van en un solo «Body», que se apaga al terminar el recorrido.</summary>
+        private void AddBody(GameObject model, Vector3 offset, float scale)
         {
-            var holder = new GameObject("Body");
+            GameObject holder = _body != null ? _body : new GameObject("Body");
             holder.SetActive(false);
             holder.transform.SetParent(transform, false);
             GameObject body = Instantiate(model, holder.transform);
-            body.transform.localPosition = Vector3.zero;
+            body.transform.localPosition = offset;
             body.transform.localRotation = Quaternion.identity;
+            body.transform.localScale = Vector3.one * scale;
             foreach (MonoBehaviour script in body.GetComponentsInChildren<MonoBehaviour>(true))
                 DestroyImmediate(script); // inmediato: con Destroy, al activar el cuerpo en este mismo cuadro ya correrían su Awake
             foreach (Rigidbody rigidbody in body.GetComponentsInChildren<Rigidbody>(true))
                 rigidbody.isKinematic = true;
             holder.SetActive(true);
             _body = holder;
-            _animator = body.GetComponentInChildren<Animator>();
-            _animates = false;
-            if (_animator == null || _animator.runtimeAnimatorController == null)
+            var animator = body.GetComponentInChildren<Animator>();
+            if (animator == null || animator.runtimeAnimatorController == null)
                 return;
-            foreach (AnimatorControllerParameter parameter in _animator.parameters)
-                _animates |= parameter.nameHash == SpeedId && parameter.type == AnimatorControllerParameterType.Float;
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+                if (parameter.nameHash == SpeedId && parameter.type == AnimatorControllerParameterType.Float)
+                    _animators.Add(animator);
         }
     }
 }

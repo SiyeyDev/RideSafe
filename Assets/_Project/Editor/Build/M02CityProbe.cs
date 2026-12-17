@@ -13,12 +13,14 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class M02CityProbe
 {
-    public const string CityPath = "Assets/_Project/Scene/Prueba city/prueba modulo 2 ciudad 1.unity";
-    private static readonly string[] Prefixes = { "P1_", "P2_", "P3_", "T1_", "T2_", "Salto_", "C1_", "C3_", "G_" };
+    public const string CityPath = "Assets/_Project/Scene/Prueba city/Modulo 2 prueba.unity"; // Daniel la renombró (10484c21)
+    private static readonly string[] Prefixes = { "P1_", "P2_", "P3_", "T1_", "T2_", "Salto_", "C1_", "C3_", "G_", "Inicio_", "Fin_" };
 
     public static void Run()
     {
-        Scene scene = EditorSceneManager.OpenScene(CityPath, OpenSceneMode.Single);
+        // RIDESAFE_CITY: medir otra ciudad (p. ej. la renombrada por Daniel) sin tocar CityPath.
+        string city = System.Environment.GetEnvironmentVariable("RIDESAFE_CITY") ?? CityPath;
+        Scene scene = EditorSceneManager.OpenScene(city, OpenSceneMode.Single);
         var report = new StringBuilder();
         Transform[] all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray();
 
@@ -37,7 +39,7 @@ public static class M02CityProbe
                           + " (MeshCollider " + all.Count(t => t.GetComponent<MeshCollider>() != null) + ")");
         report.AppendLine("== Cámaras: " + string.Join(", ", all.Where(t => t.GetComponent<Camera>() != null).Select(t => t.name)));
         report.AppendLine("== AudioListeners: " + all.Count(t => t.GetComponent<AudioListener>() != null));
-        string occlusion = Path.Combine(Path.GetDirectoryName(CityPath), Path.GetFileNameWithoutExtension(CityPath), "OcclusionCullingData.asset");
+        string occlusion = Path.Combine(Path.GetDirectoryName(city), Path.GetFileNameWithoutExtension(city), "OcclusionCullingData.asset");
         report.AppendLine("== Oclusión: " + (File.Exists(occlusion) ? occlusion : "no hay"));
         report.AppendLine("== Raíces: " + string.Join(", ", scene.GetRootGameObjects().Select(r => r.name)));
 
