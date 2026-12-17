@@ -221,7 +221,9 @@ namespace RideSafe.Module01.Tests
             var wrong = new List<string>();
             foreach (Module01Library.Entry e in Module01Library.All)
             {
-                if (e.NeedsMarker || !art.Any(g => Source(g) == e.Model))
+                // Lo que el artista dejó apagado no lo colocó: su lintarna (E02) está apagada, fuera de
+                // las mesas y a 5 cm (2026-12-05); E02 la pone en la mesa Module01Review1204.RunHeadlightOnly.
+                if (e.NeedsMarker || !art.Any(g => Source(g) == e.Model && g.activeInHierarchy))
                     continue;
                 WorldObjectTaskEntity[] mine = All(_v5)
                     .Select(g => g.GetComponent<WorldObjectTaskEntity>())
@@ -397,14 +399,25 @@ namespace RideSafe.Module01.Tests
                     if (e == null || e.GetComponent<Collider>() == null)
                         continue;
                     List<Vector3> surface = PuntosDeSuperficie(e);
-                    int reached = surface.Count(p =>
-                        Physics.Raycast(eye, p - eye, out RaycastHit hit, Vector3.Distance(eye, p) + .5f)
-                        && hit.collider.GetComponentInParent<WorldObjectTaskEntity>() == e);
+                    // Lo de otro vehículo no tapa: la mochila (patineta) y la alforja (bici) comparten sitio en la
+                    // mesa de la entrada y nunca están encendidas a la vez (Module01Director.ShowOnlyItemsFor).
+                    int reached = surface.Count(p => Physics.RaycastAll(eye, p - eye, Vector3.Distance(eye, p) + .5f)
+                        .OrderBy(h => h.distance)
+                        .Select(h => h.collider.GetComponentInParent<WorldObjectTaskEntity>())
+                        .FirstOrDefault(hit => hit == null || Coexist(hit.ItemId, itemId)) == e);
                     if (surface.Count == 0 || reached < surface.Count * MinReached)
                         wrong.Add($"{stop.Id}/{itemId} ({e.name}): {100 * reached / Mathf.Max(1, surface.Count)} %");
                 }
             }
             CollectionAssert.IsEmpty(wrong, "no se pueden pulsar desde su ancla:\n" + string.Join("\n", wrong));
+        }
+
+        /// <summary>Si los dos elementos salen a la vez con algún vehículo.</summary>
+        private static bool Coexist(string a, string b)
+        {
+            string Only(string id) => Module01Library.All.Where(x => x.ItemId == id).Select(x => x.OnlyForVehicle ?? "").FirstOrDefault() ?? "";
+            string va = Only(a), vb = Only(b);
+            return va.Length == 0 || vb.Length == 0 || va == vb;
         }
 
         /// <summary>

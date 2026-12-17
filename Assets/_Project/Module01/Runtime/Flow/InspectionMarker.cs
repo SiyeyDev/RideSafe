@@ -39,9 +39,10 @@ namespace RideSafe.Module01
 
         /// <summary>
         /// Metros del aro sobre el centro de su esfera. La «!» flotaba a 26 cm y no se sabía a qué
-        /// pieza iba: «pegarlos a lo que es» (cliente, 2026-11-19, 32:58). Sujeto a validación en Quest.
+        /// pieza iba: «pegarlos a lo que es» (cliente, 2026-11-19, 32:58). De 5 a 2 cm: «bajar un poco más
+        /// los círculos» (reunión 09-12).
         /// </summary>
-        public const float DotLift = .05f;
+        public const float DotLift = .02f;
 
         private UnityEngine.UI.RawImage _dot;
         private UnityEngine.UI.RawImage _outgoing;
@@ -194,6 +195,7 @@ namespace RideSafe.Module01
             _dot = RingImage(DotName);
             _outgoing = RingImage(OutgoingName);
             _outgoing.gameObject.SetActive(false);
+            EnsureFill();
         }
 
         private UnityEngine.UI.RawImage RingImage(string name)
@@ -260,6 +262,8 @@ namespace RideSafe.Module01
         {
             // Antes de salir por oculto: un signo tapado no está en foco, y el anti-rebote lo sabe.
             TickStableFocus(IsVisible && State == MarkerState.Focused, Time.unscaledTime);
+            TickFill(Time.unscaledDeltaTime);
+            SyncEchoes();
 
             // Hidden sign: nothing to turn (and its click area would be moved for nothing).
             if (_billboard == null || !_billboard.gameObject.activeSelf)
@@ -480,6 +484,9 @@ namespace RideSafe.Module01
             _billboard = billboard;
             _baseScale = billboard != null ? billboard.localScale : Vector3.one;
             _dot = null;
+            _fill = null;
+            _fillProgress = 0f;
+            _fillFired = false;
             _painted = false;
             _callout = null;
             _diagonal = _horizontal = null;

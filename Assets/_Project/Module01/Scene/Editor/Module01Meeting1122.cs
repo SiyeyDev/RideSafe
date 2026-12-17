@@ -382,7 +382,7 @@ public static class Module01Meeting1122
         ?? throw new System.InvalidOperationException("La escena no tiene " + id);
 
     /// <summary>De la pieza hacia la parada de su mesa, en horizontal.</summary>
-    private static Vector3 ToViewer(WorldObjectTaskEntity entity, Vector3 from)
+    internal static Vector3 ToViewer(WorldObjectTaskEntity entity, Vector3 from)
     {
         Transform anchor = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .Where(t => t.name.StartsWith("anchor_"))
@@ -401,7 +401,7 @@ public static class Module01Meeting1122
         return t.TransformDirection(axis).normalized;
     }
 
-    private static Bounds RendererBounds(Transform t)
+    internal static Bounds RendererBounds(Transform t)
     {
         Renderer[] rs = t.GetComponentsInChildren<Renderer>(false);
         Bounds b = rs[0].bounds;
@@ -433,7 +433,7 @@ public static class Module01Meeting1122
     }
 
     /// <summary>La caja de clic de la raíz, ajustada a lo que se ve.</summary>
-    private static void FitBox(WorldObjectTaskEntity entity)
+    internal static void FitBox(WorldObjectTaskEntity entity)
     {
         if (entity.GetComponent<Collider>() is BoxCollider box)
         {

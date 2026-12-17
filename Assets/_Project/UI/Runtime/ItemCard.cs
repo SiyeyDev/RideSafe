@@ -26,6 +26,8 @@ namespace RideSafe.UI
         public string ItemId { get; private set; }
         public string Name => _name != null ? _name.text : string.Empty;
         public Sprite Picture => _picture != null && _picture.enabled ? _picture.sprite : null;
+        /// <summary>La imagen de la tarjeta, para quien la pinta encima (las insignias del M2 se llenan por mitades).</summary>
+        public Image PictureImage => _picture;
         public bool ShowsPlaceholder => _placeholder != null && _placeholder.activeSelf;
         public bool ShowsStatus => _status != null && _status.gameObject.activeSelf;
         public Sprite StatusSprite => _status != null ? _status.sprite : null;

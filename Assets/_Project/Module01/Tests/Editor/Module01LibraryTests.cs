@@ -240,7 +240,9 @@ namespace RideSafe.Module01.Tests
             foreach (var e in Module01Library.All)
             {
                 if (e.NeedsMarker) continue;
-                Assert.IsTrue(File.Exists(e.Model), $"{e.LibraryId} apunta a {e.Model}, que no existe.");
+                // «fbx#hijo» lleva solo esa parte del FBX (E02, el faro de la e-bike): el fichero existe y el hijo también.
+                Assert.IsTrue(File.Exists(e.Model.Split('#')[0]), $"{e.LibraryId} apunta a {e.Model}, que no existe.");
+                Assert.IsNotNull(VehicleProfiles.LoadPodiumModel(e.Model), $"{e.LibraryId}: {e.Model} no carga.");
             }
         }
 

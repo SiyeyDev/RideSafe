@@ -40,7 +40,8 @@ namespace RideSafe.Module01.Tests
         public void En_la_raiz_solo_hay_carpetas()
         {
             string[] loose = _scene.GetRootGameObjects()
-                .Where(r => r.GetComponent<SceneFolder>() == null)
+                // Lo que Unity esconde del Hierarchy (ProbeVolumePerSceneData, del horneado) no se ve ni se ordena.
+                .Where(r => r.GetComponent<SceneFolder>() == null && (r.hideFlags & HideFlags.HideInHierarchy) == 0)
                 .Select(r => r.name).ToArray();
 
             CollectionAssert.IsEmpty(loose, "Fuera de carpeta: " + string.Join(", ", loose));

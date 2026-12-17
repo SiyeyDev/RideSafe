@@ -107,14 +107,25 @@ namespace RideSafe.Module01.Tests
             foreach (string path in new[] { EbikePath, ScooterPath })
             {
                 VehicleProfileSO profile = Profile(path);
-                foreach (string itemId in PointIds)
-                foreach (string partName in profile.PartNamesFor(itemId))
+                // Con las piezas que llegan en su propio FBX (el display de la patineta), como en la escena.
+                GameObject model = Object.Instantiate(profile.Model);
+                try
                 {
-                    Transform part = Part(profile.Model, partName);
-                    MeshFilter filter = part.GetComponent<MeshFilter>();
-                    Assert.IsNotNull(filter?.sharedMesh,
-                        $"'{partName}' no tiene malla, asi que InspectionHighlight.Bind devolveria false " +
-                        "y el punto se quedaria con el signo sin que nadie lo note.");
+                    VehicleProfiles.AttachLooseParts(profile.VehicleContextValue, model.transform);
+                    foreach (string itemId in PointIds)
+                    foreach (string partName in profile.PartNamesFor(itemId))
+                    {
+                        Transform part = Part(model, partName);
+                        Assert.IsTrue(part.gameObject.activeInHierarchy, $"'{partName}' está apagada: la sustituye una pieza suelta.");
+                        MeshFilter filter = part.GetComponent<MeshFilter>();
+                        Assert.IsNotNull(filter?.sharedMesh,
+                            $"'{partName}' no tiene malla, asi que InspectionHighlight.Bind devolveria false " +
+                            "y el punto se quedaria con el signo sin que nadie lo note.");
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(model);
                 }
             }
         }
@@ -138,8 +149,8 @@ namespace RideSafe.Module01.Tests
 
             CollectionAssert.AreEqual(new[] { "Manubrio" }, scooter.PartNamesFor("point_steering"));
             CollectionAssert.AreEqual(new[] { "freno_de", "freno_iz" }, scooter.PartNamesFor("point_brakes"));
-            // La delantera, solo el neumático (ef550e3); la trasera sigue entera.
-            CollectionAssert.AreEqual(new[] { "llanta_tracera", "neumatico" }, scooter.PartNamesFor("point_wheels"));
+            // La trasera va entera, con su motor; la delantera, neumático y rin (reunión 09-12).
+            CollectionAssert.AreEqual(new[] { "llanta_tracera", "neumatico", "aro" }, scooter.PartNamesFor("point_wheels"));
             CollectionAssert.IsEmpty(scooter.PartNamesFor("point_deck"), "La plataforma ya no se revisa (cliente, 2026-11-11).");
         }
 
@@ -188,7 +199,7 @@ namespace RideSafe.Module01.Tests
             CollectionAssert.AreEquivalent(new[] { "freno_de", "freno_iz" }, Profile(ScooterPath).PodiumOutlinePartsFor("point_brakes"));
 
         [Test]
-        public void La_bici_tiene_anclajes_por_pieza_y_la_patineta_no()
+        public void La_bici_tiene_anclajes_por_pieza()
         {
             IReadOnlyDictionary<string, Vector3> bike = Def("Ebike").MountOverrides;
             foreach (string point in new[] { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_drivetrain", "point_lights" })
@@ -199,7 +210,18 @@ namespace RideSafe.Module01.Tests
                 Assert.That(f.y, Is.InRange(0f, 1f), point);
                 Assert.That(f.z, Is.InRange(0f, 1f), point);
             }
-            Assert.AreEqual(0, Def("Escooter").MountOverrides.Count, "la patineta no cambia");
+        }
+
+        /// <summary>
+        /// Los mismos puntos en los dos vehículos (Charlie, 2026-12-05): la dirección en la unión del poste
+        /// con el tubo de dirección y la presión en el lateral de la cubierta, como pide el documento 24-11.
+        /// </summary>
+        [Test]
+        public void La_patineta_ancla_direccion_y_llantas_a_su_pieza()
+        {
+            IReadOnlyDictionary<string, Vector3> scooter = Def("Escooter").MountOverrides;
+            foreach (string point in new[] { "point_steering", "point_wheels" })
+                Assert.IsTrue(scooter.ContainsKey(point), point);
         }
 
         /// <summary>
@@ -219,10 +241,19 @@ namespace RideSafe.Module01.Tests
             Assert.Less(forkBox.size.x, wheelBox.size.x * .8f, "la caja del tenedor abarca la rueda");
         }
 
-        /// <summary>El aro de las ruedas va en la cubierta, no entre los radios (captura de la Fase 2).</summary>
-        [Test]
-        public void El_aro_de_las_ruedas_va_en_la_banda_de_la_cubierta() =>
-            Assert.GreaterOrEqual(Def("Ebike").MountOverrides["point_wheels"].y, .9f);
+        /// <summary>
+        /// El aro de las ruedas va en el lateral de la cubierta, no entre los radios (captura de la Fase 2)
+        /// ni arriba, bajo el portaequipaje (video 04-12). Que caiga sobre la goma lo pina
+        /// <c>VehicleMountTests.Mount_queda_sobre_la_malla_de_su_pieza</c>.
+        /// </summary>
+        [TestCase("Ebike")]
+        [TestCase("Escooter")]
+        public void El_aro_de_las_ruedas_va_en_el_lateral_de_la_cubierta(string vehicle)
+        {
+            Vector3 f = Def(vehicle).MountOverrides["point_wheels"];
+            Assert.Less(f.y, .9f, "arriba queda bajo el portaequipaje");
+            Assert.AreEqual(1f, f.z, "del lado del aprendiz");
+        }
 
         /// <summary>Revisión 24-11, T8 (05:04-06:28): frenos y eléctrico tenían la misma miniatura.</summary>
         [Test]
@@ -235,12 +266,35 @@ namespace RideSafe.Module01.Tests
             Assert.AreNotEqual(brakes.Value.Yaw, electrics.Value.Yaw);
         }
 
+        /// <summary>
+        /// Video 04-12: dirección, llantas y luces seguían con la bici entera en el resumen. Cada
+        /// comprobación con vista propia; la transmisión ya sale de cerca por tamaño.
+        /// </summary>
         [Test]
-        public void Los_demas_puntos_conservan_su_encuadre()
+        public void Cada_punto_de_la_ebike_tiene_encuadre_propio()
         {
-            foreach (string point in new[] { "point_steering", "point_wheels", "point_lights", "point_drivetrain" })
-                Assert.IsFalse(Def("Ebike").ShotFor(point).HasValue, point);
-            Assert.IsFalse(Def("Escooter").ShotFor("point_brakes").HasValue, "la patineta no cambia");
+            VehicleProfiles.Definition bike = Def("Ebike");
+            string[] points = { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_lights" };
+            foreach (string point in points)
+                Assert.IsTrue(bike.ShotFor(point).HasValue, point);
+            var keys = points.Select(p => { PartShot s = bike.ShotFor(p).Value; return $"{s.Yaw}|{string.Join(",", s.FocusParts)}"; }).ToArray();
+            CollectionAssert.AllItemsAreUnique(keys, "dos miniaturas iguales");
+            Assert.IsFalse(bike.ShotFor("point_drivetrain").HasValue, "la transmisión conserva su encuadre");
+        }
+
+        /// <summary>
+        /// Video de la patineta del 2026-12-05: frenos y eléctrico salían con el mismo manubrio, y
+        /// llantas y luces con la patineta entera. «Una maneta y un mando de encendido».
+        /// </summary>
+        [Test]
+        public void Cada_punto_de_la_patineta_tiene_encuadre_propio()
+        {
+            VehicleProfiles.Definition scooter = Def("Escooter");
+            string[] points = { "point_steering", "point_brakes", "point_electrics", "point_wheels", "point_lights" };
+            foreach (string point in points)
+                Assert.IsTrue(scooter.ShotFor(point).HasValue, point);
+            var keys = points.Select(p => { PartShot s = scooter.ShotFor(p).Value; return $"{s.Yaw}|{string.Join(",", s.FocusParts)}"; }).ToArray();
+            CollectionAssert.AllItemsAreUnique(keys, "dos miniaturas iguales");
         }
 
         /// <summary>
@@ -267,7 +321,8 @@ namespace RideSafe.Module01.Tests
             VehicleProfileSO scooter = Profile(ScooterPath);
 
             CollectionAssert.AreEqual(new[] { "luz_freontal", "luz_trasera" }, scooter.PartNamesFor("point_lights"));
-            CollectionAssert.AreEqual(new[] { "display" }, scooter.PartNamesFor("point_electrics"));
+            // El display suelto de Daniel (f9ba0230); el «display» del FBX era una caja de botones.
+            CollectionAssert.AreEqual(new[] { "Display_scooter" }, scooter.PartNamesFor("point_electrics"));
         }
 
         /// <summary>

@@ -28,6 +28,8 @@ namespace RideSafe.Module01
         private readonly List<WorldObjectTaskEntity> _entities = new List<WorldObjectTaskEntity>();
         private readonly HashSet<string> _resolved = new HashSet<string>();
         private ZoneSO _zone;
+        // La última zona de verdad (no null): lo resuelto se conserva mientras no cambie (reunión 09-12).
+        private ZoneSO _resolvedZone;
         private WorldObjectTaskEntity _focus;
         private ILocalizationProvider _localization;
         private bool _subscribed;
@@ -44,6 +46,8 @@ namespace RideSafe.Module01
         private void Awake()
         {
             _localization = ServiceLocator.Instance.RequestService<ILocalizationProvider>();
+            // Repetir la sección o pasar a la siguiente vacía el libro, y con él los ✓.
+            Ledger.Cleared += _resolved.Clear;
             Subscribe();
         }
 
@@ -76,7 +80,13 @@ namespace RideSafe.Module01
         public void Begin(ZoneSO zone)
         {
             _zone = zone;
-            _resolved.Clear();
+            // Los ✓ del vehículo se quedan siempre (reunión 09-12): salir a «enviar» y volver con
+            // «seguir revisando» no los borra. Otra zona sí empieza de cero.
+            if (zone != null && zone != _resolvedZone)
+            {
+                _resolved.Clear();
+                _resolvedZone = zone;
+            }
             Subscribe();
             Rebind();
             if (!_listSubscribed && _binding != null && _binding.PreparationList != null)
@@ -118,9 +128,11 @@ namespace RideSafe.Module01
             if (registry == null)
                 return;
 
-            foreach (SafetyItemSO item in _zone.Items)
+            for (int i = 0; i < _zone.Items.Count; i++)
             {
-                EntityId id = new EntityId($"module01.{_zone.ZoneId}.{item.ItemId}");
+                SafetyItemSO item = _zone.Items[i];
+                // En la zona fundida del vehículo, la entidad conserva el id de su zona de origen.
+                EntityId id = new EntityId($"module01.{_zone.EntityZoneId(i)}.{item.ItemId}");
                 if (!registry.TryGetEntity(id, out WorldObjectTaskEntity entity))
                     continue;
                 entity.SelectionConfirmed += HandleEntityConfirmed;
@@ -132,6 +144,9 @@ namespace RideSafe.Module01
                 // Solo se encienden los puntos de la zona en curso: si se vieran todos, ninguno
                 // diria "este".
                 Mark(entity, highlighted: true);
+                if (_resolved.Contains(item.ItemId))
+                    foreach (IInspectionCue cue in entity.GetComponents<IInspectionCue>())
+                        cue.SetResolved(true);
             }
 
             // Si se entra con el puntero ya encima de un punto, ese es el foco.
@@ -254,21 +269,22 @@ namespace RideSafe.Module01
                     // Con modelo propio del podio (los frenos de la bici: el manubrio entero), ese
                     // modelo, delineando en él lo mismo que en el vehículo.
                     GameObject shown;
+                    (float yaw, float size, float tilt) = highlight != null ? highlight.PodiumPose : (0f, 0f, 0f);
                     if (highlight != null && highlight.PodiumModel != null)
                     {
-                        shown = _inspector.PresentModel(item, highlight.PodiumModel, question);
+                        shown = _inspector.PresentModel(item, highlight.PodiumModel, question, size);
                         // Solo lo que el perfil declara (revisión 24-11, T7): las manetas de los frenos y
                         // el kit de arrastre; lo demás del podio no se resalta, ya se mueve (PO, 2026-11-19).
                         if (highlight.PodiumOutlineParts.Count > 0)
                             highlight.OutlinePodium(shown, highlight.PodiumOutlineParts);
                     }
                     else if (highlight != null && highlight.Parts.Count > 0)
-                        shown = _inspector.PresentParts(item, highlight.Parts, question);
+                        shown = _inspector.PresentParts(item, highlight.Parts, question, size);
                     else
                         shown = _inspector.Present(item, world.transform, question);
                     // Las piezas del vehículo se mueven en el podio (Excel 11-13); los EPP no.
                     if (item.ItemId.StartsWith("point_"))
-                        PodiumAnimation.Attach(shown, item.ItemId, _inspector);
+                        PodiumAnimation.Attach(shown, item.ItemId, _inspector, yaw, tilt);
                     return;
                 }
             }

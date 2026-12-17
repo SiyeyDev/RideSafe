@@ -158,6 +158,40 @@ namespace RideSafe.Module01
                 _podiumOutlineParts.Add(new PartBinding { ItemId = itemId, PartName = partName });
         }
 
+        [Serializable]
+        private class PodiumPose
+        {
+            public string ItemId;
+            [Tooltip("Grados que se gira en el podio al aparecer, además de su pose.")]
+            public float Yaw;
+            [Tooltip("Lado mayor en el podio, en metros. 0 = el de siempre.")]
+            public float Size;
+            [Tooltip("Grados que se inclina hacia quien mira lo que en el vehículo va tumbado (la pantalla de la patineta).")]
+            public float Tilt;
+        }
+
+        [Tooltip("Cómo sale cada punto en el podio en este vehículo (reunión 09-12: el display y el manubrio salían de espaldas).")]
+        [SerializeField] private List<PodiumPose> _podiumPoses = new List<PodiumPose>();
+
+        /// <summary>Giro extra, tamaño e inclinación en el podio de ese punto en este vehículo; ceros = lo de siempre.</summary>
+        public (float Yaw, float Size, float Tilt) PodiumPoseFor(string itemId)
+        {
+            string wanted = Normalize(itemId);
+            if (_podiumPoses != null)
+                foreach (PodiumPose pose in _podiumPoses)
+                    if (pose != null && Normalize(pose.ItemId) == wanted)
+                        return (pose.Yaw, pose.Size, pose.Tilt);
+            return (0f, 0f, 0f);
+        }
+
+        /// <summary>Usado por el montador del vehículo y por los tests.</summary>
+        public void ConfigurePodiumPoses(IEnumerable<(string ItemId, float Yaw, float Size, float Tilt)> poses)
+        {
+            _podiumPoses = new List<PodiumPose>();
+            foreach ((string itemId, float yaw, float size, float tilt) in poses)
+                _podiumPoses.Add(new PodiumPose { ItemId = itemId, Yaw = yaw, Size = size, Tilt = tilt });
+        }
+
         [Tooltip("Video que explica la revisión de este vehículo, tras «Mi Elección».")]
         [SerializeField] private VideoClip _explanationVideo;
 
@@ -183,6 +217,7 @@ namespace RideSafe.Module01
         {
             if (zone == null)
                 return 0f;
+            zone = zone.Primary;
             foreach (ZoneView view in _zoneViews)
                 if (view != null && view.Zone == zone)
                     return view.Yaw;

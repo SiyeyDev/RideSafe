@@ -61,6 +61,28 @@ namespace RideSafe.Module01
                 Paint("InspectionCheck", strokePx * .5f, core, glow, p => Mathf.Min(ToSegment(p, a, b), ToSegment(p, b, c))));
         }
 
+        private static Texture2D s_Disc;
+
+        /// <summary>Disco blanco y liso de <see cref="MarkerStyles.FillRadiusMm"/>: el relleno lo tiñe y lo recorta.</summary>
+        public static Texture2D Disc()
+        {
+            if (s_Disc != null)
+                return s_Disc;
+            float radius = MarkerStyles.FillRadiusMm * PixelsPerMm;
+            s_Disc = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+            {
+                name = "InspectionFill", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
+            };
+            Color[] pixels = new Color[Size * Size];
+            Vector2 centre = new Vector2(Size * .5f, Size * .5f);
+            for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+                pixels[y * Size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(radius - (new Vector2(x + .5f, y + .5f) - centre).magnitude + .5f));
+            s_Disc.SetPixels(pixels);
+            s_Disc.Apply();
+            return s_Disc;
+        }
+
         private static Texture2D Cached(MarkerGlyph glyph, float strokePx, Color core, Color glow, Func<Texture2D> draw)
         {
             var key = (glyph, Mathf.RoundToInt(strokePx * 100f), core, glow);

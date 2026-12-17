@@ -55,7 +55,7 @@ public static class Module01UiTerms
         // Module 0 location screen (PO, 2026-10-29): a location to pick, not a rule pack to read; the
         // cards name the region over its flag. The keys keep their ids (florida / bogota).
         Set(data, es, en, "M0/Location_Title", "Elige tu ubicación", "Choose your location");
-        Set(data, es, en, "M0/Location_Florida", "EE. UU.", "United States");
+        Set(data, es, en, "M0/Location_Florida", "USA", "United States");
         Set(data, es, en, "M0/Location_Bogota", "Latinoamérica", "Latin America");
         // The comfort screen is «Ajustes» (PO, 2026-11-04), without its posture row.
         Set(data, es, en, "M0/Comfort_Title", "Ajustes", "Settings");

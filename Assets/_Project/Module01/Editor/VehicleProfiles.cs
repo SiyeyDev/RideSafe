@@ -50,6 +50,34 @@ namespace RideSafe.Module01.Editor
         public const string ScooterBrakesPodiumPath = "Assets/_Project/Module01/Art/Podium/PF_Podium_Brakes_Escooter.prefab";
 
         /// <summary>
+        /// Piezas que llegan en su propio FBX, exportado en el sitio respecto a la raíz del vehículo. Cuelgan de
+        /// <c>Parent</c> sin moverlas y apagan la pieza que sustituyen. El display de la patineta (Daniel,
+        /// f9ba0230): la pieza «display» de E_Scooter.fbx era una caja de botones (reunión 09-12).
+        /// </summary>
+        public static readonly (string Vehicle, string Fbx, string Parent, string Replaces)[] LooseParts =
+        {
+            ("escooter", "Assets/_Project/Models/CITY/MODELADOS 3d/Display_scooter.fbx", "Manubrio", "display"),
+        };
+
+        /// <summary>Cuelga de <paramref name="model"/> las piezas sueltas de ese vehículo. Idempotente.</summary>
+        public static void AttachLooseParts(string vehicle, Transform model)
+        {
+            foreach (var loose in LooseParts.Where(p => p.Vehicle == vehicle))
+            {
+                GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(loose.Fbx)
+                    ?? throw new System.InvalidOperationException("No carga " + loose.Fbx);
+                Transform[] all = model.GetComponentsInChildren<Transform>(true);
+                foreach (Transform old in all.Where(t => t.name == loose.Replaces))
+                    old.gameObject.SetActive(false);
+                if (all.Any(t => t.name == fbx.name))
+                    continue;
+                var part = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
+                part.transform.SetParent(model, false);   // la pose del FBX es relativa a la raíz del vehículo
+                part.transform.SetParent(all.First(t => t.name == loose.Parent), true);
+            }
+        }
+
+        /// <summary>
         /// Un modelo del podio: un FBX de <see cref="Module01Library.Models"/> o una ruta «Assets/…»,
         /// y tras «#» la ruta de un hijo, para llevar solo esa parte.
         /// </summary>
@@ -73,8 +101,10 @@ namespace RideSafe.Module01.Editor
                               (string Item, string ModelFile)[] podiumModels = null,
                               IReadOnlyDictionary<string, Vector3> mountOverrides = null,
                               (string Item, string Part)[] podiumOutlineParts = null,
-                              (string Item, PartShot Shot)[] shots = null)
+                              (string Item, PartShot Shot)[] shots = null,
+                              (string Item, float Yaw, float Size, float Tilt)[] podiumPoses = null)
             {
+                PodiumPoses = podiumPoses ?? new (string Item, float Yaw, float Size, float Tilt)[0];
                 AssetSuffix = assetSuffix;
                 ContextValue = contextValue;
                 ModelFile = modelFile;
@@ -87,6 +117,12 @@ namespace RideSafe.Module01.Editor
                 PodiumOutlineParts = podiumOutlineParts ?? new (string Item, string Part)[0];
                 Shots = shots ?? new (string Item, PartShot Shot)[0];
             }
+
+            /// <summary>
+            /// Giro extra y lado mayor de cada punto en el podio de este vehículo; sin entrada, como siempre
+            /// (reunión 09-12: la pantalla salía de canto, «de espaldas»).
+            /// </summary>
+            public IReadOnlyList<(string Item, float Yaw, float Size, float Tilt)> PodiumPoses { get; }
 
             /// <summary>Encuadres propios de la miniatura; los puntos sin entrada usan el de siempre.</summary>
             public IReadOnlyList<(string Item, PartShot Shot)> Shots { get; }
@@ -232,10 +268,11 @@ namespace RideSafe.Module01.Editor
                 // Revisión 24-11, T7: el aro sobre lo que se revisa, no entre los radios.
                 new Dictionary<string, Vector3>
                 {
-                    { "point_steering",   new Vector3(.36f, .58f, .5f) }, // tenedor, en la corona sobre la cubierta: lejos de la maneta
+                    // tenedor, en la horquilla bajo la corona, delante (reunión 09-12): en la corona quedaba a 3 cm del aro del faro
+                    { "point_steering",   new Vector3(.33f, .38f, .5f) },
                     { "point_brakes",     new Vector3(.5f, .5f, .9f) },  // freno_de, en la punta de la maneta
                     { "point_electrics",  new Vector3(.85f, .5f, .5f) }, // pantalla, su extremo trasero: lejos de la maneta
-                    { "point_wheels",     new Vector3(.5f, .95f, 1f) },  // rueda_tracera1, arriba, en el lateral de la cubierta
+                    { "point_wheels",     new Vector3(.95f, .4f, 1f) },  // rueda_tracera1, lateral trasero-bajo de la cubierta, lejos del cuadro y del portaequipaje (video 04-12)
                     { "point_drivetrain", new Vector3(.5f, .5f, 1f) },   // pedales, en el plato, del lado de la cadena
                     { "point_lights",     new Vector3(.5f, .5f, .5f) },  // luz_delantera, en el faro
                 },
@@ -254,7 +291,16 @@ namespace RideSafe.Module01.Editor
                     ("point_brakes", new PartShot(160f, .5f, .12f, "freno_de")),
                     // El mando de encendido, desde atrás y arriba.
                     ("point_electrics", new PartShot(180f, .7f, .10f, "display")),
-                }),
+                    // Video 04-12: estas tres salían con la bici entera en el resumen.
+                    // La horquilla con el manubrio, de tres cuartos por delante.
+                    ("point_steering", new PartShot(60f, .3f, .58f, "tenedor")),
+                    // La cubierta delantera de costado.
+                    ("point_wheels", new PartShot(90f, .1f, .42f, "caucho")),
+                    // El faro, de tres cuartos para que se vea el anclaje.
+                    ("point_lights", new PartShot(45f, .2f, .17f, "luz_delantera")),
+                },
+                // La pantalla, como la ve el ciclista: de costado salía de canto (reunión 09-12).
+                podiumPoses: new[] { ("point_electrics", -90f, 0f, 0f) }),
             // La patineta viene en dos piezas anidadas: 'Manubrio' (con 'freno_iz', 'freno_de' y
             // 'llanta_delantera') y 'cuerpo' (con 'llanta_tracera' y 'soporte'). La plataforma
             // —solo la revisa la patineta, narrativa §4.8.2— es el 'cuerpo'. Desde 826c9a2 el
@@ -277,14 +323,16 @@ namespace RideSafe.Module01.Editor
                     // display que trajo ef550e3; con ella los dos signos se pisaban (PlayMode 2026-11-18).
                     ("point_brakes", "freno_de"),
                     ("point_brakes", "freno_iz"),
-                    // Desde ef550e3 (Daniel, 2026-11-18) la rueda delantera trae el 'neumatico' aparte:
-                    // solo la llanta, no el rin (cliente, 2026-11-11). La trasera sigue entera.
+                    // Desde ef550e3 (Daniel, 2026-11-18) la rueda delantera trae el 'neumatico' aparte.
+                    // La trasera va entera, con el motor; así que la delantera va con su rin, o en el podio
+                    // se ven de tamaños distintos (reunión 09-12; antes, solo la llanta: cliente, 2026-11-11).
                     ("point_wheels", "llanta_tracera"),
                     ("point_wheels", "neumatico"),
+                    ("point_wheels", "aro"),
                     // Y ya trae luz trasera y display: lo eléctrico es el display, no las direccionales.
                     ("point_lights", "luz_freontal"),
                     ("point_lights", "luz_trasera"),
-                    ("point_electrics", "display"),
+                    ("point_electrics", "Display_scooter"),   // el FBX suelto de Daniel (LooseParts)
                 },
                 // Como en la bici: manubrio, poste, tenedor y rueda delantera girando (Excel 11-13).
                 new[]
@@ -294,9 +342,42 @@ namespace RideSafe.Module01.Editor
                     // 2026-11-19). Lo arma Module01Meeting1119.BuildScooterBrakesPodium.
                     ("point_brakes", ScooterBrakesPodiumPath),
                 },
-                null,
+                // Los mismos puntos que la bici (Charlie, 2026-12-05; documento 24-11): la dirección en la
+                // abrazadera donde el poste se une al tubo de dirección, no a media altura del poste; la
+                // presión en el lateral trasero-bajo de la cubierta trasera, del lado del aprendiz, no
+                // encima de la rueda junto al guardabarros. Medido con Module01Review1205.PhotoMountCandidates.
+                new Dictionary<string, Vector3>
+                {
+                    { "point_steering", new Vector3(.8f, .28f, .5f) },  // Manubrio, en la abrazadera del tubo de dirección
+                    { "point_wheels",   new Vector3(.2f, .25f, 1f) },   // llanta_tracera, lateral trasero-bajo, bajo el basculante
+                    // Con todos los aros a la vez (reunión 09-12), los tres del manubrio se separan: estaban en
+                    // el aire o en la plataforma («puntos al azar»). Maneta por delante, display por arriba,
+                    // faro por detrás y abajo.
+                    { "point_brakes",    new Vector3(1f, .5f, .5f) },    // freno_de, su punta delantera
+                    { "point_electrics", new Vector3(.5f, 1f, .33f) },   // Display_scooter, sobre la pantalla (a su derecha va el mando del puño)
+                    { "point_lights",    new Vector3(0f, 0f, .5f) },     // luz_freontal, atrás y abajo
+                },
                 // Como hasta ahora: en el podio de los frenos, solo las manetas.
-                new[] { ("point_brakes", "freno_de"), ("point_brakes", "freno_iz") }),
+                new[] { ("point_brakes", "freno_de"), ("point_brakes", "freno_iz") },
+                // Miniaturas del resumen (video de la patineta, 2026-12-05): como en la bici, una maneta,
+                // el mando de encendido, la dirección, una cubierta y el faro, cada una de cerca.
+                shots: new[]
+                {
+                    ("point_steering", new PartShot(60f, .3f, .5f, "Manubrio")),
+                    ("point_brakes", new PartShot(60f, .6f, .1f, "freno_de")),   // de delante: la maneta va delante del puño
+                    ("point_electrics", new PartShot(180f, .7f, .2f, "Display_scooter")),
+                    ("point_wheels", new PartShot(90f, .1f, .16f, "neumatico")),
+                    ("point_lights", new PartShot(20f, .25f, .13f, "luz_freontal")),
+                },
+                // El display, como lo ve el piloto. El de Daniel (f9ba0230) es una pieza de verdad, pantalla y mando del
+                // puño: al tamaño de siempre; los 15 cm eran para la caja de botones de antes (reunión 09-12).
+                podiumPoses: new[]
+                {
+                    ("point_electrics", -90f, 0f, 50f),   // la pantalla mira casi al cielo: 50° hacia quien mira
+                    // El manubrio de los frenos salía visto desde el piloto, de canto: una línea (reunión 09-12,
+                    // «los manillares comienzan de espalda»). De tres cuartos por delante, como el de la bici.
+                    ("point_brakes", 145f, 0f, 0f),
+                }),
         };
 
         /// <summary>

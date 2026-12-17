@@ -57,7 +57,80 @@ namespace RideSafe.Module01.Tests
         {
             MarkerStyle r = MarkerStyles.For(MarkerState.Resolved);
             Assert.AreEqual(MarkerGlyph.Check, r.Glyph);
-            Assert.AreEqual(MarkerStyles.ResolvedCyan, r.Glow, "el ✓ brilla en cyan: forma y color a la vez (PDF)");
+            // Charlie, 2026-12-05: el ✓ blanco no resaltaba; verde, trazo y brillo.
+            Assert.AreEqual(MarkerStyles.ResolvedGreen, r.Ring, "el ✓ es verde");
+            Assert.AreEqual(MarkerStyles.ResolvedGreen, r.Glow, "y brilla en verde: forma y color a la vez");
+        }
+
+        // ---- Charlie, 2026-12-05: apuntar llena el centro y, lleno, sale el podio ----------------
+
+        private WorldObjectTaskEntity Pointable(out int[] confirmed)
+        {
+            Object.DestroyImmediate(_point);
+            _point = new GameObject("point_brakes");
+            _point.AddComponent<SphereCollider>();   // la entidad lo exige
+            WorldObjectTaskEntity entity = _point.AddComponent<WorldObjectTaskEntity>();
+            GameObject billboard = new GameObject("Marker");
+            billboard.transform.SetParent(_point.transform, false);
+            TMP_Text glyph = new GameObject("Glyph").AddComponent<TextMeshPro>();
+            glyph.transform.SetParent(billboard.transform, false);
+            _marker = _point.AddComponent<InspectionMarker>();
+            _marker.ConfigureForTests(glyph, billboard.transform);
+            _marker.SetHighlighted(true);
+            int[] count = { 0 };
+            entity.SelectionConfirmed += _ => count[0]++;
+            confirmed = count;
+            return entity;
+        }
+
+        private static UnityEngine.EventSystems.PointerEventData Pointer() =>
+            new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+
+        [Test]
+        public void Apuntar_llena_el_centro_y_lleno_confirma_una_vez()
+        {
+            WorldObjectTaskEntity entity = Pointable(out int[] confirmed);
+            entity.OnPointerEnter(Pointer());
+            _marker.TickFillForTests(FeedbackTiming.SelectDwell * .5f);
+            Assert.AreEqual(.5f, _marker.FillProgress, .01f, "a medio camino, medio lleno");
+            Assert.IsTrue(_marker.Fill.gameObject.activeInHierarchy, "el relleno se ve");
+            Assert.AreEqual(.5f, _marker.Fill.fillAmount, .01f, "se llena como un reloj");
+            Assert.AreEqual(0, confirmed[0], "todavía no sale el podio");
+
+            _marker.TickFillForTests(FeedbackTiming.SelectDwell * .6f);
+            Assert.AreEqual(1, confirmed[0], "lleno: sale el podio");
+            _marker.TickFillForTests(FeedbackTiming.SelectDwell * 2f);
+            Assert.AreEqual(1, confirmed[0], "seguir apuntando no lo vuelve a abrir");
+        }
+
+        [Test]
+        public void Apartar_el_rayo_vacia_el_centro_sin_confirmar()
+        {
+            PointAndLeave(out int[] confirmed);
+            Assert.AreEqual(0f, _marker.FillProgress, 1e-4f);
+            Assert.IsFalse(_marker.Fill.gameObject.activeInHierarchy, "vacío, el centro vuelve a estar abierto");
+            Assert.AreEqual(0, confirmed[0]);
+        }
+
+        private void PointAndLeave(out int[] confirmed)
+        {
+            WorldObjectTaskEntity entity = Pointable(out confirmed);
+            var pointer = Pointer();
+            entity.OnPointerEnter(pointer);
+            _marker.TickFillForTests(FeedbackTiming.SelectDwell * .7f);
+            entity.OnPointerExit(pointer);
+            _marker.TickFillForTests(.01f);
+        }
+
+        [Test]
+        public void Un_check_no_se_llena()
+        {
+            WorldObjectTaskEntity entity = Pointable(out int[] confirmed);
+            _marker.SetResolved(true);
+            entity.OnPointerEnter(Pointer());
+            _marker.TickFillForTests(FeedbackTiming.SelectDwell * 2f);
+            Assert.AreEqual(0f, _marker.FillProgress, 1e-4f);
+            Assert.AreEqual(0, confirmed[0], "un punto revisado no vuelve al podio solo con apuntarlo");
         }
 
         [Test]

@@ -48,7 +48,7 @@ namespace RideSafe.Module01.Editor
                     {
                         string path = $"{Folder}/RS_M1_{definition.AssetSuffix}_{item.ItemId}.png";
                         Texture2D photo = Photograph(profile.Model, profile.PartNamesFor(item.ItemId), body, part,
-                                                     definition.ShotFor(item.ItemId));
+                                                     definition.ShotFor(item.ItemId), definition.ContextValue);
                         File.WriteAllBytes(path, photo.EncodeToPNG());
                         Object.DestroyImmediate(photo);
                         renders.Add((item.ItemId, Import(path)));
@@ -63,12 +63,13 @@ namespace RideSafe.Module01.Editor
         }
 
         private static Texture2D Photograph(GameObject prefab, IReadOnlyList<string> parts, Material body, Material part,
-                                            PartShot? shot = null)
+                                            PartShot? shot = null, string vehicle = null)
         {
             PreviewRenderUtility studio = new PreviewRenderUtility();
             try
             {
                 GameObject model = Object.Instantiate(prefab);
+                VehicleProfiles.AttachLooseParts(vehicle, model.transform);   // el display suelto de la patineta
                 studio.AddSingleGO(model);
                 Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
                 // Solo la malla propia de la pieza: los hijos de 'tenedor' son otras piezas.
@@ -76,6 +77,14 @@ namespace RideSafe.Module01.Editor
                     .Where(t => parts.Contains(t.name)).Select(t => t.GetComponent<Renderer>()).Where(r => r != null));
                 foreach (Renderer r in renderers)
                     r.sharedMaterials = Enumerable.Repeat(lit.Contains(r) ? part : body, r.sharedMaterials.Length).ToArray();
+                // El display suelto repite la pantalla que ya trae la malla del manubrio: sin esto gana la del
+                // manubrio y la pieza no se colorea. Un 1 % más grande, desde su centro.
+                foreach (Renderer r in lit.Where(r => VehicleProfiles.LooseParts.Any(p => Path.GetFileNameWithoutExtension(p.Fbx) == r.name)))
+                {
+                    Vector3 center = r.bounds.center;
+                    r.transform.localScale *= 1.01f;
+                    r.transform.position += center - r.bounds.center;
+                }
 
                 Bounds bounds = renderers[0].bounds;
                 foreach (Renderer r in renderers)

@@ -27,6 +27,9 @@ namespace RideSafe.Module01.Tests
         /// </summary>
         private string _captureTag = string.Empty;
 
+        /// <summary>El nombre que dijo la ficha de cada elemento, para comparar con su tarjeta en la revisión.</summary>
+        private readonly Dictionary<string, string> _fichaNames = new Dictionary<string, string>();
+
         private Module01Director _director;
         private ItemInspector _inspector;
         private Module01Binding _binding;
@@ -200,7 +203,7 @@ namespace RideSafe.Module01.Tests
 
             /// <summary>
             /// La ruta real del clip que sonó: el mismo nombre existe en English/ y Español/, y antes de
-            /// elegir idioma suena el inglés. El montaje (mux_demo.py) usa esta ruta y no adivina.
+            /// elegir idioma suena el inglés. El montaje (Docs/tools/make_demo_video.sh) usa esta ruta y no adivina.
             /// </summary>
             private static string ClipPath(AudioClip clip)
             {
@@ -381,8 +384,10 @@ namespace RideSafe.Module01.Tests
             // recorrido estaba en 'trousers', y el fallo apuntaba a un sitio que no era.
             Module01CatalogSO catalogo = Field<Module01CatalogSO>(_director, "_catalog");
             Assert.IsNotNull(catalogo, "El director se quedo sin catalogo.");
+            // El vehículo es una sola parada con todos sus puntos (reunión 09-12: todos los aros de una
+            // vez); lleva el id de su primera zona.
             string[] zones = catalogo.Zones.Select(z => z.ZoneId)
-                .Concat(_director.SelectedVehicle.InspectionZones.Select(z => z.ZoneId))
+                .Concat(new[] { _director.SelectedVehicle.InspectionZones[0].ZoneId })
                 .ToArray();
             Assert.That(zones, Is.EquivalentTo(zones.Distinct()), "Hay zonas repetidas en el recorrido.");
             string[] vehicleZones = _director.SelectedVehicle.InspectionZones.Select(z => z.ZoneId).ToArray();
@@ -465,12 +470,17 @@ namespace RideSafe.Module01.Tests
                     // Las dos piezas que hoy se delinean: el tren delantero en cockpit y la
                     // rueda en wheels. El casco invertido se abre en las aristas duras y eso no
                     // lo dice ningun assert, hay que mirarlo.
-                    if (zoneId == "cockpit") yield return Capture("vehiculo-contorno-cockpit");
-                    if (zoneId == "wheels") yield return Capture("vehiculo-contorno-wheels");
-                    // La plataforma de tres cuartos y las luces por detras: que se lean tambien
-                    // es cosa de mirarlo.
-                    if (zoneId == "deck") yield return Capture("vehiculo-contorno-deck");
-                    if (zoneId == "visibility") yield return Capture("vehiculo-visibility");
+                    yield return Capture("vehiculo-todos-los-aros");
+                    // Todos los puntos a la vez, y un aro en cada llanta y en cada luz (reunión 09-12).
+                    Assert.AreEqual(vehiclePoints, _director.CurrentZone.Items.Count, "El vehículo no enseña todos sus puntos a la vez");
+                    foreach (string twin in VehicleStage.RingPerPart)
+                    {
+                        var marker = Object.FindObjectsByType<WorldObjectTaskEntity>(FindObjectsSortMode.None)
+                            .Single(e => e.ItemId == twin).GetComponent<InspectionMarker>();
+                        Assert.AreEqual(1, marker.Echoes.Count, twin + ": un aro por pieza");
+                        Assert.IsTrue(marker.Echoes[0].gameObject.activeInHierarchy, twin + ": el segundo aro no se ve");
+                        Assert.Greater(Vector3.Distance(marker.Echoes[0].position, marker.SignPosition), .3f, twin + ": los dos aros en la misma pieza");
+                    }
                 }
                 var experience = Object.FindAnyObjectByType<Module01Experience>();
                 AssertStationNavigation(experience, zoneId);
@@ -497,6 +507,7 @@ namespace RideSafe.Module01.Tests
                     Assert.IsFalse(string.IsNullOrWhiteSpace(label.text));
                     Assert.IsFalse(label.text.StartsWith("M1/") && !PendienteDeTraducir(item.ItemId),
                         "Nombre sin traducir: " + label.text);
+                    _fichaNames[item.ItemId] = label.text;
                     var stage = Field<Transform>(_inspector, "_stage");
                     Assert.Greater(stage.childCount, 0, "No aparece el modelo");
                     var model = stage.GetChild(0);
@@ -533,13 +544,8 @@ namespace RideSafe.Module01.Tests
                     if (!omitHelmet && item.ItemId == "helmet_ok") yield return Capture("inspector");
                     // La prueba de que el pedestal ya no fabrica esferas blancas: un punto con
                     // pieza real y otro sin ella. Ningun assert ensena como queda.
-                    if (!omitHelmet && item.ItemId == "point_steering") yield return Capture("pedestal-con-pieza");
-                    // El manubrio con solo las manetas delineadas, en la bici; las manetas, en la patineta.
-                    if (!omitHelmet && item.ItemId == "point_brakes") yield return Capture("pedestal-frenos");
-                    // 'electrics' y no 'brakes': el freno dejo de servir de ejemplo de punto sin
-                    // pieza cuando el patinete llego con su maneta despiezada. La bateria sigue
-                    // dentro del chasis en los dos vehiculos, asi que vale para los dos.
-                    if (!omitHelmet && item.ItemId == "point_electrics") yield return Capture("pedestal-sin-pieza");
+                    // Cada pieza del vehículo en el podio: si sale de frente, de qué tamaño (reunión 09-12).
+                    if (!omitHelmet && _director.InVehicleSection) yield return Capture("pedestal-" + item.ItemId);
                     SafetyItemCategory category = item.CategoryIn(_director.Jurisdiction);
                     bool take = category == SafetyItemCategory.Core || category == SafetyItemCategory.ConditionDependent;
                     if (item.ItemId == "helmet_ok" && omitHelmet) take = false;
@@ -591,6 +597,28 @@ namespace RideSafe.Module01.Tests
                     CardGrid review = _binding.Module.Get<CardGrid>("ReviewChoices");
                     Assert.AreEqual(_binding.PreparationList.Count, review.Cards.Count, "Una tarjeta por elemento elegido");
                     Assert.IsFalse(review.Cards.Any(c => c.ShowsStatus), "La revisión no califica");
+                    // Revisión 24-11 (03:10): «Pantalones ceñidos al cuerpo» en la ficha y en la lista. Cada
+                    // tarjeta dice lo mismo que dijo la ficha de su elemento, y los pantalones están.
+                    Assert.IsTrue(review.Cards.Any(c => c.ItemId == "trousers_fitted"), "Los pantalones ceñidos no salen en la revisión");
+                    foreach (ItemCard card in review.Cards.Where(c => _fichaNames.ContainsKey(c.ItemId)))
+                        Assert.AreEqual(_fichaNames[card.ItemId], card.Name, "La tarjeta de " + card.ItemId + " no dice lo de su ficha");
+                    if (_demo)
+                    {
+                        // En el video se recorre la lista entera, para que se lean todas las tarjetas.
+                        ScrollRect scroll = _binding.Module.Get<RectTransform>("ReviewChoices").GetComponentInChildren<ScrollRect>();
+                        if (scroll != null)
+                        {
+                            yield return DemoPause();
+                            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 4f)
+                            {
+                                scroll.verticalNormalizedPosition = 1f - t;
+                                yield return null;
+                            }
+                            scroll.verticalNormalizedPosition = 0f;
+                            float until = Time.realtimeSinceStartup + 1.5f;
+                            while (Time.realtimeSinceStartup < until) yield return null;
+                        }
+                    }
                     yield return Press(_binding.Module.Get<RectTransform>("ReviewChoices"), "ConfirmButton");
                     Assert.IsNotNull(personal);
                     Assert.AreEqual(omitHelmet, personal.HasCriticalProblem);
@@ -616,16 +644,40 @@ namespace RideSafe.Module01.Tests
                         yield break;
                     }
                 }
-                if (zoneId == _director.SelectedVehicle.InspectionZones.Last().ZoneId)
+                if (_director.InVehicleSection && zoneId == zones.Last())
                 {
-                    // Desde el 2026-11-11: «Mi Elección» del vehículo en tarjetas con su render, el
-                    // video, la felicitación y el cierre del módulo. Ni decisión ni resumen general.
+                    // Reunión 09-12: el vehículo también pasa por «enviar», con una tarjeta por punto revisado.
+                    Assert.AreEqual("ReviewChoices", _binding.Module.Current, "El vehículo no pide enviar");
+                    Assert.IsNull(vehicle, "Feedback del vehículo antes del envío");
+                    CardGrid review = _binding.Module.Get<CardGrid>("ReviewChoices");
+                    Assert.AreEqual(Object.FindAnyObjectByType<ZoneRunner>().Ledger.Selected.Count, review.Cards.Count, "Una tarjeta por punto revisado");
+                    Assert.IsTrue(review.Cards.All(c => c.Picture != null), "Cada punto lleva el render del vehículo");
+                    TMP_Text reviewTitle = _binding.Module.Get<RectTransform>("ReviewChoices").GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Title");
+                    Assert.AreEqual(UIText.Resolve("M1/VehicleReviewChoices_Title"), reviewTitle.text);
+                    Button keepInspecting = Module01Experience.Find<Button>(_binding.Module.Get<RectTransform>("ReviewChoices"), "KeepChoosingButton");
+                    Assert.AreEqual(UIText.Resolve("M1/KeepInspecting"), keepInspecting.GetComponentInChildren<TMP_Text>(true).text);
+                    yield return Capture("enviar-vehiculo");
+                    // «Seguir revisando» vuelve al vehículo con los ✓ puestos: se quedan siempre (reunión 09-12).
+                    yield return Press(_binding.Module.Get<RectTransform>("ReviewChoices"), "KeepChoosingButton");
+                    yield return WaitFor(() => Object.FindAnyObjectByType<Module01Experience>().Phase == "Choosing", "De vuelta al vehículo");
+                    foreach (SafetyItemSO point in _director.CurrentZone.Items)
+                    {
+                        var marker = Object.FindObjectsByType<WorldObjectTaskEntity>(FindObjectsSortMode.None)
+                            .Single(e => e.ItemId == point.ItemId).GetComponent<InspectionMarker>();
+                        Assert.IsTrue(marker.IsResolved && marker.IsVisible, point.ItemId + ": el ✓ se borró al volver");
+                        foreach (Transform echo in marker.Echoes)
+                            Assert.IsTrue(echo.gameObject.activeInHierarchy, point.ItemId + ": el ✓ de la otra pieza no se ve");
+                    }
+                    yield return Capture("vehiculo-todos-revisados");
+                    yield return Press(_binding.Module.transform, "NextZoneButton");
+                    Assert.AreEqual("ReviewChoices", _binding.Module.Current);
+                    yield return Press(_binding.Module.Get<RectTransform>("ReviewChoices"), "ConfirmButton");
+                    // Desde el 2026-11-11: la revisión del vehículo en tarjetas con su render, el video y el
+                    // cierre del módulo. Ni decisión ni resumen general.
                     Assert.IsNotNull(vehicle);
                     bool drivetrainGraded = vehicle.CoreSelected.Concat(vehicle.CoreOmitted).Contains("point_drivetrain");
                     Assert.AreEqual(vehicleId == "ebike", drivetrainGraded,
                         "La transmisión se revisa en la bici y en la patineta no existe.");
-                    Assert.IsTrue(_binding.Comparison.Entries.All(e => e.Image != null),
-                        "Cada punto del vehículo lleva su render en la tarjeta.");
                     yield return ReviewAndVideo();
                 }
             }
@@ -678,16 +730,34 @@ namespace RideSafe.Module01.Tests
             Assert.AreEqual(int.Parse(counter.text.Substring(0, 2)), bar.FilledSegments, "Contador y barra cuentan lo mismo");
         }
 
-        private IEnumerator ReviewAndVideo()
+        /// <summary>
+        /// Tras «enviar», el puntaje de la sección y luego el veredicto (reunión 09-12: enviar → video →
+        /// puntaje → aprobó o no). El botón del puntaje ya no abre el video: lleva al veredicto.
+        /// </summary>
+        private IEnumerator ScoreThenVerdict()
         {
-            Assert.AreEqual("Comparison", _binding.Module.Current);
+            yield return WaitFor(() => _binding.Module.Current == "Comparison", "Tras el video, el puntaje", 5);
             yield return null;   // the frame (Enclose) and the note follow the list in LateUpdate
             AssertTextIsLegible("reporte de seccion");
             AssertReportLayout("reporte de seccion");
             DumpTexts("reporte de seccion");
+            if (_director.InVehicleSection)
+                Assert.IsTrue(_binding.Comparison.Entries.All(e => e.Image != null),
+                    "Cada punto del vehículo lleva su render en la tarjeta.");
+            Button next = Module01Experience.Find<Button>(_binding.Comparison.transform, "ExplainButton");
+            Assert.AreEqual(UIText.Resolve("M1/Continue"), next.GetComponentInChildren<TMP_Text>(true).text, "El botón del puntaje lleva al veredicto");
+            // Lo tapaba la mesa (reunión 09-12): se dibuja por encima de la geometría.
+            Assert.AreEqual((int)UnityEngine.Rendering.CompareFunction.Always,
+                next.targetGraphic.materialForRendering.GetInt("unity_GUIZTestMode"), "El botón del puntaje se esconde tras la mesa");
             yield return Capture(_director.InVehicleSection ? "reporte-vehiculo" : "reporte-epp");
             yield return Press(_binding.Comparison.transform, "ExplainButton");
-            Assert.AreEqual("Explanation", _binding.Module.Current);
+            yield return PassCongrats();
+        }
+
+        private IEnumerator ReviewAndVideo()
+        {
+            // Reunión 09-12: tras «enviar» va directo el video.
+            Assert.AreEqual("Explanation", _binding.Module.Current, "Tras enviar va el video");
             var video = _binding.Module.GetComponentInChildren<UnityEngine.Video.VideoPlayer>();
             Assert.IsNotNull(video);
             // Cada vehículo tiene su video de revisión (PO, 2026-10-27).
@@ -734,7 +804,7 @@ namespace RideSafe.Module01.Tests
                                  + "reproduccion ni el candado. La valvula de seguridad si se comprobo. "
                                  + "Hay que mirar el video a mano o en el visor.");
                 yield return Press(_binding.Explanation.transform, "ContinueButton");
-                yield return PassCongrats();
+                yield return ScoreThenVerdict();
                 yield break;
             }
 
@@ -767,7 +837,7 @@ namespace RideSafe.Module01.Tests
             var musicAfter = Object.FindAnyObjectByType<BackgroundMusic>().GetComponent<AudioSource>();
             yield return WaitFor(() => musicAfter.isPlaying, "La música no vuelve después del video", 2);
             yield return Press(_binding.Explanation.transform, "ContinueButton");
-            yield return PassCongrats();
+            yield return ScoreThenVerdict();
         }
 
         /// <summary>
@@ -784,6 +854,11 @@ namespace RideSafe.Module01.Tests
                 yield break;
             Assert.AreEqual(Module01Experience.AchievementPanel, _binding.Module.Current);
             RectTransform panel = _binding.Module.Get<RectTransform>(Module01Experience.AchievementPanel);
+            // Bajo «¡Felicitaciones!», el puntaje frente al total de la hoja, en porcentaje (reunión 09-12).
+            TMP_Text body = panel.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Body");
+            StringAssert.Contains(_director.PersonalScore.Percent.ToString(), body.text, "Sin el porcentaje bajo la felicitación");
+            StringAssert.Contains(Mathf.RoundToInt(_director.PersonalScore.EssentialApplicable).ToString(), body.text, "Sin el total de la hoja");
+            Assert.IsFalse(body.text.Contains("{"), "Formato sin rellenar: " + body.text);
             Assert.IsFalse(panel.GetComponentsInChildren<Image>(true).First(i => i.name == "Award").gameObject.activeSelf,
                 "La insignia es del cierre del módulo, no de cada sección.");
             yield return Capture(_director.InVehicleSection ? "felicitacion-vehiculo" : "felicitacion-epp");
@@ -1493,7 +1568,21 @@ namespace RideSafe.Module01.Tests
                     break;
                 }
             }
-            yield return Dispatch(p, entity.gameObject);
+            // En el video los aros se abren como en VR (Charlie, 2026-12-05): el rayo encima llena el
+            // centro y, lleno, sale el podio. Los tests siguen con el clic, que es el atajo.
+            var marker = entity.GetComponent<InspectionMarker>();
+            if (_demo && marker != null && marker.IsVisible)
+            {
+                var pointer = new PointerEventData(EventSystem.current) { position = p };
+                ExecuteEvents.ExecuteHierarchy(entity.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                float limit = Time.realtimeSinceStartup + FeedbackTiming.SelectDwell + 3f;
+                while (!_inspector.IsPresenting && Time.realtimeSinceStartup < limit)
+                    yield return null;
+                ExecuteEvents.ExecuteHierarchy(entity.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Assert.IsTrue(_inspector.IsPresenting, "Llenar el aro de " + entity.ItemId + " no abrió el podio");
+            }
+            else
+                yield return Dispatch(p, entity.gameObject);
             yield return PanelsSettle();
             // Y se vuelve a mirar al frente: los paneles de la parada se leen con la cabeza recta.
             Vector3 ahead = _camera.transform.forward;

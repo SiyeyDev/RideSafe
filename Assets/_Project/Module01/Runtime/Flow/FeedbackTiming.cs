@@ -38,6 +38,12 @@ namespace RideSafe.Module01
         /// <summary>El mismo marcador no repite el SFX de foco antes de esto.</summary>
         public const float FocusCooldown = .40f;
 
+        /// <summary>
+        /// Lo que hay que sostener el rayo sobre un aro para abrirlo: el centro se llena como un reloj y,
+        /// lleno, sale el podio. En VR se apunta, no se hace clic (Charlie, 2026-12-05).
+        /// </summary>
+        public const float SelectDwell = 1f;
+
         /// <summary>Límite global: un SFX de foco cada tanto, aunque se barran varios aros (G12).</summary>
         public const float FocusGlobalGap = .40f;
 

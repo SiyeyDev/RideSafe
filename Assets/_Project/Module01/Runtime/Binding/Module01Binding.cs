@@ -116,7 +116,8 @@ namespace RideSafe.Module01
             Localize(ReviewPanel, "LockNoticeText", "Review_Lock");
             LocalizeButton(ReviewPanel, "KeepChoosingButton", "KeepChoosing");
             LocalizeButton(ReviewPanel, "ConfirmButton", "Confirm");
-            LocalizeButton(ComparisonPanel, "ExplainButton", "WatchVideo");
+            // El video ya se vio antes del puntaje (reunión 09-12): el botón lleva al veredicto.
+            LocalizeButton(ComparisonPanel, "ExplainButton", "Continue");
             Localize(ComparisonPanel, "EmptyState", "MyChoice_Empty");
             // La nota va DEBAJO de la lista, no en un sitio fijo: la columna crece con las filas.
             // El boton ya no la sigue a ella: va libre bajo la caja del panel (FollowBelow).

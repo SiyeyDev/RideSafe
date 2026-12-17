@@ -145,6 +145,7 @@ namespace RideSafe.Module01.Editor
                         return (m.Item, model);
                     }).Where(m => m.model != null).ToArray());
                 profile.ConfigurePodiumOutlineParts(definition.PodiumOutlineParts ?? new (string, string)[0]);
+                profile.ConfigurePodiumPoses(definition.PodiumPoses ?? new (string, float, float, float)[0]);
                 EditorUtility.SetDirty(profile);
                 Debug.Log($"[Module01] {profile.name}: {table.Length} pieza(s) a delinear"
                           + (table.Length == 0 ? " (sin piezas declaradas: todo al signo)." : ": "
@@ -358,7 +359,9 @@ namespace RideSafe.Module01.Editor
             Bounds vehicleLocal = LocalBounds(root, root.GetComponentsInChildren<MeshFilter>(true));
             Vector3 before = mount.position;
             Undo.RecordObject(mount, "Mover el punto de la e-bike");
-            mount.position = root.TransformPoint(MountPositionInPart(partLocal, vehicleLocal, fraction));
+            // La fracción de la caja cae en el aire en piezas diagonales o huecas (horquilla, cubierta):
+            // el aro va al vértice de la pieza más cercano (video 04-12, «anclado a la pieza»).
+            mount.position = root.TransformPoint(SnapToMesh(root, part, MountPositionInPart(partLocal, vehicleLocal, fraction)));
             EditorUtility.SetDirty(mount);
             Debug.Log($"[Module01] mount_{pointId} de {model.name}: {before:F3} -> {mount.position:F3} ({fraction} de '{partName}')");
         }
@@ -368,12 +371,34 @@ namespace RideSafe.Module01.Editor
         /// que cuelga de ella —el 'tenedor' lleva la rueda, la luz y la pantalla—. Una pieza sin malla
         /// propia (un grupo) usa la de sus hijos.
         /// </summary>
-        public static Bounds PartBounds(Transform root, Transform part)
+        public static Bounds PartBounds(Transform root, Transform part) => LocalBounds(root, PartFilters(part));
+
+        /// <summary>
+        /// El vértice de la malla de <paramref name="part"/> más cercano a <paramref name="localPoint"/>,
+        /// todo en el espacio de <paramref name="root"/>. Sin malla, el punto tal cual.
+        /// </summary>
+        public static Vector3 SnapToMesh(Transform root, Transform part, Vector3 localPoint)
+        {
+            Vector3 best = localPoint;
+            float bestSqr = float.MaxValue;
+            foreach (MeshFilter filter in PartFilters(part))
+                foreach (Vector3 v in filter.sharedMesh.vertices)
+                {
+                    Vector3 local = root.InverseTransformPoint(filter.transform.TransformPoint(v));
+                    float sqr = (local - localPoint).sqrMagnitude;
+                    if (sqr < bestSqr) { bestSqr = sqr; best = local; }
+                }
+            return best;
+        }
+
+        /// <summary>La malla propia de <paramref name="part"/>, o las de sus hijos si es un grupo sin malla.</summary>
+        public static MeshFilter[] PartFilters(Transform part)
         {
             MeshFilter own = part.GetComponent<MeshFilter>();
             return own != null && own.sharedMesh != null
-                ? LocalBounds(root, new[] { own })
-                : LocalBounds(root, part.GetComponentsInChildren<MeshFilter>(true));
+                ? new[] { own }
+                : part.GetComponentsInChildren<MeshFilter>(true)
+                    .Where(f => f.sharedMesh != null && f.name != InspectionHighlight.OutlineName).ToArray();
         }
 
         /// <summary>La caja de <paramref name="filters"/>, en el espacio de <paramref name="root"/>.</summary>

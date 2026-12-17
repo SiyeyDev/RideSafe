@@ -553,7 +553,7 @@ MonoBehaviour:
       Description: 
       Languages:
       - United States
-      - EE. UU.
+      - USA
       Flags: 0000
       Languages_Touch: []
     - Term: M0/Location_Florida_Description
@@ -2428,8 +2428,8 @@ MonoBehaviour:
       TermType: 0
       Description: 
       Languages:
-      - You made the right choices.
-      - Seleccionaste de manera correcta.
+      - Here is your score.
+      - Este es tu puntaje.
       Flags: 0000
       Languages_Touch: []
     - Term: M1/Complete_Title
@@ -2608,6 +2608,112 @@ MonoBehaviour:
       Languages:
       - Pre-ride inspection
       - "Inspecci\xF3n preoperacional"
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/T1_WellDone
+      TermType: 0
+      Description: 
+      Languages:
+      - 'Well done: you stopped before the sidewalk, looked out and waited for the
+        car to pass before riding out.'
+      - "Bien: paraste antes del and\xE9n, te asomaste y esperaste a que pasara el
+        auto antes de salir."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/T2_WellDone
+      TermType: 0
+      Description: 
+      Languages:
+      - 'Well done: you saw the car was going to turn and waited before its path
+        until its rear had passed.'
+      - "Bien: viste que el auto iba a girar y esperaste antes de su trayectoria
+        hasta que pas\xF3 la parte trasera."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/T3_WellDone
+      TermType: 0
+      Description: 
+      Languages:
+      - 'Well done: you slowed down and stopped before the zebra so the person could
+        cross calmly.'
+      - 'Bien: bajaste la velocidad y te detuviste antes de la cebra para que la
+        persona cruzara tranquila.'
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/Module_Failed
+      TermType: 0
+      Description: 
+      Languages:
+      - You didn't pass. Repeat the module from the garage and apply what you practised.
+      - "No aprobaste. Repite el m\xF3dulo desde el garaje y aplica lo que practicaste."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/Module_Passed
+      TermType: 0
+      Description: 
+      Languages:
+      - Congratulations, you passed Module 2!
+      - "\xA1Felicitaciones, aprobaste el m\xF3dulo 2!"
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M1/VehicleReviewChoices_Title
+      TermType: 0
+      Description: 
+      Languages:
+      - Review the inspected points
+      - Revisa los puntos inspeccionados
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M1/VehicleReviewChoices_Subtitle
+      TermType: 0
+      Description: 
+      Languages:
+      - Check the vehicle points you inspected before continuing.
+      - "Verifica los puntos del veh\xEDculo que revisaste antes de continuar."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M1/Congrats_ScoreBody
+      TermType: 0
+      Description: 
+      Languages:
+      - 'Your score: {2}% ({0} of {1} points)'
+      - 'Tu puntaje: {2} % ({0} de {1} puntos)'
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M1/KeepInspecting
+      TermType: 0
+      Description: 
+      Languages:
+      - Keep inspecting
+      - Seguir revisando
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/Practice_Failed
+      TermType: 0
+      Description: 
+      Languages:
+      - That attempt didn't go well. Read what happened and watch the video to see
+        how to do it before you try again.
+      - "Este intento no sali\xF3 bien. Lee lo que pas\xF3 y mira el video para ver
+        c\xF3mo hacerlo antes de intentarlo de nuevo."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/Evaluation_Start
+      TermType: 0
+      Description: 
+      Languages:
+      - Now, the assessment. Reach your destination and safely handle whatever you
+        find on the way.
+      - "Ahora, la evaluaci\xF3n. Llega al destino y maneja con seguridad lo que
+        encuentres en el camino."
+      Flags: 0000
+      Languages_Touch: []
+    - Term: M2/Crashed
+      TermType: 0
+      Description: 
+      Languages:
+      - You crashed.
+      - Has chocado.
       Flags: 0000
       Languages_Touch: []
     CaseInsensitiveTerms: 0
