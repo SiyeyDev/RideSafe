@@ -24,7 +24,7 @@ public static class Module01MeetingTerms
 
         // Felicitación al aprobar una sección tras el video, y cierre del módulo.
         Set(data, es, en, "M1/Congrats_Title", "¡Felicitaciones!", "Congratulations!");
-        Set(data, es, en, "M1/Congrats_Body", "Seleccionaste de manera correcta.", "You made the right choices.");
+        Set(data, es, en, "M1/Congrats_Body", "Este es tu puntaje.", "Here is your score.");
         // Cierre tras el video de la inspección (hoja «Feedback Modulo 1», 8:57).
         // El título va corto: «¡Felicitaciones! Completaste el módulo 1» no cabe en el panel (PlayMode).
         Set(data, es, en, "M1/Complete_Title", "¡Felicitaciones!", "Congratulations!");

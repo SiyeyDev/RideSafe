@@ -145,6 +145,7 @@ namespace RideSafe.Module01.Editor
                         return (m.Item, model);
                     }).Where(m => m.model != null).ToArray());
                 profile.ConfigurePodiumOutlineParts(definition.PodiumOutlineParts ?? new (string, string)[0]);
+                profile.ConfigurePodiumPoses(definition.PodiumPoses ?? new (string, float, float, float)[0]);
                 EditorUtility.SetDirty(profile);
                 Debug.Log($"[Module01] {profile.name}: {table.Length} pieza(s) a delinear"
                           + (table.Length == 0 ? " (sin piezas declaradas: todo al signo)." : ": "

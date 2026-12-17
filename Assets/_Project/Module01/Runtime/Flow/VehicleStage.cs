@@ -114,6 +114,7 @@ namespace RideSafe.Module01
                 {
                     highlight.PodiumModel = profile.PodiumModelFor(point.ItemId);
                     highlight.PodiumOutlineParts = profile.PodiumOutlinePartsFor(point.ItemId);
+                    highlight.PodiumPose = profile.PodiumPoseFor(point.ItemId);
                     // Todas las piezas del punto: la e-bike de 2026-10-21 trae frenos, ruedas y
                     // luces en dos (Cindy: delinear las dos). La esfera va a la primera.
                     List<Transform> parts = new List<Transform>();
@@ -132,6 +133,8 @@ namespace RideSafe.Module01
                         // pieza correcta en los dos vehículos, aunque estén en espejo. Que en la
                         // cabina no se amontonen lo deciden los mounts (Module01VehicleStaging).
                         MoveToPart(point, highlight.Part);
+                    if (marker != null)
+                        marker.SetEchoes(EchoPositions(point, parts));
                 }
 
                 if (marker != null)
@@ -169,6 +172,47 @@ namespace RideSafe.Module01
         /// si el mount ya cae dentro de la pieza, la esfera no se mueve ni un milímetro.
         /// </para>
         /// </summary>
+        /// <summary>
+        /// Los puntos que son dos piezas separadas —las dos llantas, las dos luces— llevan un aro en
+        /// cada una (reunión 09-12). Los frenos y el display son dos piezas juntas: un aro basta.
+        /// </summary>
+        public static readonly string[] RingPerPart = { "point_wheels", "point_lights" };
+
+        private static List<Vector3> EchoPositions(WorldObjectTaskEntity point, List<Transform> parts)
+        {
+            var renderers = new List<Renderer>();
+            foreach (Transform part in parts)
+                renderers.Add(part.GetComponent<Renderer>());
+            return EchoPositions(point.ItemId, point.transform.position, renderers);
+        }
+
+        /// <summary>
+        /// Donde va el aro en cada pieza que no es la primera: el sitio del aro principal en la suya,
+        /// en espejo de centro a centro —la llanta de atrás lo lleva detrás, la de delante delante—.
+        /// Una pieza con el centro en el de otra que ya tiene aro (el rin dentro de la llanta) no suma otro.
+        /// </summary>
+        public static List<Vector3> EchoPositions(string itemId, Vector3 ring, IList<Renderer> parts)
+        {
+            var echoes = new List<Vector3>();
+            if (parts.Count < 2 || parts[0] == null || System.Array.IndexOf(RingPerPart, itemId) < 0)
+                return echoes;
+            Vector3 first = parts[0].bounds.center;
+            var centers = new List<Vector3> { first };
+            for (int i = 1; i < parts.Count; i++)
+            {
+                if (parts[i] == null)
+                    continue;
+                Vector3 center = parts[i].bounds.center;
+                if (centers.Exists(c => Vector3.Distance(c, center) < .1f))
+                    continue;
+                centers.Add(center);
+                Vector3 along = (center - first).normalized;
+                Vector3 offset = ring - first;
+                echoes.Add(center + offset - 2f * Vector3.Dot(offset, along) * along);
+            }
+            return echoes;
+        }
+
         private static void MoveToPart(WorldObjectTaskEntity point, Transform part)
         {
             // Donde lo dejo AttachInspectionPoints: el sitio ajustado a mano.

@@ -12,6 +12,38 @@ awk -v d="$dir" '
   { prev_n = $1; prev_t = $2 }
   END { printf "file '\''%s/f%06d.jpg'\''\nduration 0.040\nfile '\''%s/f%06d.jpg'\''\n", d, prev_n, d, prev_n }
 ' "$dir/frames.txt" > "$list"
+if [ -s "$dir/audio.txt" ]; then
+  # Demo del M1 (Module01SliceTests.Demo_*): audio.txt trae cada clip que sonó («start t nombre volumen ruta» / «stop t nombre»),
+  # música incluida. Cada uno entra en su instante y dura hasta su stop (sin stop, hasta el final).
+  total=$(tail -1 "$dir/frames.txt" | awk '{ printf "%.3f", $2 + 0.1 }')
+  tr -d '\r' < "$dir/audio.txt" > "$dir/audio_lf.txt"
+  awk -F'\t' -v total="$total" -v inputs="$dir/audio_inputs.txt" -v graph="$dir/audio_graph.txt" '
+    $1 == "start" { n++; t[n] = $2; vol[n] = $4; path[n] = $5; dur[n] = -1; open[$3] = open[$3] " " n }
+    $1 == "stop"  { split(open[$3], a, " "); if (a[1] != "") { dur[a[1]] = $2 - t[a[1]]; sub(/^ *[0-9]+/, "", open[$3]) } }
+    END {
+      for (i = 1; i <= n; i++) {
+        d = dur[i] < 0 ? total - t[i] : dur[i]; ms = int(t[i] * 1000 + .5)
+        print path[i] > inputs
+        printf "[%d:a]aformat=sample_rates=48000:channel_layouts=stereo,aloop=loop=-1:size=2147483647,atrim=0:%.3f,volume=%s,adelay=%d|%d[a%d];\n", i, d, vol[i], ms, ms, i > graph
+        labels = labels "[a" i "]"
+      }
+      printf "%samix=inputs=%d:normalize=0:dropout_transition=0,atrim=0:%s[mix]\n", labels, n, total > graph
+    }' "$dir/audio_lf.txt"
+  inputs=()
+  n=0
+  while read -r p; do
+    n=$((n + 1))
+    # Copia con nombre ASCII: «Español» en la ruta no llega bien a ffmpeg de Windows.
+    cp "$p" "$dir/clip_$n.mp3"
+    inputs+=(-i "$dir/clip_$n.mp3")
+  done < "$dir/audio_inputs.txt"
+  ffmpeg -y -loglevel error -f concat -safe 0 -i "$list" "${inputs[@]}" -/filter_complex "$dir/audio_graph.txt" \
+    -map 0:v -map "[mix]" -vf "fps=30,format=yuv420p" -c:v libx264 -preset veryfast -crf 23 -c:a aac -b:a 160k -t "$total" "$out"
+  rm -f "$dir"/clip_*.mp3
+  echo "$out"
+  exit 0
+fi
+
 music=${3:-}
 if [ -z "$music" ]; then
   ffmpeg -y -loglevel error -f concat -safe 0 -i "$list" -vf "fps=30,format=yuv420p" -c:v libx264 -preset veryfast -crf 23 "$out"

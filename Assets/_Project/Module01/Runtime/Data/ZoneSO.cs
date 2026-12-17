@@ -43,6 +43,37 @@ namespace RideSafe.Module01
         }
 
         /// <summary>Solo para tests.</summary>
+        // De qué zona viene cada elemento de una zona fundida: su entidad en la escena se llama
+        // module01.{esa zona}.{elemento}. Vacío en las zonas normales.
+        [System.NonSerialized] private List<ZoneSO> _origins = new List<ZoneSO>();
+
+        /// <summary>La primera de las zonas que se fundieron en esta, o ella misma.</summary>
+        public ZoneSO Primary => _origins.Count > 0 ? _origins[0] : this;
+
+        /// <summary>La zona cuyo id nombra la entidad del elemento <paramref name="index"/>.</summary>
+        public string EntityZoneId(int index) => index < _origins.Count ? _origins[index].ZoneId : ZoneId;
+
+        /// <summary>
+        /// Las zonas del vehículo en una sola (reunión 09-12: «mostrar todos los círculos de una vez»).
+        /// Toma id y título de la primera; con una sola zona, devuelve esa misma.
+        /// </summary>
+        public static ZoneSO Merge(IReadOnlyList<ZoneSO> zones)
+        {
+            if (zones.Count == 1)
+                return zones[0];
+            ZoneSO merged = CreateInstance<ZoneSO>();
+            merged.name = "SO_Zone_merged";
+            merged._zoneId = zones[0]._zoneId;
+            merged._titleKey = zones[0]._titleKey;
+            foreach (ZoneSO zone in zones)
+                foreach (SafetyItemSO item in zone._items)
+                {
+                    merged._items.Add(item);
+                    merged._origins.Add(zone);
+                }
+            return merged;
+        }
+
         public void ConfigureForTests(string zoneId, string titleKey, IEnumerable<SafetyItemSO> items)
         {
             _zoneId = zoneId;

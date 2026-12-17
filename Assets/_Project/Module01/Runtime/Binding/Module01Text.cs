@@ -8,11 +8,16 @@ namespace RideSafe.Module01
     public class Module01Text : MonoBehaviour
     {
         [SerializeField] private string _key;
-        private ILocalizationProvider _provider;
-        public void Configure(string key) { _key = key; if (Application.isPlaying) Refresh(); }
+        // Para textos con números (el puntaje bajo «¡Felicitaciones!»): se vuelven a formatear al cambiar de idioma.
+        private object[] _args;
+        public void Configure(string key, params object[] args) { _key = key; _args = args; if (Application.isPlaying) Refresh(); }
         private void OnEnable() { _provider = UIText.ListenForLanguage(Refresh); Refresh(); }
         private void OnDisable() { if (_provider != null) _provider.LanguageChanged -= Refresh; }
-        private void Refresh() { GetComponent<TMP_Text>().text = UIText.Resolve(_key); }
+        private ILocalizationProvider _provider;
+        private void Refresh()
+        {
+            string text = UIText.Resolve(_key);
+            GetComponent<TMP_Text>().text = _args != null && _args.Length > 0 ? string.Format(text, _args) : text;
+        }
     }
 }
-

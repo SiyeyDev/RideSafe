@@ -107,14 +107,25 @@ namespace RideSafe.Module01.Tests
             foreach (string path in new[] { EbikePath, ScooterPath })
             {
                 VehicleProfileSO profile = Profile(path);
-                foreach (string itemId in PointIds)
-                foreach (string partName in profile.PartNamesFor(itemId))
+                // Con las piezas que llegan en su propio FBX (el display de la patineta), como en la escena.
+                GameObject model = Object.Instantiate(profile.Model);
+                try
                 {
-                    Transform part = Part(profile.Model, partName);
-                    MeshFilter filter = part.GetComponent<MeshFilter>();
-                    Assert.IsNotNull(filter?.sharedMesh,
-                        $"'{partName}' no tiene malla, asi que InspectionHighlight.Bind devolveria false " +
-                        "y el punto se quedaria con el signo sin que nadie lo note.");
+                    VehicleProfiles.AttachLooseParts(profile.VehicleContextValue, model.transform);
+                    foreach (string itemId in PointIds)
+                    foreach (string partName in profile.PartNamesFor(itemId))
+                    {
+                        Transform part = Part(model, partName);
+                        Assert.IsTrue(part.gameObject.activeInHierarchy, $"'{partName}' está apagada: la sustituye una pieza suelta.");
+                        MeshFilter filter = part.GetComponent<MeshFilter>();
+                        Assert.IsNotNull(filter?.sharedMesh,
+                            $"'{partName}' no tiene malla, asi que InspectionHighlight.Bind devolveria false " +
+                            "y el punto se quedaria con el signo sin que nadie lo note.");
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(model);
                 }
             }
         }
@@ -138,8 +149,8 @@ namespace RideSafe.Module01.Tests
 
             CollectionAssert.AreEqual(new[] { "Manubrio" }, scooter.PartNamesFor("point_steering"));
             CollectionAssert.AreEqual(new[] { "freno_de", "freno_iz" }, scooter.PartNamesFor("point_brakes"));
-            // La delantera, solo el neumático (ef550e3); la trasera sigue entera.
-            CollectionAssert.AreEqual(new[] { "llanta_tracera", "neumatico" }, scooter.PartNamesFor("point_wheels"));
+            // La trasera va entera, con su motor; la delantera, neumático y rin (reunión 09-12).
+            CollectionAssert.AreEqual(new[] { "llanta_tracera", "neumatico", "aro" }, scooter.PartNamesFor("point_wheels"));
             CollectionAssert.IsEmpty(scooter.PartNamesFor("point_deck"), "La plataforma ya no se revisa (cliente, 2026-11-11).");
         }
 
@@ -310,7 +321,8 @@ namespace RideSafe.Module01.Tests
             VehicleProfileSO scooter = Profile(ScooterPath);
 
             CollectionAssert.AreEqual(new[] { "luz_freontal", "luz_trasera" }, scooter.PartNamesFor("point_lights"));
-            CollectionAssert.AreEqual(new[] { "display" }, scooter.PartNamesFor("point_electrics"));
+            // El display suelto de Daniel (f9ba0230); el «display» del FBX era una caja de botones.
+            CollectionAssert.AreEqual(new[] { "Display_scooter" }, scooter.PartNamesFor("point_electrics"));
         }
 
         /// <summary>

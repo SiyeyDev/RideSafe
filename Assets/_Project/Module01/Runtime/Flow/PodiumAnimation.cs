@@ -37,15 +37,22 @@ namespace RideSafe.Module01
         public bool ScreenOn { get; private set; }
 
         /// <summary>Pone a moverse lo presentado para <paramref name="pointId"/>. Null si al punto no le toca nada.</summary>
-        public static PodiumAnimation Attach(GameObject model, string pointId, ItemInspector inspector)
+        /// <param name="yaw">Giro extra al aparecer, del perfil del vehículo (reunión 09-12: el display y el
+        /// manubrio salían de espaldas). La dirección lo suma a su tres cuartos; lo demás gira sobre su centro.</param>
+        /// <param name="tilt">Grados que se inclina hacia quien mira, después del giro (ver <see cref="Tilt"/>).</param>
+        public static PodiumAnimation Attach(GameObject model, string pointId, ItemInspector inspector, float yaw = 0f, float tilt = 0f)
         {
             if (model == null || string.IsNullOrEmpty(pointId))
                 return null;
+            if (yaw != 0f && pointId != "point_steering")
+                Turn(model.transform, inspector, yaw);
+            if (tilt != 0f && pointId != "point_steering")
+                Tilt(model.transform, inspector, tilt);
             PodiumAnimation anim = model.AddComponent<PodiumAnimation>();
             switch (pointId)
             {
                 case "point_brakes": anim.FindLevers(); break;
-                case "point_steering": anim.SetUpSteering(inspector); break;
+                case "point_steering": anim.SetUpSteering(inspector, yaw); break;
                 case "point_electrics": anim.FindScreens(); break;
                 case "point_drivetrain": anim.FindDrivetrain(); break;
             }
@@ -120,7 +127,44 @@ namespace RideSafe.Module01
             SetScreen(false);
         }
 
-        private void SetUpSteering(ItemInspector inspector)
+        /// <summary>Gira sobre el eje del podio por el centro de lo que se ve: no se sale del disco ni lo atraviesa.</summary>
+        private static void Turn(Transform model, ItemInspector inspector, float degrees)
+        {
+            Vector3 up = inspector != null && inspector.Stage != null ? inspector.Stage.up : Vector3.up;
+            Renderer[] rs = model.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0)
+                return;
+            Bounds bounds = rs[0].bounds;
+            foreach (Renderer r in rs) bounds.Encapsulate(r.bounds);
+            model.RotateAround(bounds.center, up, degrees);
+        }
+
+        /// <summary>
+        /// Inclina sobre su centro, hacia la cámara, lo que en el vehículo va tumbado: la pantalla de la patineta
+        /// (Display_scooter) mira casi al cielo y en el podio se veía de canto (2026-12-14). Gira sobre el borde de
+        /// abajo más cercano a la cámara, como una tableta que se levanta por detrás: ese borde sigue en el disco y
+        /// lo demás sube. Recolocarla por su caja la dejaba flotando: la caja inclinada es más grande que la pieza.
+        /// </summary>
+        private static void Tilt(Transform model, ItemInspector inspector, float degrees)
+        {
+            Camera cam = Camera.main;
+            Renderer[] rs = model.GetComponentsInChildren<Renderer>();
+            if (cam == null || rs.Length == 0)
+                return;
+            Vector3 up = inspector != null && inspector.Stage != null ? inspector.Stage.up : Vector3.up;
+            Bounds b = rs[0].bounds;
+            foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+            Vector3 toCam = Vector3.ProjectOnPlane(cam.transform.position - b.center, up);
+            if (toCam.sqrMagnitude < 1e-6f)
+                return;
+            toCam.Normalize();
+            Vector3 nearEdge = b.center + toCam * (Mathf.Abs(toCam.x) * b.extents.x + Mathf.Abs(toCam.z) * b.extents.z)
+                               - up * (Mathf.Abs(up.x) * b.extents.x + Mathf.Abs(up.y) * b.extents.y + Mathf.Abs(up.z) * b.extents.z);
+            // Con este eje, un giro positivo lleva el «arriba» de la pieza hacia la cámara.
+            model.RotateAround(nearEdge, Vector3.Cross(up, toCam).normalized, degrees);
+        }
+
+        private void SetUpSteering(ItemInspector inspector, float extraYaw = 0f)
         {
             Transform wheel = null;
             foreach (Transform t in All())
@@ -136,7 +180,7 @@ namespace RideSafe.Module01
             if (cam != null && front.sqrMagnitude > 1e-6f)
             {
                 Vector3 toCam = Vector3.ProjectOnPlane(cam.transform.position - transform.position, up);
-                float yaw = Vector3.SignedAngle(front, toCam, up) + FacingDegrees;
+                float yaw = Vector3.SignedAngle(front, toCam, up) + FacingDegrees + extraYaw;
                 Renderer[] rs = GetComponentsInChildren<Renderer>();
                 Bounds bounds = rs.Length > 0 ? rs[0].bounds : new Bounds(transform.position, Vector3.zero);
                 foreach (Renderer r in rs) bounds.Encapsulate(r.bounds);

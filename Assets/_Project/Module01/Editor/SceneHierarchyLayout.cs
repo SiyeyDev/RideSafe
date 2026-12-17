@@ -43,7 +43,8 @@ namespace RideSafe.Module01.Editor
             new Folder("--- ESCENARIO ---", null,
                        "interior garage", "barrio_exterior", "enviroment_decoration", "House04",
                        "Garage Floor Collider"),
-            new Folder("--- ILUMINACION ---", null, "luces", "Directional Light", "FX"),
+            // El volumen de sondas lo trajo el horneado de Daniel (f9ba0230).
+            new Folder("--- ILUMINACION ---", null, "luces", "Directional Light", "FX", "Adaptive Probe Volume"),
             new Folder("--- JUGADOR ---", null, "XRPlayer", "DesktopMode", "Camera", "Main Camera"),
             new Folder("--- VEHICULOS ---", null, "ebike", "E_Scooter", "Module00 Vehicle Showroom"),
             // 'epps' trae los del artista, en su sitio (Module01ArtEpp); 'Module01_Spawned', los «!».
@@ -82,8 +83,9 @@ namespace RideSafe.Module01.Editor
 
             RemoveRetiredFolders(scene);
 
+            // Lo que Unity esconde del Hierarchy (ProbeVolumePerSceneData, del horneado) no cuenta: no se ve ni se mueve.
             string[] loose = scene.GetRootGameObjects()
-                .Where(r => r.GetComponent<SceneFolder>() == null)
+                .Where(r => r.GetComponent<SceneFolder>() == null && (r.hideFlags & HideFlags.HideInHierarchy) == 0)
                 .Select(r => r.name).ToArray();
             if (loose.Length > 0)
                 Debug.LogWarning("[Escena] Sin carpeta declarada en SceneHierarchyLayout.Folders, se quedan en la " +

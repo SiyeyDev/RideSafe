@@ -152,6 +152,9 @@ namespace RideSafe.Module01
         /// </summary>
         public IReadOnlyList<string> PodiumOutlineParts { get; set; } = new string[0];
 
+        /// <summary>Giro extra, tamaño e inclinación en el podio en este vehículo (reunión 09-12). Lo pone <c>VehicleStage</c> desde el perfil.</summary>
+        public (float Yaw, float Size, float Tilt) PodiumPose { get; set; }
+
         /// <summary>El contorno de la primera pieza, o null si este punto no tiene pieza.</summary>
         public Renderer Outline => _outlines.Count > 0 ? _outlines[0] : null;
 

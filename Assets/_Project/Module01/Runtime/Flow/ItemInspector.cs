@@ -202,24 +202,25 @@ namespace RideSafe.Module01
         /// dirección es el padre de la rueda, la luz, los frenos y la pantalla: copiarlo con sus
         /// hijos ponía en el pedestal todo el tren delantero para «Dirección y manubrio».
         /// </summary>
-        public GameObject PresentParts(SafetyItemSO item, IReadOnlyList<Transform> parts, string questionKey) =>
-            PresentWith(item, questionKey, () => CopyOfParts(parts));
+        public GameObject PresentParts(SafetyItemSO item, IReadOnlyList<Transform> parts, string questionKey, float size = 0f) =>
+            PresentWith(item, questionKey, () => CopyOfParts(parts), size);
 
         /// <summary>
         /// Presenta un modelo propio del podio en vez de copiar piezas del vehículo: los frenos de la
         /// bici enseñan el manubrio entero (<c>frenos.fbx</c>). Devuelve lo que quedó sobre el
         /// pedestal, para delinear en él, o null si no hay pedestal.
         /// </summary>
-        public GameObject PresentModel(SafetyItemSO item, GameObject prefab, string questionKey) =>
+        public GameObject PresentModel(SafetyItemSO item, GameObject prefab, string questionKey, float size = 0f) =>
             PresentWith(item, questionKey, () =>
             {
                 if (prefab == null) return null;
                 GameObject copy = Instantiate(prefab, _instance.transform);
                 copy.name = prefab.name; // sin «(Clone)»: OutlinePodium y la animación buscan por nombre de pieza
                 return copy;
-            });
+            }, size);
 
-        private GameObject PresentWith(SafetyItemSO item, string questionKey, Func<GameObject> copy)
+        /// <param name="size">Lado mayor en el podio para este vehículo; 0 = el del elemento (<see cref="SizeFor"/>).</param>
+        private GameObject PresentWith(SafetyItemSO item, string questionKey, Func<GameObject> copy, float size = 0f)
         {
             GameObject model = null;
             if (item == null)
@@ -243,7 +244,7 @@ namespace RideSafe.Module01
                 {
                     Bounds bounds = BoundsOf(renderers);
                     float longest = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
-                    if (longest > 0) model.transform.localScale *= SizeFor(item) / longest;
+                    if (longest > 0) model.transform.localScale *= (size > 0f ? size : SizeFor(item)) / longest;
                     // T11: el giro inicial antes de centrar y apoyar, que cambia la caja; el giro
                     // automático sigue desde ahí. La distancia extra aleja todo el conjunto.
                     ItemPresentation presentation = item.Presentation;
@@ -374,12 +375,23 @@ namespace RideSafe.Module01
             foreach (Transform piece in root)
                 largest = Mathf.Max(largest, piece.GetComponent<Renderer>().bounds.size.magnitude);
             float gap = largest * .15f, cursor = 0f;
+            var placed = new List<(Bounds Before, Vector3 Shift)>();
             foreach (Transform piece in root)
             {
                 Bounds bounds = piece.GetComponent<Renderer>().bounds;
-                Vector3 target = new Vector3(cursor + bounds.extents.x, 0f, 0f);
-                piece.position += target - bounds.center;
-                cursor += bounds.size.x + gap;
+                // Una pieza dentro de otra —el rin en su neumático, reunión 09-12— viaja con ella:
+                // separadas, en el podio parecían otra rueda.
+                int host = placed.FindIndex(p => p.Before.Contains(bounds.center));
+                Vector3 shift;
+                if (host >= 0)
+                    shift = placed[host].Shift;
+                else
+                {
+                    shift = new Vector3(cursor + bounds.extents.x, 0f, 0f) - bounds.center;
+                    cursor += bounds.size.x + gap;
+                }
+                piece.position += shift;
+                placed.Add((bounds, shift));
             }
         }
 

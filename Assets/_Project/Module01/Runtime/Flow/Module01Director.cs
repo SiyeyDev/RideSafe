@@ -124,12 +124,16 @@ namespace RideSafe.Module01
                     _personalZones.Add(zone.ForVehicle(vehicleValue));
             ShowOnlyItemsFor(vehicleValue);
 
-            _vehicleZones.Clear();
             if (vehicle != null)
             {
+                // Una sola parada con todos los puntos (reunión 09-12): todos los aros de una vez.
+                // Las zonas del perfil ya miraban igual —la bici a 0°, la patineta a −90°—.
+                List<ZoneSO> zones = new List<ZoneSO>();
                 foreach (ZoneSO zone in vehicle.InspectionZones)
                     if (zone != null)
-                        _vehicleZones.Add(zone);
+                        zones.Add(zone);
+                if (zones.Count > 0)
+                    _vehicleZones.Add(ZoneSO.Merge(zones));
             }
 
             IsFinished = false;
@@ -155,6 +159,13 @@ namespace RideSafe.Module01
                     else DestroyImmediate(zone);
                 }
             _personalZones.Clear();
+            foreach (ZoneSO zone in _vehicleZones)
+                if (zone != null && zone.Primary != zone)
+                {
+                    if (Application.isPlaying) Destroy(zone);
+                    else DestroyImmediate(zone);
+                }
+            _vehicleZones.Clear();
         }
 
         /// <summary>

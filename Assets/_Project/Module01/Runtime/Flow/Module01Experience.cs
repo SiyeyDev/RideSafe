@@ -138,7 +138,7 @@ namespace RideSafe.Module01
             _previousZoneButton = Find<Button>(_navigation.transform, "PreviousZoneButton");
             Bind(_binding.Module.Get<RectTransform>("ReviewChoices"), "KeepChoosingButton", KeepChoosing);
             Bind(_binding.Module.Get<RectTransform>("ReviewChoices"), "ConfirmButton", Submit);
-            Bind(_binding.Comparison.transform, "ExplainButton", PlayVideo);
+            Bind(_binding.Comparison.transform, "ExplainButton", ShowVerdict);
             Bind(_binding.Explanation.transform, "PauseButton", () => { if (_video.isPlaying) _video.Pause(); else _video.Play(); });
             Bind(_binding.Explanation.transform, "ReplayButton", () => { _video.time = 0; _video.Play(); });
             Bind(_binding.Explanation.transform, "ContinueButton", FinishVideo);
@@ -153,6 +153,9 @@ namespace RideSafe.Module01
             // Los botones de estación cuelgan bajos: en la parada del logo la mesa queda más cerca que
             // ellos y los tapaba (PO, 2026-12-04). Mismo arreglo que los subtítulos, en PC y en el visor.
             SubtitleView.DrawOnTop(_navigation.transform);
+            // Lo mismo con el botón del puntaje de los EPP: lo tapaba la mesa (reunión 09-12).
+            Button scoreContinue = Find<Button>(_binding.Comparison.transform, "ExplainButton");
+            if (scoreContinue != null) SubtitleView.DrawOnTop(scoreContinue);
             // Foco al revisar (Cindy, 2026-10-23): con el popup abierto se oscurece todo -el vehiculo
             // incluido- menos el popup y el pedestal, con fundido. Desde el 2026-10-26 tambien en las
             // mesas de EPP, para que destaque el elemento elegido: las tres quedan a 2,6 m o mas del
@@ -485,33 +488,41 @@ namespace RideSafe.Module01
             if (Phase != "Choosing" || _inspector.IsPresenting || _tour.IsMoving) return;
             if (!_director.IsLastZone) { _director.AdvanceZone(); return; }
             _runner.Begin(null); _navigation.SetActive(false); _instruction.SetActive(false); _sidebar.SetActive(false);
-            // The vehicle section goes straight to its review («Mi Elección»); the go/no-go comes
-            // after it and its video, right before the final report (Cindy, 2026-10-20).
-            if (_director.InVehicleSection) _director.AdvanceZone();
-            else
-            {
-                Phase = "Review";
-                _binding.Module.Show("ReviewChoices");
-                // Tarjetas sin icono (PO, 2026-11-04): lo elegido, todavía sin calificar.
-                _binding.Module.Get<CardGrid>("ReviewChoices").Show(_runner.Ledger.Selected.Select(ReviewCard).ToList());
-            }
+            // Las dos secciones cierran igual (reunión 09-12): enviar → video → puntaje → aprobó o no.
+            // La del vehículo antes se saltaba el «enviar»; ahora confirma los puntos revisados.
+            bool vehicle = _director.InVehicleSection;
+            Phase = "Review";
+            _binding.Module.Show("ReviewChoices");
+            RectTransform review = _binding.Module.Get<RectTransform>("ReviewChoices");
+            Label(Find<TMP_Text>(review, "Title"), vehicle ? "M1/VehicleReviewChoices_Title" : "M1/Review_Title");
+            Label(Find<TMP_Text>(review, "Subtitle"), vehicle ? "M1/VehicleReviewChoices_Subtitle" : "M1/Review_Subtitle");
+            Button keep = Find<Button>(review, "KeepChoosingButton");
+            if (keep != null) Label(keep.GetComponentInChildren<TMP_Text>(true), vehicle ? "M1/KeepInspecting" : "M1/KeepChoosing");
+            // Tarjetas sin icono (PO, 2026-11-04): lo elegido, todavía sin calificar.
+            _binding.Module.Get<CardGrid>("ReviewChoices").Show(_runner.Ledger.Selected.Select(ReviewCard).ToList());
         }
         private void PreviousZone() { if (Phase == "Choosing" && !_inspector.IsPresenting) _director.PreviousZone(); }
         private string NameOf(string id) => _allItems.TryGetItem(id, out var item) ? UIText.Resolve(item.NameKey) : id;
 
-        /// <summary>La tarjeta de un elemento elegido en «Revisa tus elecciones»: su render y su nombre.</summary>
+        /// <summary>
+        /// La tarjeta de un elemento elegido en «Revisa tus elecciones»: su render y su nombre. Un punto
+        /// del vehículo lleva el render del vehículo con esa pieza resaltada, como en su revisión.
+        /// </summary>
         private ComparisonEntry ReviewCard(string id) =>
             new ComparisonEntry(ItemStatus.Selected, NameOf(id))
             {
                 ItemId = id,
-                Image = _allItems.TryGetItem(id, out var item) ? item.Thumbnail : null,
+                Image = _director.InVehicleSection && _director.SelectedVehicle != null
+                    ? _director.SelectedVehicle.RenderFor(id)
+                    : _allItems.TryGetItem(id, out var item) ? item.Thumbnail : null,
             };
         private void KeepChoosing() => EnterZone(_director.CurrentZone);
         private void Submit() { if (Phase == "Review") _director.AdvanceZone(); }
         private void ShowPersonalReport(SelectionReport report)
         {
             _personalEntries = Entries(report);
-            ShowGearEvaluation(_personalEntries, _director.PersonalScore);
+            // Reunión 09-12: tras enviar va el video, y el puntaje después (FinishVideo).
+            PlayVideo();
         }
         private void ShowVehicleReport(SelectionReport report)
         {
@@ -527,7 +538,7 @@ namespace RideSafe.Module01
                 entry.Image = vehicle != null ? vehicle.RenderFor(entry.ItemId) : null;
                 _vehicleEntries[i] = entry;
             }
-            ShowVehicleReview(_vehicleEntries);
+            PlayVideo();
         }
         private List<ComparisonEntry> Entries(SelectionReport report)
         {
@@ -574,7 +585,7 @@ namespace RideSafe.Module01
 
         private void PlayVideo()
         {
-            if (Phase != "Report") return;
+            if (Phase != "Review") return;
             Phase = "Video";
             _binding.Module.Show("Explanation");
             // No se puede saltar el video: la reunion lo pidio. Se apaga el boton en vez de
@@ -684,12 +695,21 @@ namespace RideSafe.Module01
             _binding.Explanation.SetContinueEnabled(true);
             Debug.LogError("[Module01] Video: " + message);
         }
+        /// <summary>Tras el video, el puntaje de la sección (reunión 09-12: enviar → video → puntaje → veredicto).</summary>
         private void FinishVideo()
         {
             if (Phase != "Video") return;
             if (!_videoComplete) return;
             if (_theater != null) _theater.SetOn(false);
             _video.Stop();
+            if (_director.InVehicleSection) ShowVehicleReview(_vehicleEntries);
+            else ShowGearEvaluation(_personalEntries, _director.PersonalScore);
+        }
+
+        /// <summary>«Continuar» del puntaje: aprobó o no.</summary>
+        private void ShowVerdict()
+        {
+            if (Phase != "Report") return;
             _binding.Module.HideAll();
             _binding.PreparationList.Clear();
             // Aprobada la sección tras el video: felicitación en tono de logro, en lugar del cuadro
@@ -707,7 +727,11 @@ namespace RideSafe.Module01
             // Tras el video de la inspección, la felicitación ES el cierre del módulo, con su premio
             // (hoja «Feedback Modulo 1», 8:57): no va un panel de sección antes.
             if (_director.InVehicleSection) { _director.ContinueAfterReview(); return; }
-            ShowAchievement("Congrats", "M1/Congrats_Title", "M1/Congrats_Body", "M1/Continue", false);
+            // Bajo «¡Felicitaciones!», lo que sacó frente al total de la hoja del Excel, en porcentaje (reunión 09-12).
+            SelectionScore score = _director.PersonalScore;
+            int total = Mathf.RoundToInt(score.EssentialApplicable);
+            ShowAchievement("Congrats", "M1/Congrats_Title", "M1/Congrats_ScoreBody", "M1/Continue", false,
+                bodyArgs: new object[] { Mathf.RoundToInt(score.SafetyScore / 100f * total), total, score.Percent });
             onEppPassed.Invoke();
         }
 
@@ -724,7 +748,7 @@ namespace RideSafe.Module01
             onModuleCompleted.Invoke();
         }
 
-        private void ShowAchievement(string phase, string titleKey, string bodyKey, string buttonKey, bool award, bool showTag = true)
+        private void ShowAchievement(string phase, string titleKey, string bodyKey, string buttonKey, bool award, bool showTag = true, object[] bodyArgs = null)
         {
             Phase = phase;
             _binding.Module.Show(AchievementPanel);
@@ -742,7 +766,7 @@ namespace RideSafe.Module01
             if (tagDot != null) tagDot.gameObject.SetActive(showTag);
             if (showTag) Label(tag, "M1/Orientation_Tag");
             Label(Find<TMP_Text>(panel, "Title"), titleKey);
-            Label(Find<TMP_Text>(panel, "Body"), bodyKey);
+            Label(Find<TMP_Text>(panel, "Body"), bodyKey, bodyArgs);
             Button button = Find<Button>(panel, "ContinueButton");
             if (button != null) Label(button.GetComponentInChildren<TMP_Text>(true), buttonKey);
             Image icon = Find<Image>(panel, "Award");
@@ -777,12 +801,12 @@ namespace RideSafe.Module01
         /// <summary>El punto coral que acompaña a la etiqueta «Módulo 1 · …» (UIModules.Module01).</summary>
         public const string ModuleDotName = "ModuleDot";
 
-        private static void Label(TMP_Text text, string key)
+        private static void Label(TMP_Text text, string key, object[] args = null)
         {
             if (text == null) return;
             Module01Text label = text.GetComponent<Module01Text>();
             if (label == null) label = text.gameObject.AddComponent<Module01Text>();
-            label.Configure(key);
+            label.Configure(key, args);
         }
 
         private void ContinueFromAchievement()
