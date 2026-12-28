@@ -169,3 +169,6 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Escena del Modulo 2 supera 100 MB: va por LFS
+"Assets/_Project/Scene/Prueba city/Modulo 2 prueba.unity" filter=lfs diff=lfs merge=lfs -text
