@@ -59,6 +59,10 @@ public static class M02EncountersBuild
         public bool GoFromConflict;
         public EncounterDirector.StopLine[] StopLines;
         public bool FreezePastConflictOnly;
+        /// <summary>Solo es error el contacto de verdad (P1, 18-12).</summary>
+        public bool ContactOnly;
+        /// <summary>Cerrado hasta que lo abre el salto a la evaluación (18-12).</summary>
+        public bool StartsLocked;
         public float FreezeLineOffset;
         public string Voice;
         public EncounterFeedbackSO Feedback;
@@ -332,6 +336,8 @@ public static class M02EncountersBuild
         data.FindProperty("_clearDistance").floatValue = spec.ClearDistance;
         data.FindProperty("_startOffset").floatValue = spec.StartOffset;
         data.FindProperty("_freezePastConflictOnly").boolValue = spec.FreezePastConflictOnly;
+        data.FindProperty("_contactOnly").boolValue = spec.ContactOnly;
+        data.FindProperty("_startsLocked").boolValue = spec.StartsLocked;
         data.FindProperty("_freezeLineOffset").floatValue = spec.FreezeLineOffset;
         data.FindProperty("_voice").stringValue = spec.Voice ?? string.Empty;
         if (!string.IsNullOrEmpty(spec.Video))

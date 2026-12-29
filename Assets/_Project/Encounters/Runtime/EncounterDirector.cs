@@ -77,6 +77,11 @@ namespace RideSafe.Encounters
         [SerializeField] private float _freezeLineOffset;
         [Tooltip("Prefijo de su locución (T1 → T1_Feedback, T1_WellDone). Vacío: sin voz propia.")]
         [SerializeField] private string _voice;
+        [Tooltip("Solo es error que el actor toque al alumno de verdad: no se congela por prever el choque, y cruzar " +
+                 "antes que él sin tocarlo no es fallo (P1, Charlie 18-12).")]
+        [SerializeField] private bool _contactOnly;
+        [Tooltip("No se arma hasta que se abre (Unlock): la evaluación, porque la práctica pasa por sus calles (18-12).")]
+        [SerializeField] private bool _startsLocked;
 
         [Header("Reglas")]
         [Tooltip("Líneas antes de las que hay que detenerse (p. ej. la acera al salir del garaje), con su retroalimentación.")]
@@ -115,15 +120,23 @@ namespace RideSafe.Encounters
         /// </summary>
         public bool? FirstAttempt { get; private set; }
 
+        /// <summary>Cerrado no se arma aunque el alumno pase por su espera (la evaluación durante la práctica).</summary>
+        public bool Locked { get; private set; }
+
+        /// <summary>Abre el evento: desde ahora se arma al acercarse (RouteJumps, al llegar a la evaluación).</summary>
+        public void Unlock() => Locked = false;
+
         /// <summary>Repetir el módulo: el evento vuelve a esperar al alumno y olvida el primer intento.</summary>
         public void Restart()
         {
             Disarm();
             FirstAttempt = null;
+            Locked = _startsLocked;
         }
 
         private void Awake()
         {
+            Locked = _startsLocked;
             _vehicle = _vehicleBehaviour as IRideVehicle;
             _presenter = _presenterBehaviour as IEncounterPresenter;
             Run = new EncounterRun(_mode, _freezeAtSeconds);
@@ -217,7 +230,7 @@ namespace RideSafe.Encounters
             switch (Run.Phase)
             {
                 case EncounterPhase.Idle:
-                    if (Planar(pose.position, _wait.position) <= _armDistance && Ahead(pose.position))
+                    if (!Locked && Planar(pose.position, _wait.position) <= _armDistance && Ahead(pose.position))
                         Run.Arm();
                     break;
                 case EncounterPhase.Approach:
@@ -234,9 +247,12 @@ namespace RideSafe.Encounters
                     // Solo se congela si el contacto ya es inevitable aunque frene a fondo desde ahora (M2-C1):
                     // mientras pueda parar a tiempo, no se le interrumpe.
                     Vector3 nose = pose.position + forward * RiderNoseOffset;
-                    float contact = PathForecast.UnavoidableContact(_actor, new Vector2(nose.x, nose.z),
-                        new Vector2(forward.x, forward.z).normalized, _vehicle.Speed, RiderRadius, _brakeDeceleration,
-                        ForecastExtraSeconds, ForecastStep);
+                    float contact = _contactOnly
+                        ? (PathForecast.Touching(_actor, new Vector2(nose.x, nose.z), RiderRadius)
+                           || PathForecast.Touching(_actor, new Vector2(pose.position.x, pose.position.z), RiderRadius) ? 0f : float.PositiveInfinity)
+                        : PathForecast.UnavoidableContact(_actor, new Vector2(nose.x, nose.z),
+                            new Vector2(forward.x, forward.z).normalized, _vehicle.Speed, RiderRadius, _brakeDeceleration,
+                            ForecastExtraSeconds, ForecastStep);
                     // T1: el evento es llegar a la calle (Charlie, 09-12): antes del borde no se congela aunque ya no pueda parar.
                     Vector3 along = Vector3.ProjectOnPlane(_conflict.position - _wait.position, Vector3.up).normalized;
                     if (_freezePastConflictOnly && Approach.IsBefore(nose, _conflict.position + along * _freezeLineOffset, along))
@@ -252,7 +268,7 @@ namespace RideSafe.Encounters
                         && Planar(_actor.transform.position, _crossing) > _clearDistance)
                     {
                         _actorCleared = true;
-                        _yielded = Approach.IsBefore(pose.position, _crossing, _conflict.position - _wait.position);
+                        _yielded = _contactOnly || Approach.IsBefore(pose.position, _crossing, _conflict.position - _wait.position);
                     }
                     if (_actorCleared && AllStopLinesJudged())
                         Run.ActorCleared();

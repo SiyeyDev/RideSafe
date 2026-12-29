@@ -12,14 +12,16 @@ namespace RideSafe.Encounters
         public static readonly Color Missing = new Color(0.55f, 0.55f, 0.55f, 0.55f);
         private const string FillName = "BadgeFill";
 
-        public static void Apply(Image picture, float fill)
+        /// <param name="gray">La versión en gris que dibujó Cindy (16-12); sin ella, la misma imagen teñida de gris.</param>
+        public static void Apply(Image picture, float fill, Sprite gray = null)
         {
             if (picture == null || picture.sprite == null)
                 return;
             Transform old = picture.transform.Find(FillName);
             Image top = old != null ? old.GetComponent<Image>() : CreateTop(picture);
-            picture.color = Missing;
             top.sprite = picture.sprite;
+            picture.sprite = gray != null ? gray : picture.sprite;
+            picture.color = gray != null ? Color.white : Missing;
             top.preserveAspect = picture.preserveAspect;
             top.type = Image.Type.Filled;
             top.fillMethod = Image.FillMethod.Vertical;

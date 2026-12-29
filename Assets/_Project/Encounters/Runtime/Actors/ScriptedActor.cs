@@ -185,8 +185,13 @@ namespace RideSafe.Encounters
             body.transform.localPosition = offset;
             body.transform.localRotation = Quaternion.identity;
             body.transform.localScale = Vector3.one * scale;
-            foreach (MonoBehaviour script in body.GetComponentsInChildren<MonoBehaviour>(true))
-                DestroyImmediate(script); // inmediato: con Destroy, al activar el cuerpo en este mismo cuadro ya correrían su Awake
+            // Inmediato: con Destroy, al activar el cuerpo en este mismo cuadro ya correrían su Awake. Del último al primero:
+            // el que depende de otro (RequireComponent) va detrás y hay que quitarlo antes; si no, Unity se niega a quitar
+            // el Pedestrian del tráfico (lo pide PedestrianAnimatorBridge), que se queda vivo y planta el cuerpo en el
+            // origen del mundo (18-12: el adulto y el menor de P3 en la avenida del barrio).
+            MonoBehaviour[] scripts = body.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int i = scripts.Length - 1; i >= 0; i--)
+                DestroyImmediate(scripts[i]);
             foreach (Rigidbody rigidbody in body.GetComponentsInChildren<Rigidbody>(true))
                 rigidbody.isKinematic = true;
             holder.SetActive(true);

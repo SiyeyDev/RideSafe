@@ -21,8 +21,10 @@ namespace RideSafe.Encounters
         public class Badge
         {
             public string Name;
-            [Tooltip("Provisional: la roseta del M1. La final la pone Cindy.")]
+            [Tooltip("La de Cindy, en color. La pone M02RouteBuild desde Module02/Art/Badges.")]
             public Sprite Image;
+            [Tooltip("La misma en gris (lo que falta). Vacía: la de color teñida de gris.")]
+            public Sprite Gray;
             public EncounterDirector Practice;
             public EncounterDirector Evaluation;
 
@@ -116,7 +118,7 @@ namespace RideSafe.Encounters
             Passed = passed;
             var badges = new List<FreezeOverlay.Badge>();
             foreach (Badge badge in _badges)
-                badges.Add(new FreezeOverlay.Badge { Name = badge.Name, Image = badge.Image, Fill = badge.Fill });
+                badges.Add(new FreezeOverlay.Badge { Name = badge.Name, Image = badge.Image, Gray = badge.Gray, Fill = badge.Fill });
             _presenter.ShowBadges(_badgesTitle, badges, _continue);
             Current = Step.Badges;
         }

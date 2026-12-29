@@ -88,6 +88,8 @@ namespace RideSafe.Module02.Tests
             string id = (string)encounter.Arguments[0];
             bool evaluation = (bool)encounter.Arguments[2];
             EncounterDirector director = Director(id);
+            if (evaluation)
+                director.Unlock(); // como tras el salto a la evaluación
 
             yield return RideStraightFrom((string)encounter.Arguments[1]);
 
@@ -116,6 +118,13 @@ namespace RideSafe.Module02.Tests
             yield return RideStraightFrom("Start_T2");
             Assert.AreEqual(0f, Time.timeScale, "congelado");
             StringAssert.Contains("empezaba a girar hacia tu carril", _overlay.ShownText, "qué hizo");
+
+            // Sin puntero (los mandos van en el manubrio del cliente, 17-12): el botón cuenta hasta cerrarse solo.
+            yield return new WaitForSecondsRealtime(1.5f);
+            RectTransform countdown = (RectTransform)GameObject.Find("Countdown").transform;
+            Assert.Greater(countdown.anchorMax.x, 0.05f, "el botón se va oscureciendo");
+            Assert.Less(countdown.anchorMax.x, 0.9f, "y aún no ha terminado");
+            StringAssert.IsMatch(@"^Continuar · \d+$", countdown.parent.Find("Label").GetComponent<TMP_Text>().text, "con los segundos que faltan");
 
             _overlay.Confirm();
             yield return null;
@@ -185,9 +194,9 @@ namespace RideSafe.Module02.Tests
         }
 
         [UnityTest]
-        public IEnumerator Passing_P1_jumps_before_P2()
+        public IEnumerator Passing_P1_keeps_riding_without_a_jump()
         {
-            // Desde el 16-12 la casa de P1 está al sur, lejos de P2: tras superarla, fundido a antes de P2.
+            // La práctica se recorre de corrido (Charlie, 18-12): tras P1 no hay fundido; se sigue desde la casa.
             EncounterDirector t1 = Director("T1");
             Transform garage = Point("Start_Garaje");
             _vehicle.PlaceAt(new Pose(garage.position, garage.rotation));
@@ -199,10 +208,12 @@ namespace RideSafe.Module02.Tests
             Assert.AreEqual(1f, Time.timeScale, "esperó: no se congela");
             Assert.AreEqual(EncounterPhase.Passed, t1.Run.Phase, "el auto pasó");
 
-            Transform p2 = Point("Start_T2");
-            for (float end = Time.realtimeSinceStartup + 15f; Planar(_vehicle.Pose.position, p2.position) > 1f && Time.realtimeSinceStartup < end;)
-                yield return null;
-            Assert.Less(Planar(_vehicle.Pose.position, p2.position), 1f, "en el checkpoint antes de P2");
+            Assert.AreEqual(true, t1.FirstAttempt, "bien a la primera");
+
+            yield return new WaitForSecondsRealtime(6f);
+            Assert.AreEqual(0, Object.FindAnyObjectByType<RouteJumps>().Done, "sin salto");
+            Assert.Less(Planar(_vehicle.Pose.position, GameObject.Find("P1_Espera_PuntoObservacion").transform.position), 2f,
+                "sigue en la salida de la casa");
         }
 
         /// <summary>Avanza hacia la calle y frena hasta parar <paramref name="before"/> m antes de la marca.</summary>
@@ -228,18 +239,23 @@ namespace RideSafe.Module02.Tests
         }
 
         [UnityTest]
-        public IEnumerator T1_entering_with_the_car_after_stopping_is_explained()
+        public IEnumerator T1_the_car_hitting_the_rider_is_explained()
         {
-            // Ya se asomó: está quieto en el punto de observación y el auto de la izquierda se acerca.
+            // Solo está mal si el auto lo choca de verdad (Charlie, 18-12): el alumno se queda en el carril del auto.
             Transform garage = Point("Start_Garaje");
             Vector3 observation = GameObject.Find("P1_Espera_PuntoObservacion").transform.position;
             _vehicle.PlaceAt(new Pose(new Vector3(observation.x, garage.position.y, observation.z), garage.rotation));
             EncounterDirector t1 = Director("T1");
-            for (float end = Time.realtimeSinceStartup + 20f; t1.Actor.DistanceTo(observation) > 12f && Time.realtimeSinceStartup < end;)
+            for (float end = Time.realtimeSinceStartup + 20f; t1.Actor.DistanceTo(observation) > 25f && Time.realtimeSinceStartup < end;)
                 yield return null;
-            yield return RideStraightFrom(null); // sale con el auto a 12 m
+            Vector3 lane = t1.Actor.NearestPoint(observation);
+            _vehicle.PlaceAt(new Pose(new Vector3(lane.x, garage.position.y, lane.z), garage.rotation));
+            Assert.AreEqual(1f, Time.timeScale, "aún sin contacto, no se congela por prever el choque");
+            for (float end = Time.realtimeSinceStartup + 10f; Time.timeScale > 0f && Time.realtimeSinceStartup < end;)
+                yield return null;
 
-            Assert.AreEqual(0f, Time.timeScale, "congelado");
+            Assert.AreEqual(0f, Time.timeScale, "congelado al chocar");
+            Assert.Less(Planar(_vehicle.Pose.position, t1.Actor.transform.position), 3.5f, "el auto llegó a tocarlo");
             StringAssert.Contains("sin esperar a que pasara el auto", _overlay.ShownText);
         }
 
@@ -304,18 +320,23 @@ namespace RideSafe.Module02.Tests
         }
 
         [UnityTest]
-        public IEnumerator Passing_P2_jumps_to_the_school_zone()
+        public IEnumerator The_practice_rides_past_the_evaluation_without_arming_it()
         {
-            // Los recorridos no comparten calle (Esteban, 15-12): tras P2, la práctica sigue en el salto 4, sin pasar
-            // por el muro ni por el quiosco de la evaluación.
-            yield return PassP2();
+            // La práctica pasa por las calles de T1 (Charlie, 18-12): la evaluación sigue cerrada hasta su salto.
+            EncounterDirector e1 = Director("E1");
+            Assert.IsTrue(e1.Locked);
+            Vector3 conflict = GameObject.Find("T1_Conflicto_SalidaComercial").transform.position;
+            yield return RideStraightFrom("Start_E1", 0f);
+            for (float end = Time.realtimeSinceStartup + 30f; _vehicle.Pose.position.z < conflict.z + 5f && Time.realtimeSinceStartup < end;)
+                yield return null;
 
-            Assert.Less(Planar(_vehicle.Pose.position, Point("Start_T3").position), 1f, "en el salto 4, antes de la zona escolar");
+            Assert.Greater(_vehicle.Pose.position.z, conflict.z + 5f, "pasó por T1");
+            Assert.AreEqual(EncounterPhase.Idle, e1.Run.Phase, "sin armarse");
             Assert.AreEqual(1f, Time.timeScale);
         }
 
         [UnityTest]
-        public IEnumerator Passing_P3_announces_the_evaluation_and_jumps_before_T1()
+        public IEnumerator Passing_P3_fades_straight_to_the_evaluation_before_T1()
         {
             EncounterDirector t3 = Director("T3");
             Transform wait = GameObject.Find("P3_Espera_AntesDeLaMeseta").transform;
@@ -327,15 +348,20 @@ namespace RideSafe.Module02.Tests
                 yield return null;
             Assert.AreEqual(EncounterPhase.Passed, t3.Run.Phase, "la persona cruzó");
 
-            for (float end = Time.realtimeSinceStartup + 20f; !_overlay.Visible && Time.realtimeSinceStartup < end;)
-                yield return null;
-            StringAssert.Contains("Ahora, la evaluación", _overlay.ShownText, "aviso antes de la evaluación");
-
-            _overlay.Confirm();
+            // Solo el fundido (Charlie, 18-12): sin aviso ni tarjeta entre la práctica y la evaluación.
+            bool blackout = false, card = false;
             Transform e1Start = Point("Start_E1");
-            for (float end = Time.realtimeSinceStartup + 10f; Planar(_vehicle.Pose.position, e1Start.position) > 1f && Time.realtimeSinceStartup < end;)
+            for (float end = Time.realtimeSinceStartup + 15f; Planar(_vehicle.Pose.position, e1Start.position) > 1f && Time.realtimeSinceStartup < end;)
+            {
+                blackout |= _overlay.Blackout;
+                card |= _overlay.Visible;
                 yield return null;
+            }
+            Assert.IsTrue(blackout, "con fundido a negro");
+            Assert.IsFalse(card, "sin aviso");
             Assert.Less(Planar(_vehicle.Pose.position, e1Start.position), 1f, "en el salto 2, antes de T1");
+            Assert.IsFalse(Director("E1").Locked, "el salto abre la evaluación");
+            Assert.IsFalse(Director("E2").Locked);
         }
 
         [UnityTest]
@@ -346,6 +372,7 @@ namespace RideSafe.Module02.Tests
 
             // T2 de la evaluación (cebra del parque) mal al primer intento: solo «Has chocado», sin vídeo, y al checkpoint.
             EncounterDirector e2 = Director("E2");
+            e2.Unlock(); // como tras el salto a la evaluación
             yield return RideStraightFrom("Start_E2");
             Assert.AreEqual(0f, Time.timeScale, "choque en la cebra");
             Brakes(false);
@@ -397,6 +424,7 @@ namespace RideSafe.Module02.Tests
             Assert.AreEqual(1f, Time.timeScale);
             Assert.Less(Vector3.Distance(_vehicle.Pose.position, Point("Start_Garaje").position), 0.5f, "de vuelta en el garaje");
             Assert.AreEqual(0, Object.FindAnyObjectByType<RouteJumps>().Done, "los saltos vuelven a esperar");
+            Assert.IsTrue(e2.Locked, "la evaluación vuelve a cerrarse");
             foreach (EncounterDirector director in Object.FindObjectsByType<EncounterDirector>(FindObjectsSortMode.None))
             {
                 // Reiniciado: nada superado ni congelado (T1 se arma enseguida porque la bici ya está en el garaje).
@@ -405,7 +433,7 @@ namespace RideSafe.Module02.Tests
             }
         }
 
-        /// <summary>Espera quieto antes de la T a que pase el auto, y luego el salto a la zona escolar.</summary>
+        /// <summary>Espera quieto antes de la T a que pase el auto.</summary>
         private IEnumerator PassP2()
         {
             EncounterDirector t2 = Director("T2");
@@ -415,10 +443,6 @@ namespace RideSafe.Module02.Tests
             for (float end = Time.realtimeSinceStartup + 40f; t2.Run.Phase != EncounterPhase.Passed && Time.realtimeSinceStartup < end;)
                 yield return null;
             Assert.AreEqual(EncounterPhase.Passed, t2.Run.Phase, "el auto pasó");
-            Transform school = Point("Start_T3");
-            for (float end = Time.realtimeSinceStartup + 15f; Planar(_vehicle.Pose.position, school.position) > 1f && Time.realtimeSinceStartup < end;)
-                yield return null;
-            yield return new WaitForSecondsRealtime(0.5f); // que termine el fundido
         }
 
         private IEnumerator RideStraightFrom(string point, float seconds = 40f)

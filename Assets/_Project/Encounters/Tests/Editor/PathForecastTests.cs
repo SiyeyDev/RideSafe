@@ -79,5 +79,16 @@ namespace RideSafe.Encounters.Tests
 
             Assert.That(t, Is.LessThan(float.PositiveInfinity));
         }
+
+        [Test]
+        public void Touching_counts_the_side_of_the_car_not_only_its_ends()
+        {
+            var car = new TurningCar(30f, 0f); // en recto, de (0, 28.9) a (0, 31.1)
+
+            // Junto al centro del costado: a 1.86 m de la punta y de la cola, pero a 1.5 m del cuerpo.
+            Assert.IsTrue(PathForecast.Touching(car, new Vector2(1.5f, 30f), RiderRadius));
+            Assert.IsFalse(PathForecast.Touching(car, new Vector2(2f, 30f), RiderRadius), "a 2 m no lo toca");
+            Assert.IsFalse(PathForecast.Touching(car, new Vector2(0f, 26f), RiderRadius), "delante, sin llegar");
+        }
     }
 }

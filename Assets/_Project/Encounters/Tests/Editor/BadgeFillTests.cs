@@ -35,6 +35,22 @@ namespace RideSafe.Encounters.Tests
         }
 
         [Test]
+        public void With_Cindys_gray_version_the_base_uses_it_untinted()
+        {
+            Image picture = Picture();
+            Sprite color = picture.sprite;
+            Sprite gray = Sprite.Create(Texture2D.blackTexture, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+
+            BadgeFill.Apply(picture, 0.5f, gray);
+
+            var top = picture.transform.Find("BadgeFill").GetComponent<Image>();
+            Assert.That(picture.sprite, Is.SameAs(gray));
+            Assert.That(picture.color, Is.EqualTo(Color.white), "ya viene en gris: sin teñir");
+            Assert.That(top.sprite, Is.SameAs(color), "encima, la de color");
+            Assert.That(top.fillAmount, Is.EqualTo(0.5f));
+        }
+
+        [Test]
         public void Applying_again_reuses_the_fill()
         {
             Image picture = Picture();

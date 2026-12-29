@@ -31,9 +31,9 @@ namespace RideSafe.Module02.Tests
 
         /// <summary>
         /// El vídeo de la entrega: unos eventos bien a la primera y otros mal, para que se vean la retroalimentación, el
-        /// vídeo, los checkpoints, los saltos y el cierre. Práctica: P1 mal (no para antes del andén: qué hizo, vídeo y
-        /// vuelta al garaje), P2 y P3 bien. Evaluación: T1 bien, T2 mal («Has chocado»: suspende); al final, insignias,
-        /// vídeo de la evaluación y repetir el módulo. En el código, T1–T3 son P1–P3 y E1–E2 son T1–T2.
+        /// vídeo, los checkpoints, el salto y el cierre. Práctica de corrido: P1 mal (no para antes del andén: qué hizo,
+        /// vídeo y vuelta al garaje), P2 y P3 bien. Evaluación: T1 bien, T2 mal («Has chocado»: suspende); al final,
+        /// insignias, vídeo de la evaluación y repetir el módulo. En el código, T1–T3 son P1–P3 y E1–E2 son T1–T2.
         /// </summary>
         [UnityTest, Explicit, Timeout(3600000)]
         public IEnumerator Demo_video_m2_completo() => Route("Docs/verification/demo/m2", "T1", "E2");
@@ -51,7 +51,8 @@ namespace RideSafe.Module02.Tests
             try
             {
                 yield return Hold(2f);
-                // Dos recorridos (Esteban, 15-12): práctica P1 → P2 → salto → P3, y evaluación T1 → T2 tras otro salto.
+                // Dos recorridos (Esteban, 15-12): la práctica P1 → P2 → P3 de corrido y, tras un único fundido (Charlie,
+                // 18-12), la evaluación T1 → T2.
                 // Carril bici del tramo A (hacia +z) y del tramo B (hacia +x), leídos de las marcas.
                 float laneA = Mark("P2_Espera_AntesDeLaT").x;
                 float laneB = Mark("T2_Espera_AntesDeLaCebra").z;
@@ -81,19 +82,23 @@ namespace RideSafe.Module02.Tests
                 yield return Hold(0.8f);
                 yield return Look(40f, 0.5f);
                 yield return Look(0f, 0.3f);
-                // Desde el 16-12 la casa de P1 está al sur, junto al óvalo: tras P1, fundido y salto a antes de P2.
-                yield return WaitJumpTo("Start_T2");
+                // Sin salto: de la casa a P2 rodeando el óvalo y subiendo por la avenida.
+                yield return P1ToP2(laneA);
 
                 // P2 mal y después bien (vuelve a su checkpoint, 60 m antes).
                 yield return Encounter(Wrong("T2"), "T2", new Vector3(laneA, 0f, Mark("P2_Conflicto_GiroIzquierda_T").z + 25f),
                     "P2_Espera_AntesDeLaT", "P2_Conflicto_GiroIzquierda_T");
-                // Tras P2, fundido y salto 4: la práctica sigue antes de la zona escolar, sin pasar por la evaluación.
-                yield return WaitJumpTo("Start_T3");
+
+                // De P2 a P3 por las calles de la evaluación (aún cerrada): PARE de G, giro al tramo B, semáforo de C3 y
+                // el parque, hasta la zona escolar.
+                yield return Through(Cruise, new Vector3(laneA, 0f, Mark("G_Espera_LineaPare_TodasLasVias").z - 15f));
+                yield return CornerGToC3(laneA, laneB);
+                yield return Through(Cruise, new Vector3(Mark("P3_Espera_AntesDeLaMeseta").x - 35f, 0f, laneB));
 
                 // P3 mal y después bien: cierra la práctica.
                 yield return Encounter(Wrong("T3"), "T3", new Vector3(Mark("P3_Conflicto_CruceEscolarElevado").x + 15f, 0f, laneB),
                     "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
-                // Aviso «Ahora, la evaluación» (se cierra solo) y salto 2, antes de T1.
+                // Solo el fundido al salto 2, antes de T1.
                 yield return WaitJumpTo("Start_E1");
 
                 // Evaluación T1 (bien): espera antes del acceso mientras sale el compacto.
@@ -101,17 +106,7 @@ namespace RideSafe.Module02.Tests
                 yield return DriveTo(Mark("T1_Espera_AntesDelAcceso"), Careful, stop: true);
                 yield return WaitPassed("E1");
 
-                // G: PARE en todas las vías y giro a la derecha al tramo B.
-                yield return StopAt(new Vector3(laneA, 0f, Mark("G_Espera_LineaPare_TodasLasVias").z - 1f), 1.5f);
-                // La esquina es en ángulo recto en (5,4; 554,5) (foto cenital, M02CityProbe.TopDown) y la bici gira con
-                // un radio mínimo de ~3,8 m (45°/s en modo Normal): no cabe girar directo al carril bici del tramo B.
-                // Como una bici real, pasa la esquina, abre el giro por el carril de autos y vuelve al carril bici.
-                yield return Through(0.3f, new Vector3(laneA - 0.3f, 0f, laneB + 1.2f), new Vector3(laneA + 2.3f, 0f, laneB + 3.3f),
-                    new Vector3(laneA + 7.3f, 0f, laneB + 3f));
-                yield return Through(Careful, new Vector3(laneA + 17f, 0f, laneB + 0.3f), new Vector3(25f, 0f, laneB));
-
-                // C3: semáforo. shortcut: el piloto para siempre 2 s, no lee la fase del semáforo.
-                yield return StopAt(new Vector3(Mark("C3_Espera_LineaPare_Semaforo").x - 1.2f, 0f, laneB), 2f);
+                yield return CornerGToC3(laneA, laneB);
 
                 // Evaluación T2 mal (solo «Has chocado») y después bien: es el último evento.
                 yield return Encounter(Wrong("E2"), "E2", new Vector3(Mark("T2_Conflicto_CebraParque").x + 15f, 0f, laneB),
@@ -141,7 +136,7 @@ namespace RideSafe.Module02.Tests
 
         /// <summary>
         /// Fotos de las pantallas del M2 para compararlas con el M1 sin grabar el vídeo entero: qué hiciste, vídeo, «Bien»,
-        /// aviso de la evaluación, «Has chocado», insignias, vídeo de la evaluación y final. En RIDESAFE_DIAG_OUT
+        /// «Has chocado», insignias, vídeo de la evaluación y final. En RIDESAFE_DIAG_OUT
         /// (carpeta) o en Docs/verification/module02.
         /// </summary>
         [UnityTest, Explicit, Timeout(1800000)]
@@ -165,12 +160,8 @@ namespace RideSafe.Module02.Tests
             yield return WaitPassed("T2");
             yield return Hold(0.5f);
             FrameRecorder.Capture(folder + "/ui_bien.jpg");
-            yield return WaitJumpTo("Start_T3");
+            yield return Cut("Start_T3");
             yield return Encounter(false, "T3", Vector3.zero, "P3_Espera_AntesDeLaMeseta", "P3_Conflicto_CruceEscolarElevado");
-            for (float end = Time.realtimeSinceStartup + 20f; !_overlay.Visible && Time.realtimeSinceStartup < end;)
-                yield return null;
-            yield return Hold(1f);
-            FrameRecorder.Capture(folder + "/ui_aviso_evaluacion.jpg");
             yield return WaitJumpTo("Start_E1");
             yield return Cut("Start_E2");
             yield return DriveTo(Mark("T2_Conflicto_CebraParque") + Vector3.right * 15f, Cruise, until: () => Time.timeScale == 0f);
@@ -194,7 +185,52 @@ namespace RideSafe.Module02.Tests
             Time.timeScale = 1f;
         }
 
-        /// <summary>Suelta todo y espera el fundido del salto (y el aviso, que se cierra solo) hasta <paramref name="point"/>.</summary>
+        /// <summary>
+        /// De la casa de P1 a P2 por las flechas de Daniel (Charlie, 18-12: la práctica se ve entera): detrás del auto al
+        /// este por la calle de abajo del óvalo, la vuelta por su curva (centro (114,5; −177), por fuera a 28,5 m), al
+        /// oeste por la de arriba, a la derecha a la avenida por x≈1,2 (en el barrio la franja de x≈4,7 tiene árboles),
+        /// PARE de C1 y al carril bici. Medido con M02CityProbe.TopDown el 18-12.
+        /// shortcut: coordenadas del óvalo a mano; si Daniel lo mueve, volver a medirlas con la foto cenital.
+        /// </summary>
+        private IEnumerator P1ToP2(float laneA)
+        {
+            Vector3 observation = Mark("P1_Espera_PuntoObservacion");
+            const float lane = -205.5f; // carril de la calle de abajo hacia el este, el del auto
+            yield return Through(0.3f, new Vector3(observation.x + 3f, 0f, lane), new Vector3(observation.x + 9f, 0f, lane));
+            yield return Through(Cruise, new Vector3(108f, 0f, lane));
+            var center = new Vector3(114.5f, 0f, -177f);
+            for (int degrees = -60; degrees <= 90; degrees += 30)
+            {
+                float a = degrees * Mathf.Deg2Rad;
+                yield return DriveTo(center + 28.5f * new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), Careful, reach: 3f);
+            }
+            yield return Through(Cruise, new Vector3(25f, 0f, -148.5f));
+            yield return Through(0.3f, new Vector3(9f, 0f, -147.5f), new Vector3(3.5f, 0f, -143f), new Vector3(1.2f, 0f, -136f));
+            // STOP del cruce del barrio: línea de pare en z≈−119 (foto cenital); sin marca de Daniel.
+            yield return StopAt(new Vector3(1.2f, 0f, -120f), 1.5f);
+            float c1 = Mark("C1_Espera_LineaPare_STOP").z;
+            yield return Through(Cruise, new Vector3(1.2f, 0f, c1 - 20f));
+            yield return StopAt(new Vector3(1.2f, 0f, c1 - 1f), 1.5f);
+            yield return Through(Careful, new Vector3(laneA, 0f, c1 + 15f));
+            yield return Through(Cruise, new Vector3(laneA, 0f, Mark("P2_Espera_AntesDeLaT").z - 30f));
+        }
+
+        /// <summary>PARE de G, giro a la derecha al tramo B y semáforo de C3: lo recorren la práctica y la evaluación.</summary>
+        private IEnumerator CornerGToC3(float laneA, float laneB)
+        {
+            // G: PARE en todas las vías y giro a la derecha al tramo B.
+            yield return StopAt(new Vector3(laneA, 0f, Mark("G_Espera_LineaPare_TodasLasVias").z - 1f), 1.5f);
+            // La esquina es en ángulo recto en (5,4; 554,5) (foto cenital, M02CityProbe.TopDown) y la bici gira con
+            // un radio mínimo de ~3,8 m (45°/s en modo Normal): no cabe girar directo al carril bici del tramo B.
+            // Como una bici real, pasa la esquina, abre el giro por el carril de autos y vuelve al carril bici.
+            yield return Through(0.3f, new Vector3(laneA - 0.3f, 0f, laneB + 1.2f), new Vector3(laneA + 2.3f, 0f, laneB + 3.3f),
+                new Vector3(laneA + 7.3f, 0f, laneB + 3f));
+            yield return Through(Careful, new Vector3(laneA + 17f, 0f, laneB + 0.3f), new Vector3(25f, 0f, laneB));
+            // C3: semáforo. shortcut: el piloto para siempre 2 s, no lee la fase del semáforo.
+            yield return StopAt(new Vector3(Mark("C3_Espera_LineaPare_Semaforo").x - 1.2f, 0f, laneB), 2f);
+        }
+
+        /// <summary>Suelta todo y espera el fundido del salto hasta <paramref name="point"/>.</summary>
         private IEnumerator WaitJumpTo(string point)
         {
             Set(0f, 0f, 0f);

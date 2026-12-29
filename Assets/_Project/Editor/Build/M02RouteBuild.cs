@@ -39,7 +39,7 @@ public static class M02RouteBuild
     public const string BadgePlaceholder = "Assets/_Project/UI/Icons/Award_Rosette.png";
     /// <summary>
     /// Las insignias de Cindy (PNG importado como Sprite, a color y llena): con el nombre, se conectan solas al regenerar.
-    /// El gris y la mitad los pinta <see cref="BadgeFill"/> con la misma imagen.
+    /// Su versión en gris va al lado con «_Gris» (16-12); <see cref="BadgeFill"/> pone la de color encima por mitades.
     /// </summary>
     public const string BadgeFolder = "Assets/_Project/Module02/Art/Badges/";
 
@@ -117,15 +117,15 @@ public static class M02RouteBuild
     }
 
     /// <summary>
-    /// Los cinco eventos en dos recorridos que no comparten calle (Esteban, 15-12): la práctica P1 → P2 → salto 4 → P3,
-    /// con toda la retroalimentación, y la evaluación tras el salto 2, T1 → T2, solo con «Has chocado». Esquina y salida
+    /// Los cinco eventos en dos recorridos (Esteban, 15-12; Charlie, 18-12): la práctica P1 → P2 → P3 de corrido,
+    /// con toda la retroalimentación, y la evaluación tras el único salto (2), T1 → T2, solo con «Has chocado». Esquina y salida
     /// de cada actor en el marco de su marca de conflicto: en el tramo A coincide con el mundo; en el B (girado 90°)
     /// la x local apunta a −z y la z local a +x. En el código, T1–T3 son P1–P3 del documento y E1–E2 son T1–T2.
     /// </summary>
     /// <summary>
     /// El auto de P1, sacado de las marcas para valer en cualquier casa de Daniel (el 16-12 la movió de (13; 30) a
     /// (64; −215) y la salida pasó de −x a +z): la esquina, frente al punto de observación en el carril de la marca del
-    /// auto; la salida, 100 m más en el sentido en que viene. Y la distancia a la que sale: el alumno ya en el andén o
+    /// auto; la salida, 48 m más en el sentido en que viene (antes de la curva del óvalo, que ahora sigue el alumno). Y la distancia a la que sale: el alumno ya en el andén o
     /// asomado, medida desde el punto de observación (el garaje queda más lejos).
     /// shortcut: la marca de observación tiene giro 0 (su marco es el del mundo); si Daniel la gira, rotar corner y exit.
     /// </summary>
@@ -138,7 +138,7 @@ public static class M02RouteBuild
         float go = Vector3.Distance(Flat(marks[SidewalkMark]), Flat(observation)) + 0.7f;
         if (go >= Vector3.Distance(Flat(marks[StartMark]), Flat(observation)))
             throw new System.InvalidOperationException("[M02Route] P1: el garaje queda tan cerca que el auto saldría al empezar");
-        return (corner, travel * 100f, go);
+        return (corner, travel * 48f, go);
     }
 
     private static void AddEncounters(MonoBehaviour vehicle, FreezeOverlay overlay, Transform garage, Transform t2Start,
@@ -158,6 +158,8 @@ public static class M02RouteBuild
         // El punto de observación de Daniel está sobre el andén; el asfalto empieza 1 m después (x≈4,3, foto cenital):
         // el auto solo congela con la bici ya en la calle, no en el cemento (Charlie, 09-12).
         t1.FreezeLineOffset = 1f;
+        // Solo está mal si el auto lo choca de verdad o si no para antes del andén (Charlie, 18-12).
+        t1.ContactOnly = true;
         t1.Feedback = M02EncountersBuild.Feedback("FB_T1_EnteredWithTraffic", "M2/T1/EnteredWithTraffic",
             "Saliste a la calle sin esperar a que pasara el auto que venía por la izquierda.",
             "Bien: paraste antes del andén, te asomaste y esperaste a que pasara el auto antes de salir.");
@@ -197,10 +199,12 @@ public static class M02RouteBuild
         M02EncountersBuild.Spec e1 = M02EncountersBuild.Car("E1", RunMode.Evaluation, "T1_Espera_AntesDelAcceso",
             "T1_Conflicto_SalidaComercial", "T1_Actor_AutoTrasElMuro", new Vector3(-3f, 0f, -1.8f), new Vector3(0f, 0f, 40f),
             4f, 4.5f, new Vector2(3f, 7f), "PF_Car_Fiat147");
+        e1.StartsLocked = true; // la práctica pasa por aquí: se abre con el salto a la evaluación
 
         // Evaluación T2: adulto tras el quiosco que cruza la cebra del parque.
         M02EncountersBuild.Spec e2 = M02EncountersBuild.Walker("E2", RunMode.Evaluation, E2WaitMark, E2ConflictMark,
             "T2_Actor_AdultoTrasQuiosco", new Vector3(9.75f, 0f, 0f), new Vector3(-24f, 0f, 0f), "PF_Person_Ch22");
+        e2.StartsLocked = true;
 
         EncounterDirector p1 = M02EncountersBuild.Add(t1, vehicle, overlay, garage);
         EncounterDirector p2 = M02EncountersBuild.Add(t2, vehicle, overlay, t2Start);
@@ -209,20 +213,21 @@ public static class M02RouteBuild
         EncounterDirector eval2 = M02EncountersBuild.Add(e2, vehicle, overlay, e2Start);
         EncounterDirector[] all = { p1, p2, p3, eval1, eval2 };
 
-        // Los saltos separan los recorridos: tras P1, a antes de P2 (desde el 16-12 la casa de P1 está al sur, junto al
-        // óvalo, a ~700 m de P2; decisión nuestra, pendiente de Daniel y Esteban); tras P2, al salto 4 (antes de la zona
-        // escolar, pasado el parque); tras P3, aviso y al salto 2 (antes de T1). Así la práctica no pasa por el muro ni
-        // por el quiosco.
+        // Un solo salto (Charlie, 18-12): la práctica se recorre entera de P1 a P3, rodeando el óvalo y subiendo por la
+        // avenida (pasa por las calles de la evaluación, que sigue cerrada), y tras P3, solo el fundido al salto 2 (antes
+        // de T1), que abre la evaluación. Sin aviso: el cliente pidió nada más el fundido.
         var jumps = new GameObject("RouteJumps").AddComponent<RouteJumps>();
         M02InputSpikeBuild.Set(jumps, "_vehicleBehaviour", vehicle);
         M02InputSpikeBuild.Set(jumps, "_presenter", overlay);
         var jumpData = new SerializedObject(jumps);
         SerializedProperty list = jumpData.FindProperty("_jumps");
-        list.arraySize = 3;
-        SetJump(list.GetArrayElementAtIndex(0), p1, t2Start, null, null, null, null);
-        SetJump(list.GetArrayElementAtIndex(1), p2, t3Start, null, null, null, null);
-        SetJump(list.GetArrayElementAtIndex(2), p3, e1Start, "Módulo 2 · Evaluación", "Ahora, la evaluación",
-            "Llega al destino y maneja con seguridad lo que encuentres en el camino.", "Empezar");
+        list.arraySize = 1;
+        SerializedProperty toEvaluation = list.GetArrayElementAtIndex(0);
+        SetJump(toEvaluation, p3, e1Start, null, null, null, null);
+        SerializedProperty unlock = toEvaluation.FindPropertyRelative("Unlock");
+        unlock.arraySize = 2;
+        unlock.GetArrayElementAtIndex(0).objectReferenceValue = eval1;
+        unlock.GetArrayElementAtIndex(1).objectReferenceValue = eval2;
         jumpData.ApplyModifiedPropertiesWithoutUndo();
 
         var arrows = new GameObject("RouteArrows").AddComponent<RouteArrows>();
@@ -278,6 +283,8 @@ public static class M02RouteBuild
             item.FindPropertyRelative("Name").stringValue = badges[i].name;
             item.FindPropertyRelative("Image").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<Sprite>(BadgeFolder + badges[i].image + ".png") ?? placeholder;
+            item.FindPropertyRelative("Gray").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Sprite>(BadgeFolder + badges[i].image + "_Gris.png");
             item.FindPropertyRelative("Practice").objectReferenceValue = badges[i].practice;
             item.FindPropertyRelative("Evaluation").objectReferenceValue = badges[i].eval;
         }

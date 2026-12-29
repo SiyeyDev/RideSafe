@@ -35,6 +35,12 @@ public static class M02CityProbe
             report.AppendLine(t.name + " | pos " + p.ToString("F2") + " | yaw " + t.eulerAngles.y.ToString("F0") + " | " + ground);
         }
 
+        // Las flechas guía marcan la ruta del alumno entre eventos: con ellas se traza el piloto de la demo.
+        report.AppendLine("== Flechas guía (mundo, yaw)");
+        foreach (Transform t in all.Where(t => t.GetComponent<Renderer>() != null && t.GetComponentsInParent<Transform>(true)
+                     .Any(a => a.name.StartsWith("FLECHAS GUIA") || a.name.StartsWith("arrow suelo"))))
+            report.AppendLine(t.name + " | " + t.position.ToString("F1") + " | " + t.eulerAngles.y.ToString("F0"));
+
         report.AppendLine("== Colliders: " + all.Count(t => t.GetComponent<Collider>() != null)
                           + " (MeshCollider " + all.Count(t => t.GetComponent<MeshCollider>() != null) + ")");
         report.AppendLine("== Cámaras: " + string.Join(", ", all.Where(t => t.GetComponent<Camera>() != null).Select(t => t.name)));

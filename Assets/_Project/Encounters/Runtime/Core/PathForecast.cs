@@ -39,5 +39,18 @@ namespace RideSafe.Encounters
             }
             return float.PositiveInfinity;
         }
+
+        /// <summary>
+        /// ¿El actor toca ya al alumno? Su cuerpo es el segmento de punta a cola (ensanchado por su radio): así cuenta
+        /// también un golpe con el costado del auto, no solo con la punta o la cola.
+        /// </summary>
+        public static bool Touching(IPathMover actor, Vector2 rider, float riderRadius)
+        {
+            Vector2 front = actor.PositionAfter(0f, actor.HalfLength);
+            Vector2 back = actor.PositionAfter(0f, -actor.HalfLength);
+            Vector2 body = front - back;
+            float t = body.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rider - back, body) / body.sqrMagnitude) : 0f;
+            return (back + body * t - rider).magnitude <= actor.Radius + riderRadius;
+        }
     }
 }

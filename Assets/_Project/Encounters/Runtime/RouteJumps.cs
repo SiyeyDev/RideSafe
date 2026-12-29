@@ -5,9 +5,10 @@ using UnityEngine;
 namespace RideSafe.Encounters
 {
     /// <summary>
-    /// Los saltos que separan los recorridos del M2 (Esteban, 15-12): la práctica (P1 → P2 → P3) y la evaluación
-    /// (T1 → T2) no comparten calle. Tras superar un evento, un fundido a negro lleva a la marca de salto de Daniel
-    /// donde sigue el recorrido; si hay aviso, sale antes (el paso a la evaluación). Cada salto ocurre una vez.
+    /// Los saltos entre los recorridos del M2: tras superar un evento, un fundido a negro lleva a la marca de salto de
+    /// Daniel donde sigue el recorrido; si hay aviso, sale antes. Desde el 18-12 (Charlie) hay uno solo: la práctica
+    /// P1 → P2 → P3 se recorre de corrido y, tras P3, solo el fundido a antes de T1, que abre la evaluación (sus
+    /// eventos están cerrados mientras la práctica pasa por sus calles). Cada salto ocurre una vez.
     /// </summary>
     public class RouteJumps : MonoBehaviour
     {
@@ -20,6 +21,8 @@ namespace RideSafe.Encounters
             public Transform To;
             [Tooltip("Aviso antes del salto (vacío: sin aviso).")]
             public string NoticeTag, NoticeTitle, NoticeBody, NoticeButton;
+            [Tooltip("Eventos que se abren al llegar (la evaluación).")]
+            public EncounterDirector[] Unlock = System.Array.Empty<EncounterDirector>();
         }
 
         [SerializeField] private MonoBehaviour _vehicleBehaviour;
@@ -86,6 +89,8 @@ namespace RideSafe.Encounters
             while (!_presenter.BlackedOut)
                 yield return null;
             _vehicle.PlaceAt(new Pose(jump.To.position, jump.To.rotation));
+            foreach (EncounterDirector director in jump.Unlock)
+                director.Unlock();
             yield return new WaitForSecondsRealtime(0.2f);
             _presenter.Blackout = false;
             _running = null;

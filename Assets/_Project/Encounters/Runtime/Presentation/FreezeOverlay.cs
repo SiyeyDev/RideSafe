@@ -17,7 +17,8 @@ namespace RideSafe.Encounters
     /// el visor y en la simulación de PC.
     /// <para>
     /// Se confirma manteniendo los dos frenos (las manos no sueltan el manubrio) o con Enter. El botón coral muestra
-    /// la acción, como en el M1; no se pulsa con puntero.
+    /// la acción, como en el M1; no se pulsa con puntero (los mandos van en los soportes del manubrio del cliente,
+    /// 17-12): se oscurece de izquierda a derecha con los segundos que faltan para que la tarjeta se cierre sola.
     /// </para>
     /// </summary>
     public class FreezeOverlay : MonoBehaviour, IEncounterPresenter
@@ -114,12 +115,15 @@ namespace RideSafe.Encounters
         private bool _videoPlaying;
         private string _videoTitle;
         private List<Badge> _badges = new List<Badge>();
+        private float _shownAt;
+        private string _buttonText;
 
         /// <summary>Una insignia del cierre: <see cref="Fill"/> 0, ½ o 1 (práctica y evaluación parecidas, Esteban 15-12).</summary>
         public struct Badge
         {
             public string Name;
             public Sprite Image;
+            public Sprite Gray;
             public float Fill;
         }
 
@@ -237,8 +241,8 @@ namespace RideSafe.Encounters
             _summaryView.SetCards(title, null, entries);
             CardGrid grid = _summary.GetComponentInChildren<CardGrid>(true);
             for (int i = 0; grid != null && i < grid.Cards.Count && i < badges.Count; i++)
-                BadgeFill.Apply(grid.Cards[i].PictureImage, badges[i].Fill);
-            _summaryButtonLabel.text = button;
+                BadgeFill.Apply(grid.Cards[i].PictureImage, badges[i].Fill, badges[i].Gray);
+            _summaryButtonLabel.text = _buttonText = button;
             _summaryHint.text = _brakesHint;
         }
 
@@ -319,7 +323,7 @@ namespace RideSafe.Encounters
                 card.Body.text = body ?? string.Empty;
                 card.Body.gameObject.SetActive(!string.IsNullOrEmpty(body));
             }
-            card.ButtonLabel.text = button;
+            card.ButtonLabel.text = _buttonText = button;
             card.Hint.text = _brakesHint;
             Show(minRead, card.Root);
         }
@@ -336,6 +340,7 @@ namespace RideSafe.Encounters
             _held = 0f;
             _readUntil = Time.unscaledTime + minRead;
             _autoCloseAt = Time.unscaledTime + AutoCloseSeconds;
+            _shownAt = Time.unscaledTime;
             _brakesArmed = false; // quien frenó al ver el peligro tiene que soltar antes: si no, se saltaría la explicación
         }
 
@@ -347,6 +352,8 @@ namespace RideSafe.Encounters
             _shown = Mathf.MoveTowards(_shown, Visible ? 1f : 0f, dt / FadeSeconds);
             _black = Mathf.MoveTowards(_black, Blackout ? 1f : 0f, dt / FadeSeconds);
             Apply(_shown);
+            if (Visible)
+                ShowCountdown();
             if (_videoPlaying && _videoPlayer.length > 0)
                 _videoView.SetVideoProgress((float)(_videoPlayer.time / _videoPlayer.length));
             if (!Visible || _shown < 1f)
@@ -357,6 +364,44 @@ namespace RideSafe.Encounters
             _held = brakes ? _held + dt : 0f;
             bool enter = Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame && Time.unscaledTime >= _readUntil;
             ConfirmPressed |= enter || _held >= HoldSeconds || Time.unscaledTime >= _autoCloseAt;
+        }
+
+        /// <summary>
+        /// El botón como reloj: se oscurece de izquierda a derecha y dice los segundos que faltan para que la tarjeta
+        /// se cierre sola. El vídeo no lleva: tiene su barra de avance.
+        /// </summary>
+        private void ShowCountdown()
+        {
+            bool summary = _current == null && _currentRoot == _summary;
+            Button button = _current != null ? _current.Button : summary ? _summaryButton : null;
+            TMP_Text label = _current != null ? _current.ButtonLabel : summary ? _summaryButtonLabel : null;
+            if (button == null || label == null || float.IsInfinity(_autoCloseAt))
+                return;
+            float left = Mathf.Max(0f, _autoCloseAt - Time.unscaledTime);
+            float elapsed = 1f - left / Mathf.Max(0.01f, _autoCloseAt - _shownAt);
+            Countdown(button).anchorMax = new Vector2(elapsed, 1f);
+            label.text = _buttonText + " · " + Mathf.CeilToInt(left);
+        }
+
+        private static RectTransform Countdown(Button button)
+        {
+            var existing = (RectTransform)button.transform.Find("Countdown");
+            if (existing != null)
+                return existing;
+            var pill = button.GetComponent<Image>();
+            var fill = new GameObject("Countdown", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            fill.transform.SetParent(button.transform, false);
+            fill.transform.SetAsFirstSibling(); // detrás del texto
+            fill.sprite = pill != null ? pill.sprite : null;
+            fill.type = pill != null ? pill.type : Image.Type.Simple;
+            fill.pixelsPerUnitMultiplier = pill != null ? pill.pixelsPerUnitMultiplier : 1f;
+            fill.color = new Color(0f, 0f, 0f, 0.25f);
+            fill.raycastTarget = false;
+            RectTransform rect = fill.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            return rect;
         }
 
         private void Apply(float amount)

@@ -10,6 +10,7 @@ namespace RideSafe.Encounters
     public static class RouteMarks
     {
         private const string LabelSuffix = "_Texto";
+        private const string LegendName = "Leyenda";
 
         public static int HideDebugMarks()
         {
@@ -18,6 +19,12 @@ namespace RideSafe.Encounters
                 foreach (GameObject root in SceneManager.GetSceneAt(s).GetRootGameObjects())
                     foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                     {
+                        // La leyenda de colores de las esferas (para los colaboradores) flota sobre la avenida.
+                        if (t.name == LegendName)
+                        {
+                            hidden += Hide(t);
+                            continue;
+                        }
                         if (!t.name.EndsWith(LabelSuffix) || t.parent == null || t.parent.name + LabelSuffix != t.name)
                             continue;
                         hidden += Hide(t) + Hide(t.parent, recursive: false);

@@ -1268,12 +1268,11 @@ narrativa v2.5 §5. **En el código, T1–T3 son P1–P3 del documento (práctic
 
 **Recorridos.** Dos, distintos, con las marcas de Daniel en `Assets/_Project/Scene/Prueba city/Modulo 2 prueba.unity`
 (la ciudad que carga `M02_Ruta`; `M02CityProbe.CityPath`):
-- **Práctica, P1 → P2 → P3**, con todas las ayudas. Tras P2, fundido a negro y salto 4 (antes de la zona escolar), para
-  no pasar por los eventos de la evaluación. P1 vuelve a tener dos esperas: parar antes del andén
+- **Práctica, P1 → P2 → P3**, con todas las ayudas, **de corrido desde el 18-12** (ver «Un solo fundido» abajo). P1 vuelve a tener dos esperas: parar antes del andén
   (`FB_T1_DidNotStopBeforeSidewalk`, «Cruzaste el andén sin detenerte») y asomarse hasta que pase el auto. P3 lleva un
   adulto y un menor (provisional: otro peatón a escala 0,62, hasta que Daniel haga el niño).
-- **Evaluación, T1 → T2**, natural. Tras P3, aviso «Ahora, la evaluación» (voz `Evaluation_Start`), fundido y salto 2
-  (antes de T1). `RouteJumps` hace los saltos; `RouteArrows` apaga las flechas guía de Daniel a 45 m del evento activo.
+- **Evaluación, T1 → T2**, natural. Tras P3, fundido y salto 2 (antes de T1); desde el 18-12 sin el aviso «Ahora, la
+  evaluación» (la voz `Evaluation_Start` queda sin usar). `RouteJumps` hace los saltos; `RouteArrows` apaga las flechas guía de Daniel a 45 m del evento activo.
 
 **Fallo en la práctica** (solo cambian el texto del popup y el vídeo; Esteban: «qué debía hacer y por qué es para el
 vídeo»): tarjeta con **solo lo que hizo** (`EncounterFeedbackSO.WhatYouDid`; se quitaron `WhatToDo` y `Why`) → voz
@@ -1310,6 +1309,12 @@ conecta: dejar los tres PNG en `Assets/_Project/Module02/Art/Badges/` con esos n
 (`Assets/_Project/UI/Icons/Award_Rosette.png`). No poner las imágenes a mano en el Inspector de `M02_Ruta`: la escena se
 regenera y se pierden.
 
+**Entregadas el 16-12** (`Downloads/Ridesafe - Semana 14 Dic/Insignias RideSafe.png`): una lámina RGB de 1536×1024
+con las 3 a color arriba y las 3 en gris abajo, con el damero pintado (sin alfa). Las recortamos a 512×512 con fondo
+transparente y van en `Module02/Art/Badges/` con los nombres de la tabla; la gris, con el mismo nombre y `_Gris`. Si
+existe la gris, `BadgeFill` la usa de base sin teñir; si no, tiñe la de color. **Para cambiarlas: PNG con alfa de verdad,
+uno por archivo, mismos nombres**, y regenerar la escena.
+
 El panel hoy es el de las tarjetas de EPP del M1 (`FreezeOverlay.ShowBadges` → `SetCards`; imagen en
 `ItemCard.PictureImage`), con su ✓ / – en la esquina. Le sobra una franja gris vacía abajo, heredada del panel del M1:
 el rediseño del panel también es de Cindy. Captura: `Docs/verification/module02/ui_insignias.jpg` (no va a git).
@@ -1332,8 +1337,7 @@ Las demás marcas no cambiaron. Para que funcione con cualquier casa:
   marca del auto, salida en el sentido en que viene. Sale con el alumno en el andén o asomado, medido desde el punto de
   observación (`EncounterDirector._goFromConflict`), no mientras sigue en el garaje.
 - Parar antes del andén solo cuenta después de haber rodado (`StopBeforeLine`): aparecer quieto a 2 m no es parar.
-- Tras P1, fundido y salto a antes de P2 (la casa está a ~700 m de P2). Decisión nuestra, pendiente de Daniel y Esteban.
-  La práctica queda P1 → salto → P2 → salto → P3. C1 (STOP) ya no se recorre.
+- ~~Tras P1, fundido y salto a antes de P2~~: anulado el 18-12 (abajo).
 - Pruebas sobre la ciudad nueva: EditMode Encounters + Module02 94/94; PlayMode `Module02RouteTests` 19/19 (nueva
   `Passing_P1_jumps_before_P2`). Demos regrabadas: `Docs/verification/RideSafe_M2_recorrido_2026-12-16.mp4` (5:03) y
   `RideSafe_M2_sin_errores_2026-12-16.mp4` (4:30).
@@ -1341,6 +1345,23 @@ Las demás marcas no cambiaron. Para que funcione con cualquier casa:
 **Pendiente de otros:** Daniel (buzón de T1, señales, semáforos, STOP, el niño de P3);
 Cindy (las 3 insignias y el panel); vídeos de P1–P3 y de la evaluación; Esteban (confirmar el reparto de recorridos por
 saltos, que T1 cuente en dos insignias y el reintento de la evaluación frente al GDD).
+
+**18-12 — un solo fundido y P1 por contacto (Charlie, así lo pide el cliente):**
+- La práctica **P1 → P2 → P3 se recorre entera**, sin saltos: de la casa al este por la calle de abajo del óvalo, la
+  vuelta por su curva, al oeste por la de arriba, la avenida al norte (PARE de C1), P2, la avenida hasta G, giro al
+  tramo B, semáforo de C3 y la zona escolar (P3). Es la ruta de las flechas guía de Daniel.
+- **Un solo fundido**, de la práctica a la evaluación: tras P3, fundido y salto 2 (antes de T1). **Sin aviso**: el
+  «Ahora, la evaluación» del 15-12 fue idea nuestra y se quitó (Charlie: solo el fundido).
+  Como la práctica pasa por las calles de T1 y T2, sus eventos empiezan **cerrados** (`EncounterDirector._startsLocked`)
+  y los abre ese salto (`RouteJumps.Jump.Unlock`); al repetir el módulo se vuelven a cerrar.
+- **P1 está mal solo si el auto choca de verdad con la persona o si no para antes del andén**
+  (`EncounterDirector._contactOnly` con `PathForecast.Touching`: no se congela por prever el choque, y cruzar antes que
+  el auto sin tocarlo no es fallo). El auto de P1 recorre 48 m y desaparece antes de la curva del óvalo.
+- Las tarjetas del M2 no se pulsan (los mandos van en los soportes del manubrio del cliente): se cierran solas y el botón
+  coral hace de cuenta atrás (`FreezeOverlay.ShowCountdown`); con los dos frenos se adelantan.
+- Pruebas: EditMode Encounters + Module02 96/96; PlayMode `Module02RouteTests` 19/19
+  (`Passing_P1_keeps_riding_without_a_jump`, `T1_the_car_hitting_the_rider_is_explained`,
+  `The_practice_rides_past_the_evaluation_without_arming_it`).
 
 ### 2026-12-14 — módulo 1: reunión del 09-12
 
