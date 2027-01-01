@@ -206,11 +206,11 @@ MonoBehaviour:
         hasOnlyBiggerBricks: 0
     - position: {x: 0, y: 0, z: 1}
       index: 36
-      probeCount: 43520
+      probeCount: 43584
       minSubdiv: 0
       indexChunkCount: 91
       shChunkCount: 6
-      bricksCount: 680
+      bricksCount: 681
       indirectionEntryInfo:
       - positionInBricks: {x: 0, y: 0, z: 27}
         minSubdiv: 0
@@ -659,7 +659,7 @@ MonoBehaviour:
     - USA
     - Colombia
     m_Values:
-    - sceneHash: -1117860359
+    - sceneHash: -774945958
       cellDataAsset:
         m_AssetGUID: 64bcbc243e7b65c41990c8a314ff7378
         m_StreamableAssetPath: APVStreamingAssets\a512f40b28e371e4a970ffb9c6633e4a\64bcbc243e7b65c41990c8a314ff7378.bytes
@@ -906,7 +906,7 @@ MonoBehaviour:
           - offset: 2293760
             elementCount: 1
         m_Asset: {fileID: 4900000, guid: ea79e11e3ff4ecf49b0782c15ee40dd8, type: 3}
-    - sceneHash: -1117860359
+    - sceneHash: -774945958
       cellDataAsset:
         m_AssetGUID: 6118cde561c80c24ea0ad7bbcad6195c
         m_StreamableAssetPath: APVStreamingAssets\a512f40b28e371e4a970ffb9c6633e4a\6118cde561c80c24ea0ad7bbcad6195c.bytes
@@ -1153,7 +1153,7 @@ MonoBehaviour:
           - offset: 2293760
             elementCount: 1
         m_Asset: {fileID: 4900000, guid: 98d0397d20970ea4996997006304c5f2, type: 3}
-    - sceneHash: -1117860359
+    - sceneHash: -774945958
       cellDataAsset:
         m_AssetGUID: 193814b9e6f5ff740a5bc0be69de95b2
         m_StreamableAssetPath: APVStreamingAssets\a512f40b28e371e4a970ffb9c6633e4a\193814b9e6f5ff740a5bc0be69de95b2.bytes
@@ -1430,56 +1430,56 @@ MonoBehaviour:
       - offset: 32624
         elementCount: 340
       - offset: 38064
-        elementCount: 680
-      - offset: 48944
+        elementCount: 681
+      - offset: 48960
         elementCount: 361
-      - offset: 54720
+      - offset: 54736
         elementCount: 657
-      - offset: 65232
+      - offset: 65248
         elementCount: 361
-      - offset: 71008
+      - offset: 71024
         elementCount: 171
-      - offset: 73744
+      - offset: 73760
         elementCount: 680
-      - offset: 84624
+      - offset: 84640
         elementCount: 339
-      - offset: 90048
+      - offset: 90064
         elementCount: 82
-      - offset: 91360
+      - offset: 91376
         elementCount: 55
-      - offset: 92240
+      - offset: 92256
         elementCount: 39
-      - offset: 92864
+      - offset: 92880
         elementCount: 91
-      - offset: 94320
+      - offset: 94336
         elementCount: 61
-      - offset: 95296
+      - offset: 95312
         elementCount: 92
-      - offset: 96768
+      - offset: 96784
         elementCount: 33
-      - offset: 97296
+      - offset: 97312
         elementCount: 73
-      - offset: 98464
+      - offset: 98480
         elementCount: 91
-      - offset: 99920
+      - offset: 99936
         elementCount: 88
-      - offset: 101328
+      - offset: 101344
         elementCount: 35
-      - offset: 101888
+      - offset: 101904
         elementCount: 43
-      - offset: 102576
+      - offset: 102592
         elementCount: 43
-      - offset: 103264
+      - offset: 103280
         elementCount: 43
-      - offset: 103952
+      - offset: 103968
         elementCount: 29
-      - offset: 104416
+      - offset: 104432
         elementCount: 16
-      - offset: 104672
+      - offset: 104688
         elementCount: 36
-      - offset: 105248
+      - offset: 105264
         elementCount: 38
-      - offset: 105856
+      - offset: 105872
         elementCount: 26
     m_Asset: {fileID: 4900000, guid: 63a3b29a63ffcc94098fc080ccd0138d, type: 3}
   cellSupportDataAsset:
@@ -1597,7 +1597,7 @@ MonoBehaviour:
   supportLayerMaskChunkSize: 0
   supportOffsetsChunkSize: 98304
   supportDataChunkSize: 262144
-  lightingScenario: Colombia
+  lightingScenario: USA
   version: 2
   freezePlacement: 1
   probeOffset: {x: 0, y: 0, z: 0}
